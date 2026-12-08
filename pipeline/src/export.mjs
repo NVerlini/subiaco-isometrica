@@ -68,6 +68,10 @@ export async function esportaArea(area, pipeline, opt = {}) {
   const dipinte = Boolean(opt.dipinte);
   const cartella = opt.cartella ?? cartellaSorgente(area.id, dipinte);
   const tiles = elencoRender(area.id, dipinte, cartella);
+  // dipinte.json (opzionale) elenca le tile davvero dipinte: se sono meno di tutte, la piramide è mista.
+  const fileDipinte = path.join(cartella, "dipinte.json");
+  const elencoDipinte = dipinte && existsSync(fileDipinte) ? JSON.parse(readFileSync(fileDipinte, "utf8")) : null;
+  const parziale = Array.isArray(elencoDipinte) && elencoDipinte.length > 0 && elencoDipinte.length < tiles.length;
   const out = opt.out ?? path.join(DATA, "web", "regions", pipeline.regione.id);
   const photo = path.join(out, "tiles", "photo");
   rmSync(photo, { recursive: true, force: true });
@@ -166,9 +170,12 @@ export async function esportaArea(area, pipeline, opt = {}) {
     },
     format: FORMATO,
     layers: { photo: nativi.size },
-    dipinte,
+    dipinte: parziale ? "parziale" : dipinte,
+    ...(parziale ? { tileDipinte: elencoDipinte.length } : {}),
     attributions: CREDITI,
-    nota: dipinte
+    nota: parziale
+      ? `Piramide mista: ${elencoDipinte.length} tile dipinte, le altre sono il render geometrico. Il viewer (FASE 4) somma origin/span all'indice di OpenSeadragon.`
+      : dipinte
       ? "Piramide delle tile dipinte. Il viewer (FASE 4) somma origin/span all'indice di OpenSeadragon."
       : "Piramide delle tile non dipinte. Il viewer (FASE 4) somma origin/span all'indice di OpenSeadragon.",
   };
