@@ -207,12 +207,14 @@ export function urlSegnalazione({ x, y, zoom, tile, fonte }) {
 
 export function fontePiramide(world) {
   if (world?.demo) return "demo";
+  if (world?.dipinte === "parziale") return "parziale";
   if (world?.dipinte) return "dipinta";
   return "render";
 }
 
 export function etichettaFonte(fonte) {
   if (fonte === "dipinta") return "Piramide dipinta";
+  if (fonte === "parziale") return "Dipinto in parte, il resto è render";
   if (fonte === "render") return "Render, non dipinto";
   return "Schema di demo";
 }

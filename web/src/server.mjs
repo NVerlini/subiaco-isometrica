@@ -39,7 +39,7 @@ export function trovaPiramide(root = ROOT) {
     base,
     world,
     indice,
-    fonte: world.dipinte ? "dipinta" : "render",
+    fonte: world.dipinte === "parziale" ? "parziale" : world.dipinte ? "dipinta" : "render",
   };
 }
 

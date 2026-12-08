@@ -10,6 +10,8 @@ import { generaDemo } from "../../web/src/demo.mjs";
 import { ascolta, creaServer } from "../../web/src/server.mjs";
 import {
   elencoLandmark,
+  etichettaFonte,
+  fontePiramide,
   faseGiorno,
   indiceTile,
   istanteLocale,
@@ -202,4 +204,13 @@ test("il server serve la pagina, le tile e il JPEG anche senza il file", async (
     await new Promise((resolve) => server.close(resolve));
     await rm(dest, { recursive: true, force: true });
   }
+});
+
+test("la fonte della piramide distingue demo, render, dipinta e dipinta in parte", () => {
+  assert.equal(fontePiramide({ demo: true }), "demo");
+  assert.equal(fontePiramide({ dipinte: false }), "render");
+  assert.equal(fontePiramide({ dipinte: true }), "dipinta");
+  assert.equal(fontePiramide({ dipinte: "parziale" }), "parziale");
+  assert.equal(etichettaFonte("parziale"), "Dipinto in parte, il resto è render");
+  assert.equal(etichettaFonte("dipinta"), "Piramide dipinta");
 });

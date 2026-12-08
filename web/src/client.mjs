@@ -348,10 +348,18 @@ function zoomIniziale(world) {
 }
 
 apriLuoghi.addEventListener("click", () => mostraLuoghi(luoghi.hidden));
+// Il pannello dei crediti, aperto, cresce verso l'alto: sposta sopra di sé "Segnala un errore" e lo zoom.
+const piedeCrediti = document.querySelector("#crediti");
+function aggiornaAltezzaCrediti() {
+  document.documentElement.style.setProperty("--altezza-crediti", `${Math.ceil(piedeCrediti.getBoundingClientRect().height)}px`);
+}
 apriCrediti.addEventListener("click", () => {
   elencoCrediti.hidden = !elencoCrediti.hidden;
   apriCrediti.setAttribute("aria-expanded", elencoCrediti.hidden ? "false" : "true");
+  aggiornaAltezzaCrediti();
 });
+window.addEventListener("resize", aggiornaAltezzaCrediti);
+aggiornaAltezzaCrediti();
 document.querySelector("#zoom-piu").addEventListener("click", () => zoomDi(1));
 document.querySelector("#zoom-meno").addEventListener("click", () => zoomDi(-1));
 document.querySelector("#zoom-casa").addEventListener("click", tornaAllaRocca);
