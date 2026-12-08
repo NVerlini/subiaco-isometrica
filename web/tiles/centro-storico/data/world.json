@@ -51,7 +51,7 @@
   "layers": {
     "photo": 316
   },
-  "dipinte": false,
+  "dipinte": true,
   "attributions": [
     "© contributori OpenStreetMap, ODbL",
     "© Regione Lazio, DBGT, CC BY 4.0",
@@ -63,5 +63,5 @@
     "Mondo Isometrico, Domenico Gagliardi (@dom_gag_96), MIT",
     "isometricworld, Dmytro Krasun, MIT"
   ],
-  "nota": "Piramide delle tile non dipinte. Il viewer (FASE 4) somma origin/span all'indice di OpenSeadragon."
+  "nota": "Piramide delle tile dipinte. Il viewer (FASE 4) somma origin/span all'indice di OpenSeadragon."
 }

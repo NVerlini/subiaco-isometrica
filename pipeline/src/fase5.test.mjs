@@ -412,7 +412,8 @@ test("GitHub Pages usa il base path, percorsi relativi e la piramide sotto i 50 
     const world = JSON.parse(readFileSync(path.join(out, "data", "world.json"), "utf8"));
     assert.notEqual(world.demo, true);
     assert.equal(world.area, "centro-storico");
-    assert.equal(world.dipinte, false);
+    assert.equal(world.dipinte, true);
+    assert.equal(world.tileDipinte, undefined);
     const indice = JSON.parse(readFileSync(path.join(out, "data", "tiles-photo.json"), "utf8"));
     let coppie = 0;
     for (const [z, livello] of Object.entries(indice)) {

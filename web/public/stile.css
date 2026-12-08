@@ -221,7 +221,7 @@ button { font: inherit; color: inherit; }
 /* Controlli di zoom in basso a destra. */
 #zoom {
   right: 12px;
-  bottom: 44px;
+  bottom: calc(var(--altezza-crediti, 24px) + 20px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -244,7 +244,7 @@ button { font: inherit; color: inherit; }
 
 #segnala {
   right: 58px;
-  bottom: 44px;
+  bottom: calc(var(--altezza-crediti, 24px) + 20px);
   padding: 5px 10px;
   color: var(--inchiostro);
   text-decoration: none;
@@ -324,7 +324,7 @@ button { font: inherit; color: inherit; }
   #meteo p:not(:first-child) { display: none; }
   #luoghi { top: 56px; }
   body:has(#luoghi:not([hidden])) #meteo { display: none; }
-  #segnala { right: 58px; bottom: 44px; }
+  #segnala { right: 58px; }
   .fase { display: none; }
   #scheda {
     left: 12px;
