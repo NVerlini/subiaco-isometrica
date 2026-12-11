@@ -63,7 +63,7 @@ export async function costruisci(opt = {}) {
   writeFileSync(path.join(out, "index.html"), html);
   writeFileSync(path.join(out, "404.html"), html);
   cpSync(path.join(root, "web/public/stile.css"), path.join(out, "stile.css"));
-  for (const nome of ["cornice.webp", "og-image.jpg", "manifest.webmanifest", "icona.svg", "dati"]) {
+  for (const nome of ["cornice.webp", "luci-notte.webp", "og-image.jpg", "manifest.webmanifest", "icona.svg", "dati"]) {
     const src = path.join(root, "web/public", nome);
     if (existsSync(src)) cpSync(src, path.join(out, nome), { recursive: true });
   }

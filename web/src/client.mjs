@@ -11,8 +11,9 @@ import {
 } from "./vista.mjs";
 import {
   CATEGORIE, GIRO, LUOGHI, NASCOSTI, LUCI, esitoTimbro, filtraLuoghi, grado, luceEffettiva,
-  pinch, zoomAdatto, limitaCentro, quotaDa, daAt, svgOggetto,
+  pinch, zoomAdatto, limitaCentro, quotaDa, daAt, svgOggetto, ancoraLuogo, NOTA_FUORI_AREA, NOTA_BORDO, distanzaMetri,
 } from "./contenuti.mjs";
+import { distanzaAnello, nelPoligono } from "../../pipeline/src/geo.mjs";
 
 const AVIF_1PX = "data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAFwAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAfbWRhdBIACgc4AAYQENBpMgoYAAAAQAX172To";
 const $ = (s) => document.querySelector(s);
@@ -27,7 +28,8 @@ const faseEl = $("#fase");
 const segnala = $("#segnala");
 const stato = $("#stato");
 const cornice = $("#cornice");
-const canvasLampioni = $("#lampioni");
+const canvasLuci = $("#strade-luce");
+const luciNotte = $("#luci-notte");
 const canvasPioggia = $("#pioggia");
 const tracciato = $("#tracciato");
 const pannelloTimbri = $("#timbri");
@@ -35,7 +37,7 @@ const avviso = $("#avviso");
 
 const sv = {
   world: null, indice: null, fonte: "demo", formato: "avif", zoom: 4, cx: 0, cy: 0,
-  luoghi: [], nascosti: [], area: null, corniceInfo: null, lampioni: [], quote: null,
+  luoghi: [], nascosti: [], area: null, corniceInfo: null, illuminate: [], quote: null,
   aperto: null, giro: -1, categoria: null, luce: "adesso", meteo: null,
 };
 const puntatori = new Map();
@@ -43,6 +45,7 @@ let gesto = null;
 
 const scala = () => 2 ** (sv.zoom - ZOOM_NATIVO);
 const radiceTile = baseTile();
+const MARGINE_BORDO = 420;
 const CHIAVE_TIMBRI = "subiaco-isometrica:timbri";
 const CHIAVE_LUCE = "subiaco-isometrica:luce";
 
@@ -136,9 +139,11 @@ function disegnaCornice() {
   if (!c) return;
   const [sx, sy] = schermo(c.x, c.y);
   const s = scala() * 8;
-  cornice.style.width = c.larghezza / 8 + "px";
-  cornice.style.height = c.altezza / 8 + "px";
-  cornice.style.transform = "translate(" + sx + "px, " + sy + "px) scale(" + s + ")";
+  for (const el of [cornice, luciNotte]) {
+    el.style.width = c.larghezza / 8 + "px";
+    el.style.height = c.altezza / 8 + "px";
+    el.style.transform = "translate(" + sx + "px, " + sy + "px) scale(" + s + ")";
+  }
 }
 
 function disegnaPin() {
@@ -146,6 +151,10 @@ function disegnaPin() {
     const l = [...sv.luoghi, ...sv.nascosti].find((v) => v.id === pin.dataset.id);
     const [sx, sy] = schermo(l.x, l.y);
     pin.style.transform = "translate(" + (sx - 14) + "px, " + (sy - 14) + "px)";
+    if (l.fuori) {
+      const [vx, vy] = schermo(l.vero.x, l.vero.y);
+      pin.querySelector(".freccia").style.transform = "rotate(" + Math.atan2(vy - sy, vx - sx) + "rad)";
+    }
   }
 }
 
@@ -160,30 +169,27 @@ function adatta(c) {
   const w = Math.round(vista.clientWidth * dpr()); const h = Math.round(vista.clientHeight * dpr());
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
 }
-function disegnaLampioni() {
+/* Notte: solo strade che in OSM hanno lit=yes, tracciate come una scia calda (nessun lampione inventato). */
+function disegnaLuci() {
   if (!document.body.classList.contains("luce-notte")) return;
-  adatta(canvasLampioni);
-  const ctx = canvasLampioni.getContext("2d");
+  adatta(canvasLuci);
+  const ctx = canvasLuci.getContext("2d");
   const k = dpr();
-  ctx.clearRect(0, 0, canvasLampioni.width, canvasLampioni.height);
-  const r = Math.max(2.5, Math.min(16, 44 * scala())) * k;
-  const w = canvasLampioni.width; const h = canvasLampioni.height;
-  for (const [x, y] of sv.lampioni) {
-    const [sx, sy] = schermo(x, y);
-    const px = sx * k; const py = sy * k;
-    if (px < -r || py < -r || px > w + r || py > h + r) continue;
-    const g = ctx.createRadialGradient(px, py, 0, px, py, r);
-    g.addColorStop(0, "rgba(255, 214, 140, 0.85)");
-    g.addColorStop(0.25, "rgba(255, 180, 90, 0.35)");
-    g.addColorStop(1, "rgba(255, 150, 60, 0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(px - r, py - r, r * 2, r * 2);
+  ctx.clearRect(0, 0, canvasLuci.width, canvasLuci.height);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const [largh, colore] of [[Math.max(3, 60 * scala()), "rgba(255, 170, 80, 0.28)"], [Math.max(1.2, 14 * scala()), "rgba(255, 218, 150, 0.75)"]]) {
+    ctx.lineWidth = largh * k; ctx.strokeStyle = colore;
+    for (const strada of sv.illuminate) {
+      ctx.beginPath();
+      strada.linea.forEach(([x, y], i) => { const [sx, sy] = schermo(x, y); if (i) ctx.lineTo(sx * k, sy * k); else ctx.moveTo(sx * k, sy * k); });
+      ctx.stroke();
+    }
   }
 }
 
 function disegna() {
   document.body.classList.toggle("lontano", sv.zoom < 5.6);
-  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaLampioni();
+  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaLuci();
 }
 
 /* Pioggia: gocce oblique su canvas, solo quando il meteo la indica. */
@@ -219,14 +225,23 @@ function applicaLuce() {
   const effettiva = luceEffettiva(sv.luce, Date.now());
   for (const nome of ["giorno", "pomeriggio", "notte"]) document.body.classList.toggle("luce-" + nome, effettiva === nome);
   for (const b of document.querySelectorAll("#selettore-luce button")) b.setAttribute("aria-checked", b.dataset.luce === sv.luce ? "true" : "false");
-  disegnaLampioni();
+  disegnaLuci();
 }
 
 /* Luoghi, schede e giro */
 function preparaLuoghi() {
   const regione = regioneVista(sv.world);
   const quota = (l) => (sv.quote && quotaDa(sv.quote, l.lat, l.lon)) ?? 420;
-  sv.luoghi = LUOGHI.map((l) => ({ ...l, ...pixelLuogo(regione, { ...l, quotaOrtometrica: quota(l) }) }));
+  const centro = LUOGHI.find((l) => l.id === "rocca-abbaziale");
+  const pCentro = pixelLuogo(regione, { ...centro, quotaOrtometrica: quota(centro) });
+  sv.luoghi = LUOGHI.map((l) => {
+    const p = pixelLuogo(regione, { ...l, quotaOrtometrica: quota(l) });
+    const ancora = sv.area ? ancoraLuogo([p.x, p.y], [pCentro.x, pCentro.y], sv.area.anello, MARGINE_BORDO, nelPoligono, distanzaAnello) : null;
+    if (!ancora) return { ...l, ...p };
+    // Fuori o sotto le nuvole: il pin resta sul bordo dipinto, la scheda e il timbro usano il punto vero.
+    const metri = Math.round(ancora.t * distanzaMetri(l.lat, l.lon, centro.lat, centro.lon));
+    return { ...l, ...p, x: ancora.x, y: ancora.y, vero: { x: p.x, y: p.y }, fuori: { metri } };
+  });
   sv.nascosti = NASCOSTI.map((l) => ({ ...l, nascosto: true, categoria: "Nascosto", ...pixelLuogo(regione, { ...l, quotaOrtometrica: quota(l) }) }));
   disegnaPinTutti();
   const cat = $("#categorie");
@@ -254,6 +269,13 @@ function disegnaPinTutti() {
     pin.innerHTML = '<span class="punto"></span><span class="nome"></span>';
     if (sv.giro >= 0 && tappa >= 0) pin.querySelector(".punto").textContent = String(tappa + 1);
     pin.querySelector(".nome").textContent = luogo.nome;
+    if (luogo.fuori) {
+      pin.classList.add("fuori");
+      const freccia = document.createElement("span");
+      freccia.className = "freccia"; freccia.textContent = "➜";
+      pin.querySelector(".punto").appendChild(freccia);
+      pin.querySelector(".nome").textContent = luogo.nome + " · " + (luogo.fuori.metri >= 1000 ? (luogo.fuori.metri / 1000).toFixed(1).replace(".", ",") + " km" : luogo.fuori.metri + " m");
+    }
     pin.setAttribute("aria-label", luogo.nome);
     pin.addEventListener("click", (ev) => { ev.stopPropagation(); apriScheda(luogo); });
     pinStrato.appendChild(pin);
@@ -296,6 +318,9 @@ function apriScheda(luogo) {
     tempo.appendChild(li);
   }
   tempo.hidden = !(luogo.tempo ?? []).length;
+  const nota = scheda.querySelector(".nota-area");
+  nota.hidden = !luogo.fuori;
+  nota.textContent = !luogo.fuori ? "" : luogo.fuori.metri < 150 ? NOTA_BORDO : NOTA_FUORI_AREA + " Distanza dal bordo dipinto: circa " + luogo.fuori.metri + " m.";
   const cur = scheda.querySelector(".curiosita");
   cur.hidden = !luogo.curiosita;
   cur.textContent = luogo.curiosita ? "Lo sapevi? " + luogo.curiosita : "";
@@ -599,17 +624,18 @@ try { const l = localStorage.getItem(CHIAVE_LUCE); if (LUCI.includes(l)) sv.luce
 applicaLuce();
 
 try {
-  const [world, indice, avif, area, corniceInfo, lampioni, quote] = await Promise.all([
+  const [world, indice, avif, area, corniceInfo, illuminate, quote] = await Promise.all([
     json(urlRisorsa("/data/world.json", radiceTile)),
     json(urlRisorsa("/data/tiles-photo.json", radiceTile)),
     supportoAvif(),
     json("dati/area.json"),
     json("dati/cornice.json"),
-    json("dati/lampioni.json").catch(() => ({ punti: [] })),
+    json("dati/strade-illuminate.json").catch(() => ({ strade: [] })),
     json("dati/quote.json").catch(() => null),
   ]);
-  Object.assign(sv, { world, indice, area, corniceInfo, lampioni: lampioni.punti, quote });
+  Object.assign(sv, { world, indice, area, corniceInfo, illuminate: illuminate.strade, quote });
   cornice.src = "cornice.webp";
+  luciNotte.src = "luci-notte.webp";
   sv.fonte = fontePiramide(world);
   sv.formato = avif ? "avif" : "jpg";
   $("#fonte").textContent = etichettaFonte(sv.fonte) + (avif ? "" : " · JPEG");
