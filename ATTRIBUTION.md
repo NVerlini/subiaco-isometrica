@@ -41,15 +41,19 @@ La stessa lista, in forma breve, è `pipeline/src/crediti.mjs` e finisce in `wor
   I volumi UN_VOL con pianta libera entrano in scena. Se il baricentro cade in un edificio già tenuto, o la sovrapposizione supera il 20% della loro area, restano su quell'edificio e possono alzarne l'altezza; la parte aggiunta è l'intersezione con l'impronta. Sotto i 12 m² si scartano. Un edificio DBGT che copre più del 20% di un edificio già tenuto, o ne è coperto per più del 20%, non si aggiunge: si tiene il rilievo 2020, a parità di fonte il più grande.
   La CTRN raster 1:5 000 non contiene le altezze degli edifici.
 - **Copernicus Sentinel-2** e **ortofoto AGEA 2023**: distribuite dal Geoportale della Regione Lazio, licenza CC BY 4.0. https://geoportale.regione.lazio.it/
-  Servono alla pittura. Non sono ancora scaricate dalla pipeline.
+  Servono alla pittura: palette e lettura del suolo delle tile dipinte del centro abitato.
 - **ESA WorldCover**: © ESA WorldCover project 2021, licenza CC BY 4.0. Prodotto 10 m 2021 v200, doi:10.5281/zenodo.7254221.
   Citazione richiesta: «© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium».
 - **Copernicus DEM**: Copernicus DEM GLO-30 Public, © DLR e/o Airbus, fornito nell'ambito del programma Copernicus dell'Unione Europea.
   Tile `Copernicus_DSM_COG_10_N41_00_E013_00_DEM`, quote ortometriche EGM2008.
   https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model
+- **Luci notturne**: nessun lampione è inventato. In OpenStreetMap, nell'area di Subiaco (bbox 41.915–41.934 N, 13.078–13.122 E, API OSM consultata il 12 dicembre 2026) non c'è nessun `highway=street_lamp` o `man_made=street_lamp`; le uniche strade con `lit=yes` sono le due way di Piazza del Campo (way/154317289 e way/1337340461), tracciate di notte in `web/public/dati/strade-illuminate.json` (© contributori OpenStreetMap, ODbL). Nei dati DBGT usati dal progetto non ci sono pali dell'illuminazione pubblica e non è stato trovato un open data comunale.
+  Il bagliore notturno (`web/public/luci-notte.webp`) viene dalla luminosità reale del layer **NASA Black Marble 2016** (VIIRS Day/Night Band, circa 500 m), letto da NASA GIBS (layer `VIIRS_Black_Marble`, WMS EPSG:4326, bbox 41.90–41.95 N, 13.05–13.14 E), interpolato con una gaussiana e riproiettato sulla vista isometrica con il DEM. «We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).» Credito: NASA Earth Observatory / NASA Black Marble. https://earthdata.nasa.gov/gibs
 - **Open-Meteo**: previsioni, alba e tramonto nel viewer, senza chiave. Licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). https://open-meteo.com/
 
-Le immagini dipinte con un provider a chiave, quando si userà, saranno derivate da render dei dati sopra indicati.
-Le anteprime PNG, il GLB e le tile della FASE 2 sono geometria, non pittura. Le tile non sono nel repository.
+Le tile dipinte del centro abitato (`web/tiles/centro-storico`, 79 tile da 1024 px) sono derivate dai render dei dati sopra indicati e pubblicate con il sito; le immagini sono rilasciate in CC BY 4.0 con l'attribuzione delle fonti.
+Le anteprime PNG, il GLB e le tile di render della FASE 2 sono geometria, non pittura.
+La cornice a nuvole (`web/public/cornice.webp`), l'anteprima social (`web/public/og-image.jpg`), il contorno dell'area dipinta e la griglia delle quote in `web/public/dati/` sono generati da `scripts/dati-viewer.mjs` a partire dalle tile già dipinte e dal Copernicus DEM, senza nuova pittura AI.
+I testi delle schede dei luoghi sono originali; le date vengono dalle voci di Wikipedia in italiano su Subiaco, sulla Rocca abbaziale, sulla chiesa di Sant'Andrea Apostolo, sul monastero di Santa Scolastica e sul monastero di San Benedetto (CC BY-SA 4.0, consultate l'11 dicembre 2026), le coordinate da OpenStreetMap.
 Le JPEG in `docs/fase3-anteprima.jpg` e `docs/fase3-maschere.jpg` sono lo shading procedurale del provider mock, non un'immagine di un modello e non un ritaglio di Mondo Isometrico.
 La pittura (`pipeline/src/finestre.mjs`, `pipeline/src/paint.mjs`, `pipeline/src/vegetazione.mjs`, `pipeline/src/ponte.mjs`) non copia `paint.ts` dei riferimenti: ne segue i numeri di finestra, sovrapposizione e sfumatura.

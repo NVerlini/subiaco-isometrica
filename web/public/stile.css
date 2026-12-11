@@ -18,7 +18,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #b7c9d6;
+  background: #e8e4dc;
   color: var(--inchiostro);
   overscroll-behavior: none;
 }
@@ -28,7 +28,7 @@ html, body {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #b7c9d6;
+  background: #e8e4dc;
   touch-action: none;
   cursor: grab;
 }
@@ -50,7 +50,18 @@ html, body {
 
 #stato[hidden] { display: none; }
 
-#tessere, #pin, #velo { position: absolute; inset: 0; }
+#tessere, #pin, #luce, #foschia { position: absolute; inset: 0; }
+#strade-luce, #pioggia, #tracciato { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#cornice { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; user-select: none; z-index: 1; outline: 30000px solid #e8e4dc; outline-offset: -2px; }
+body.lontano .pin .nome { display: none; }
+body.lontano .pin:hover .nome, body.lontano .pin.aperto .nome, body.lontano .pin.tappa .nome { display: block; }
+#strade-luce { z-index: 1; mix-blend-mode: screen; display: none; }
+#luci-notte { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; user-select: none; z-index: 1; mix-blend-mode: screen; display: none; }
+#pioggia { z-index: 2; display: none; }
+#foschia { z-index: 2; pointer-events: none; background: rgba(236, 232, 224, 0.32); display: none; }
+#tracciato { z-index: 2; overflow: visible; }
+body.nebbia #foschia { display: block; }
+body.piove #pioggia { display: block; }
 
 #tessere img {
   position: absolute;
@@ -61,10 +72,16 @@ html, body {
 }
 
 #pin { z-index: 2; pointer-events: none; }
-#velo { z-index: 1; pointer-events: none; background: transparent; }
+#luce { z-index: 1; pointer-events: none; background: transparent; transition: background-color 0.6s; }
 
-body.notte #tessere img { filter: brightness(0.42) saturate(0.62) hue-rotate(18deg); }
-body.notte #velo { background: rgba(10, 18, 48, 0.42); }
+/* Luce: tinte morbide sopra le tile, come nel riferimento. La notte resta leggibile. */
+body.luce-pomeriggio #luce { background: rgba(255, 176, 96, 0.22); mix-blend-mode: multiply; }
+body.luce-pomeriggio #tessere img { filter: saturate(1.08) sepia(0.08); }
+body.luce-notte #luce { background: rgba(58, 78, 150, 0.62); mix-blend-mode: multiply; }
+body.luce-notte #tessere img { filter: brightness(0.92) saturate(0.78); }
+body.luce-notte #strade-luce, body.luce-notte #luci-notte { display: block; }
+body.luce-notte #cornice { filter: brightness(0.62) saturate(0.7); }
+body.luce-notte, body.luce-notte #vista { background: #8d8f9e; }
 
 .pin {
   position: absolute;
@@ -336,3 +353,78 @@ button { font: inherit; color: inherit; }
   }
   #elenco-crediti { max-width: calc(100vw - 16px); }
 }
+
+#tracciato path { fill: none; stroke: #8c3b2c; stroke-width: 3; stroke-dasharray: 8 7; stroke-linecap: round; opacity: 0.9; }
+.pin.tappa .punto { width: 22px; height: 22px; background: #8c3b2c; color: #fffaf3; font: 700 12px/18px "Avenir Next", "Segoe UI", sans-serif; text-align: center; }
+.pin.timbrato .punto { background: #2f4a3a; }
+.pin.nascosto .punto { background: #c9a227; }
+
+#testata button { border: 0; border-radius: 7px; background: transparent; padding: 4px 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+#testata button:hover, #testata button[aria-expanded="true"], #testata button[aria-pressed="true"] { background: #e8dccb; }
+
+#luoghi input { margin: 4px; padding: 7px 10px; border: 1px solid var(--linea); border-radius: 8px; font: inherit; font-size: 13px; background: #fffaf3; }
+#categorie { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 4px 6px; }
+#categorie button { padding: 3px 9px !important; border: 1px solid var(--linea) !important; border-radius: 999px !important; font-size: 12px !important; }
+#categorie button[aria-pressed="true"] { background: var(--muschio) !important; color: var(--carta); }
+#elenco button { display: block; width: 100%; }
+#elenco small { display: block; color: #6a6259; font-size: 11.5px; font-weight: 400; }
+#luoghi { width: min(280px, calc(100vw - 24px)); }
+
+#selettore-luce { top: 72px; right: 12px; display: flex; padding: 3px; gap: 2px; }
+#selettore-luce button { border: 0; border-radius: 7px; background: transparent; font-size: 12px; padding: 4px 7px; cursor: pointer; }
+#selettore-luce button[aria-checked="true"] { background: var(--muschio); color: var(--carta); }
+
+#azioni-basso { position: fixed; z-index: 3; right: 58px; bottom: calc(var(--altezza-crediti, 24px) + 20px); display: flex; gap: 8px; }
+#azioni-basso #segnala { position: static; }
+#condividi { position: static; border: 1px solid var(--linea); padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+#avviso { left: 50%; bottom: 90px; transform: translateX(-50%); margin: 0; padding: 7px 14px; font-size: 13px; font-weight: 600; }
+
+.foglio { overflow: auto; }
+#scheda { left: auto; right: 12px; top: 120px; bottom: auto; width: min(360px, calc(100vw - 24px)); max-height: calc(100% - 200px); padding: 16px 16px 12px; }
+#scheda .chiudi, #timbri .chiudi { position: absolute; top: 6px; right: 8px; border: 0; background: transparent; font-size: 22px; cursor: pointer; color: #5c564e; padding: 2px 6px; }
+#scheda .categoria { margin: 0; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--terracotta); font-weight: 700; }
+#scheda .sottotitolo { color: #5c564e; font-style: italic; margin-top: -2px; }
+#scheda .tempo { list-style: none; margin: 4px 0 10px; padding: 0 0 0 12px; border-left: 2px solid #d8cdbb; font-size: 13px; }
+#scheda .tempo li { margin: 0 0 6px; }
+#scheda .tempo b { display: block; color: var(--terracotta); }
+#scheda .curiosita { background: #efe6d6; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+#scheda .timbro, #timbri li { display: flex; align-items: center; gap: 10px; }
+#scheda .timbro { border: 1px dashed #b9a98f; border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+#scheda .timbro div { flex: 1; font-size: 12.5px; }
+#scheda .timbro .esito { display: block; color: #5c564e; }
+#scheda .icona { color: var(--terracotta); display: inline-flex; }
+#scheda .timbro.fatto { border-style: solid; background: #e3ecdf; }
+#scheda .giro-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+#scheda .giro-nav[hidden] { display: none; }
+#scheda .giro-nav .tappa { font-size: 12px; font-weight: 700; }
+#scheda .fonte-scheda { font-size: 11.5px; color: #5c564e; }
+
+#timbri { right: 12px; top: 120px; width: min(360px, calc(100vw - 24px)); max-height: calc(100% - 200px); padding: 16px; }
+#timbri h2 { margin: 0 0 4px; font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 21px; }
+#timbri h3 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: #5c564e; }
+#timbri .grado { margin: 0 0 6px; font-size: 14px; }
+#timbri .barra { height: 8px; border-radius: 99px; background: #e0d6c6; overflow: hidden; }
+#timbri .barra span { display: block; height: 100%; background: var(--terracotta); }
+#timbri .spiega { font-size: 12.5px; color: #5c564e; }
+#timbri ul { list-style: none; margin: 0; padding: 0; }
+#timbri .collezione { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+#timbri .collezione li { flex-direction: column; gap: 2px; padding: 6px 2px; border-radius: 8px; background: #efe6d6; color: #b3a792; font-size: 10.5px; text-align: center; }
+#timbri .collezione li.preso { color: var(--terracotta); background: #f6eddc; }
+#timbri .nascosti li { font-size: 12.5px; padding: 5px 0; border-bottom: 1px solid var(--linea); }
+#timbri .nascosti li.preso { color: var(--muschio); font-weight: 600; }
+
+@media (max-width: 720px) {
+  #testata { flex-wrap: wrap; max-width: calc(100vw - 24px); row-gap: 2px; }
+  #testata h1 { width: 100%; }
+  #meteo { top: 88px !important; }
+  #luoghi { top: 88px !important; }
+  #testata button { padding: 4px 6px; font-size: 12.5px; }
+  #selettore-luce { top: auto; bottom: calc(var(--altezza-crediti, 24px) + 64px); right: auto; left: 12px; }
+  #azioni-basso { right: 58px; }
+  #scheda, #timbri { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 62%; border-radius: 16px 16px 0 0; z-index: 4; }
+}
+
+.pin.fuori .punto { background: #5d4a7a; overflow: visible; }
+.pin.fuori .freccia { position: absolute; left: 50%; top: 50%; width: 30px; margin: -9px 0 0 -2px; transform-origin: 2px 9px; color: #5d4a7a; font-size: 15px; line-height: 18px; text-shadow: 0 0 3px #fffaf3, 0 0 3px #fffaf3; pointer-events: none; text-indent: 10px; }
+#scheda .nota-area { background: #ece6f2; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; color: #3f3456; }
+#scheda .nota-area[hidden] { display: none; }

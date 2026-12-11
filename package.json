@@ -21,7 +21,8 @@
     "publish": "node scripts/fase.mjs publish",
     "deploy": "node scripts/fase.mjs deploy",
     "osm:diff": "node scripts/osm-diff.mjs",
-    "test": "node --test pipeline/src/fase1.test.mjs pipeline/src/fase2.test.mjs pipeline/src/fase3.test.mjs pipeline/src/fase4.test.mjs pipeline/src/fase5.test.mjs"
+    "test": "node --test pipeline/src/fase1.test.mjs pipeline/src/fase2.test.mjs pipeline/src/fase3.test.mjs pipeline/src/fase4.test.mjs pipeline/src/fase5.test.mjs pipeline/src/fase6.test.mjs",
+    "dati:viewer": "node scripts/dati-viewer.mjs"
   },
   "dependencies": {
     "earcut": "^3.0.2",

@@ -9,7 +9,7 @@ Fonti dati: OpenStreetMap, Carta Tecnica Regione Lazio, ESA WorldCover, Copernic
 - [x] Roadmap definita
 - [x] Analisi copertura OSM e bounding box (docs/fase0-dati-osm.md)
 - [x] Profilo GitHub personale creato
-- [x] Via all'implementazione (FASE 0–5 pronte; il sito è GitHub Pages, da attivare in Settings → Pages → Source: GitHub Actions)
+- [x] Via all'implementazione (FASE 0–5 pronte; il sito è su GitHub Pages: https://nverlini.github.io/subiaco-isometrica/)
 
 ## FASE 0 – Setup e preparazione
 - [x] Creare repo personale (`isometric-subiaco` o `mondoisometrico-subiaco`), fork o base su dg996/mondoisometrico o krasun/isometricworld
@@ -43,7 +43,8 @@ Esito (17 novembre 2026, dettaglio in `docs/fase2-render.md`): heading congelato
 - [x] Finestre 1024 px, overlap 128, fusione a 64 px, piramide dalle tile dipinte
 - [x] Provider mock se manca la chiave; OpenAI Images se `PAINT_API_KEY` è nel `.env`
 - [x] Classe faggeta (WorldCover / `leaf_type=broadleaved`, quota > 1000 m) pronta per Livata
-- [ ] Pittura delle 33 tile del centro con un provider reale, poi monasteri e variante invernale di Monte Livata
+- [x] Pittura delle 79 tile del centro abitato
+- [ ] Monasteri (Santa Scolastica, Sacro Speco) e variante invernale di Monte Livata
 
 Esito (18 novembre 2026, dettaglio in `docs/fase3-painting.md`): `npm run paint` legge il render e il pass a 3 cm, costruisce le maschere (edificio, strada, acqua, bosco, faggeta) e fonde le finestre. Senza chiave non c'è rete. Le anteprime in `docs/` sono il mock su una finestra di prova. Il Ponte San Francesco (way/232122864) è un arco singolo nella mesh: le tile già renderizzate non sono state ridisegnate. Restano segnalati, senza bloccare, i 68 edifici senza quota misurata e gli split way/1047734686 e way/1180637482.
 
@@ -52,13 +53,17 @@ Esito (18 novembre 2026, dettaglio in `docs/fase3-painting.md`): `npm run paint`
 - [x] Meteo real-time (Open-Meteo)
 - [x] Illuminazione giorno/notte
 - [ ] (Opzionale) traffico semplificato o animazioni leggere
+- [x] Cornice a nuvole, limiti di navigazione, pinch e frecce della tastiera
+- [x] Luce Adesso / Giorno / Pomeriggio / Notte, pioggia, foschia e luci notturne da fonti reali (NASA Black Marble, OSM lit=yes)
+- [x] Condividi, anteprima social, manifest
+- [x] Luoghi con ricerca e categorie, schede racconto, giro a piedi «Scopri Subiaco» e gioco dei timbri GPS (dettaglio in docs/fase6-viewer-contenuti.md)
 - [x] Bottone segnalazione bug/idee verso GitHub issues
 
 Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apre una pagina statica. Legge la piramide AVIF in `data/web` (dipinta se `world.json` lo dice, altrimenti il render) e, se non c'è, genera uno schema di circa 60 KB. I sei luoghi di `config/areas.json` sono pin con scheda in italiano; il pixel usa la stessa proiezione ENU della FASE 2, heading 315°, alla quota del suolo. Open-Meteo, senza chiave, copre Subiaco e Monte Livata; il filtro notte segue alba e tramonto. «Segnala un errore» apre un'issue GitHub già compilata, senza token. I crediti stanno nel piè di pagina. Il traffico non c'è. Le tile non sono nel repository.
 
 ## FASE 5 – Pubblicazione e manutenzione
 - [x] Preparazione hosting: GitHub Pages (workflow `pages.yml`, piramide leggera nel repository). `vercel.json` e `npm run publish:tiles` restano per un eventuale R2, non sono il percorso in uso.
-- [ ] Attivare Pages: Settings → Pages → Source: GitHub Actions (lo fa chi ha l'account; vedi docs/fase5-pubblicazione.md)
+- [x] Pages attivo: https://nverlini.github.io/subiaco-isometrica/
 - [x] Documentazione: ATTRIBUTION, crediti OSM / Regione Lazio DBGT / Copernicus / ESA WorldCover / Open-Meteo / Mondo Isometrico / isometricworld
 - [x] Bozza del post su X che tagga @dom_gag_96, solo in docs/fase5-pubblicazione.md. Non pubblicato.
 - [x] Aggiornamenti OSM: workflow manuale (cron mensile commentato) che rilancia fetch e check e segnala le differenze, senza pubblicare

@@ -52,14 +52,14 @@
       "nome": "Monastero di Santa Scolastica",
       "osm": "relation/5733172",
       "area": "centro-monasteri",
-      "note": "Multipolygon amenity=monastery. Fuori dal bbox del solo centro storico."
+      "note": "Multipolygon amenity=monastery. Fuori dal bbox del solo centro storico. Nel viewer ha scheda e timbro GPS; il pin resta sul bordo dipinto finché i monasteri non sono dipinti."
     },
     {
       "id": "sacro-speco",
       "nome": "Monastero di San Benedetto (Sacro Speco)",
       "osm": "way/236976582",
       "area": "centro-monasteri",
-      "note": "Nome OSM: «Monastero di San Benedetto Sacro Speco». Fuori dal bbox del solo centro storico."
+      "note": "Nome OSM: «Monastero di San Benedetto Sacro Speco». Fuori dal bbox del solo centro storico. Nel viewer ha scheda e timbro GPS; il pin resta sul bordo dipinto finché i monasteri non sono dipinti."
     }
   ],
   "monteLivata": {
@@ -67,14 +67,14 @@
       "id": "seggiovia-monna-dell-orso",
       "nome": "Seggiovia Monna dell'Orso",
       "osm": "way/131304704",
-      "stato": "attivo",
+      "stato": "in-arrivo",
       "note": "Unico impianto di risalita attivo. aerialway=chair_lift. Gli altri aerialway del bbox non vanno dati per attivi senza verifica."
     },
     "pistaPrioritaria": {
       "id": "sci-fondo-campo-dell-osso",
       "nome": "Pista di sci di fondo di Campo dell'Osso",
       "osm": null,
-      "stato": "non-mappata",
+      "stato": "in-arrivo",
       "note": "Prioritaria per il progetto. Al 15 novembre 2026 nel bbox non risulta alcun piste:type=nordic: va mappata in OSM prima di poterla ricostruire dai dati."
     }
   }

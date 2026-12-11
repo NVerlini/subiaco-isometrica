@@ -23,7 +23,17 @@ const TIPI = {
   ".avif": "image/avif",
   ".jpg": "image/jpeg",
   ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+  ".webmanifest": "application/manifest+json",
 };
+
+/** File statici di web/public serviti così come sono (cornice, anteprima, manifest, dati del viewer). */
+export function fileStatico(pathname) {
+  const nome = decodeURIComponent(pathname).replace(/^\/+/, "");
+  if (!/^(cornice\.webp|luci-notte\.webp|og-image\.jpg|manifest\.webmanifest|icona\.svg|dati\/[a-z-]+\.json)$/.test(nome)) return null;
+  const pieno = path.join(PUBBLICO, nome);
+  return existsSync(pieno) ? pieno : null;
+}
 
 export function trovaPiramide(root = ROOT) {
   const base = path.join(root, "data", "web", "regions", "subiaco");
@@ -95,6 +105,11 @@ export async function creaServer(opt = {}) {
       }
       if (url.pathname === "/" || url.pathname === "/index.html") {
         invia(res, 200, readFileSync(path.join(PUBBLICO, "index.html")), TIPI[".html"]);
+        return;
+      }
+      const statico = fileStatico(url.pathname);
+      if (statico) {
+        invia(res, 200, readFileSync(statico), TIPI[path.extname(statico)] ?? "application/octet-stream");
         return;
       }
       if (url.pathname === "/stile.css") {

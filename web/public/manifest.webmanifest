@@ -1,0 +1,18 @@
+{
+  "name": "Subiaco Isometrica",
+  "short_name": "Subiaco",
+  "description": "Mappa isometrica dipinta del centro di Subiaco (RM).",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e8e4dc",
+  "theme_color": "#e8e4dc",
+  "icons": [
+    {
+      "src": "icona.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
