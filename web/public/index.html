@@ -2,16 +2,38 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Subiaco Isometrica</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%231b2d24' width='16' height='16'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%238c3b2c'/%3E%3C/svg%3E">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Subiaco Isometrica · mappa dipinta del centro di Subiaco</title>
+  <meta name="description" content="Mappa isometrica dipinta di Subiaco (RM): esplora il borgo, la Rocca Abbaziale e l'Aniene, segui il giro a piedi «Scopri Subiaco» e raccogli i timbri sul posto.">
+  <link rel="canonical" href="https://nverlini.github.io/subiaco-isometrica/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Subiaco Isometrica">
+  <meta property="og:title" content="Subiaco Isometrica">
+  <meta property="og:description" content="Il centro di Subiaco in una mappa isometrica dipinta: luoghi, racconti, giro a piedi e timbri.">
+  <meta property="og:url" content="https://nverlini.github.io/subiaco-isometrica/">
+  <meta property="og:image" content="https://nverlini.github.io/subiaco-isometrica/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="it_IT">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Subiaco Isometrica">
+  <meta name="twitter:description" content="Il centro di Subiaco in una mappa isometrica dipinta.">
+  <meta name="twitter:image" content="https://nverlini.github.io/subiaco-isometrica/og-image.jpg">
+  <meta name="theme-color" content="#e8e4dc">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icona.svg" type="image/svg+xml">
   <link rel="stylesheet" href="stile.css">
 </head>
 <body>
   <main id="vista" aria-label="Mappa isometrica di Subiaco">
     <p id="stato">Caricamento della mappa…</p>
     <div id="tessere"></div>
-    <div id="velo" aria-hidden="true"></div>
+    <div id="luce" aria-hidden="true"></div>
+    <img id="cornice" alt="" aria-hidden="true" draggable="false">
+    <canvas id="lampioni" aria-hidden="true"></canvas>
+    <canvas id="pioggia" aria-hidden="true"></canvas>
+    <div id="foschia" aria-hidden="true"></div>
+    <svg id="tracciato" aria-hidden="true"></svg>
     <div id="pin"></div>
   </main>
 
@@ -19,32 +41,71 @@
     <h1>Subiaco Isometrica</h1>
     <p id="fonte" class="fonte">Caricamento</p>
     <button type="button" id="apri-luoghi" aria-expanded="false" aria-controls="luoghi">Luoghi</button>
+    <button type="button" id="apri-giro">Scopri Subiaco</button>
+    <button type="button" id="apri-timbri" aria-controls="timbri">Timbri</button>
   </header>
 
-  <nav id="luoghi" class="pannello" aria-label="Luoghi" hidden></nav>
+  <nav id="luoghi" class="pannello" aria-label="Luoghi" hidden>
+    <input id="cerca" type="search" placeholder="Cerca un luogo…" aria-label="Cerca un luogo" autocomplete="off">
+    <div id="categorie" role="group" aria-label="Categorie"></div>
+    <div id="elenco"></div>
+  </nav>
 
   <section id="meteo" class="pannello" aria-label="Meteo">
     <p>Meteo in caricamento…</p>
   </section>
+  <div id="selettore-luce" class="pannello" role="radiogroup" aria-label="Luce">
+    <button type="button" data-luce="adesso" role="radio">Adesso</button>
+    <button type="button" data-luce="giorno" role="radio">Giorno</button>
+    <button type="button" data-luce="pomeriggio" role="radio">Pomeriggio</button>
+    <button type="button" data-luce="notte" role="radio">Notte</button>
+  </div>
   <p id="fase" class="pannello fase" hidden></p>
 
   <div id="zoom" class="pannello" role="group" aria-label="Zoom">
     <button type="button" id="zoom-piu" aria-label="Avvicina">+</button>
     <button type="button" id="zoom-meno" aria-label="Allontana">−</button>
-    <button type="button" id="zoom-casa" aria-label="Torna alla Rocca" title="Torna alla Rocca">⌂</button>
+    <button type="button" id="zoom-casa" aria-label="Vista intera" title="Vista intera">⌂</button>
   </div>
 
-  <a id="segnala" class="pannello" href="https://github.com/NVerlini/subiaco-isometrica/issues/new" target="_blank" rel="noopener noreferrer">Segnala un errore</a>
+  <div id="azioni-basso">
+    <button type="button" id="condividi" class="pannello">Condividi</button>
+    <a id="segnala" class="pannello" href="https://github.com/NVerlini/subiaco-isometrica/issues/new" target="_blank" rel="noopener noreferrer">Segnala un errore</a>
+  </div>
+  <p id="avviso" class="pannello" role="status" hidden></p>
 
-  <article id="scheda" class="pannello" hidden>
+  <article id="scheda" class="pannello foglio" hidden aria-live="polite">
+    <button type="button" class="chiudi" id="chiudi" aria-label="Chiudi">×</button>
+    <p class="categoria"></p>
     <h2></h2>
-    <p></p>
-    <p class="meta"></p>
-    <div class="azioni">
-      <a href="" hidden>Scheda OpenStreetMap</a>
-      <button type="button" id="chiudi">Chiudi</button>
+    <p class="sottotitolo"></p>
+    <p class="racconto"></p>
+    <ol class="tempo"></ol>
+    <p class="curiosita"></p>
+    <div class="timbro">
+      <span class="icona"></span>
+      <div><strong class="titolo-timbro">Timbro</strong><span class="esito"></span></div>
+      <button type="button" class="timbra">Timbra</button>
     </div>
+    <div class="giro-nav" hidden>
+      <button type="button" class="indietro">← Indietro</button>
+      <span class="tappa"></span>
+      <button type="button" class="avanti">Avanti →</button>
+    </div>
+    <p class="fonte-scheda"><a target="_blank" rel="noopener noreferrer">Fonte</a> · <a class="osm" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></p>
   </article>
+
+  <section id="timbri" class="pannello foglio" aria-label="Quanto sei sublacense?" hidden>
+    <button type="button" class="chiudi" id="chiudi-timbri" aria-label="Chiudi">×</button>
+    <h2>Quanto sei sublacense?</h2>
+    <p class="grado"></p>
+    <div class="barra"><span></span></div>
+    <p class="spiega">Vai sul posto e premi «Timbra»: il telefono legge il GPS per qualche secondo. Timbri e date restano solo in questo browser.</p>
+    <h3>Collezione</h3>
+    <ul class="collezione"></ul>
+    <h3>Luoghi nascosti</h3>
+    <ul class="nascosti"></ul>
+  </section>
 
   <footer id="crediti">
     <button type="button" id="apri-crediti" aria-expanded="false" aria-controls="elenco-crediti">© OpenStreetMap, Regione Lazio e altri</button>
