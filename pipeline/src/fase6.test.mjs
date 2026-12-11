@@ -8,12 +8,12 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { ROOT } from "./config.mjs";
-import { creaQuadro, nelPoligono } from "./geo.mjs";
+import { creaQuadro, distanzaAnello, nelPoligono } from "./geo.mjs";
 import pipeline from "../../config/pipeline.json" with { type: "json" };
 import aree from "../../config/areas.json" with { type: "json" };
 import {
   CATEGORIE, GIRO, GRADI, LUOGHI, NASCOSTI, IN_ARRIVO, altezzaSole, daAt, distanzaMetri, esitoTimbro,
-  filtraLuoghi, grado, limitaCentro, luceEffettiva, pinch, quotaDa, svgOggetto, zoomAdatto,
+  filtraLuoghi, grado, ancoraLuogo, NOTA_FUORI_AREA, limitaCentro, luceEffettiva, pinch, quotaDa, svgOggetto, zoomAdatto,
 } from "../../web/src/contenuti.mjs";
 
 const leggi = (rel) => JSON.parse(readFileSync(path.join(ROOT, rel), "utf8"));
@@ -25,19 +25,37 @@ const pixel = (l) => {
   return quadro.pixel(e, n, quadro.suOrtometrico(e, n, quotaDa(quote, l.lat, l.lon)));
 };
 
-test("ogni luogo e ogni timbro nascosto cade dentro l'area dipinta", () => {
+test("ogni luogo del borgo e ogni timbro nascosto cade dentro l'area dipinta", () => {
   assert.ok(LUOGHI.length >= 10 && LUOGHI.length <= 14);
   assert.ok(NASCOSTI.length >= 4 && NASCOSTI.length <= 5);
-  for (const l of [...LUOGHI, ...NASCOSTI]) assert.ok(nelPoligono(pixel(l), area.anello), l.id);
+  for (const l of [...LUOGHI.filter((x) => !x.monastero), ...NASCOSTI]) assert.ok(nelPoligono(pixel(l), area.anello), l.id);
+});
+
+test("i due monasteri hanno scheda, timbro sul punto vero e un pin d'appoggio dentro la mappa", () => {
+  const mon = LUOGHI.filter((l) => l.monastero);
+  assert.deepEqual(mon.map((l) => l.id).sort(), ["sacro-speco", "santa-scolastica"]);
+  const rocca = pixel(LUOGHI.find((l) => l.id === "rocca-abbaziale"));
+  for (const l of mon) {
+    assert.ok(l.tempo.length >= 2 && l.racconto && l.curiosita && l.fonte.includes("wikipedia"), l.id);
+    const p = pixel(l);
+    const a = ancoraLuogo(p, rocca, area.anello, 420, nelPoligono, distanzaAnello);
+    assert.ok(a, l.id + " è al bordo o fuori: serve l'appoggio");
+    assert.ok(nelPoligono([a.x, a.y], area.anello) && distanzaAnello([a.x, a.y], area.anello) >= 420, l.id);
+    assert.ok(a.t > 0 && a.t < 0.5, l.id);
+    // Il timbro resta sulle coordinate vere del monastero.
+    assert.equal(esitoTimbro(l, { lat: l.lat, lon: l.lon, accuracy: 8 }).esito, "ok");
+  }
+  assert.equal(nelPoligono(pixel(mon.find((l) => l.id === "sacro-speco")), area.anello), false);
+  assert.match(NOTA_FUORI_AREA, /prossima fase/);
+  for (const l of LUOGHI.filter((x) => !x.monastero)) assert.equal(ancoraLuogo(pixel(l), rocca, area.anello, 420, nelPoligono, distanzaAnello), null, l.id);
 });
 
 test("i luoghi non ancora dipinti non sono tra quelli visibili", () => {
   const id = new Set(LUOGHI.map((l) => l.id));
   for (const nascosto of IN_ARRIVO) assert.ok(!id.has(nascosto), nascosto);
+  assert.deepEqual(IN_ARRIVO, ["seggiovia-monna-dell-orso", "sci-fondo-campo-dell-osso"]);
   const livata = [aree.monteLivata.impiantoAttivo, aree.monteLivata.pistaPrioritaria];
   for (const lm of livata) assert.equal(lm.stato, "in-arrivo");
-  const speco = { lat: 41.91684, lon: 13.11814 };
-  assert.equal(nelPoligono(pixel(speco), area.anello), false);
 });
 
 test("le schede hanno testi per il visitatore, senza note tecniche", () => {
@@ -119,10 +137,11 @@ test("?at=lat,lon e dati statici del viewer", () => {
   assert.equal(daAt("?at=abc"), null);
   const q = quotaDa(quote, 41.92609, 13.09482);
   assert.ok(q > 450 && q < 540);
-  const lamp = leggi("web/public/dati/lampioni.json").punti;
-  assert.ok(lamp.length > 300);
-  for (const p of lamp.slice(0, 200)) assert.ok(nelPoligono(p, area.anello));
-  for (const f of ["cornice.webp", "og-image.jpg", "manifest.webmanifest", "icona.svg"]) assert.ok(existsSync(path.join(ROOT, "web/public", f)), f);
+  // Nessun lampione sintetico: solo way OSM lit=yes e luci notturne VIIRS.
+  assert.equal(existsSync(path.join(ROOT, "web/public/dati/lampioni.json")), false);
+  const illuminate = leggi("web/public/dati/strade-illuminate.json").strade;
+  assert.ok(illuminate.length >= 1 && illuminate.every((s) => /^way\/\d+$/.test(s.osm) && s.linea.length > 1));
+  for (const f of ["cornice.webp", "luci-notte.webp", "og-image.jpg", "manifest.webmanifest", "icona.svg"]) assert.ok(existsSync(path.join(ROOT, "web/public", f)), f);
   const html = readFileSync(path.join(ROOT, "web/public/index.html"), "utf8");
   for (const m of ['property="og:image"', 'name="twitter:card"', 'rel="canonical"', 'name="description"', 'rel="manifest"']) assert.ok(html.includes(m), m);
   const css = readFileSync(path.join(ROOT, "web/public/stile.css"), "utf8");

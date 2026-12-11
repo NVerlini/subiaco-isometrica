@@ -6,7 +6,7 @@
  * Copyright (c) 2026 NVerlini
  */
 
-export const CATEGORIE = ["Storia", "Chiese", "Borgo", "Natura"];
+export const CATEGORIE = ["Storia", "Chiese", "Monasteri", "Borgo", "Natura"];
 
 const WIKI = "https://it.wikipedia.org/wiki/";
 
@@ -122,10 +122,61 @@ export const LUOGHI = [
     curiosita: "Intorno ci sono i locali dove fermarsi dopo il giro.",
     fonte: "https://www.openstreetmap.org/way/1047734699",
   },
+  {
+    id: "santa-scolastica", nome: "Monastero di Santa Scolastica", categoria: "Monasteri", osm: "relation/5733172",
+    lat: 41.91846, lon: 13.11059, oggetto: "libro", monastero: true,
+    sottotitolo: "Il più antico monastero benedettino",
+    racconto: "Lungo la strada che risale la gola dell'Aniene sorge il monastero di Santa Scolastica, uno dei dodici fondati a Subiaco da san Benedetto. Tre chiostri, un campanile romanico e una chiesa rifatta nel Settecento raccontano quindici secoli di vita monastica; qui, nel Quattrocento, si stamparono i primi libri d'Italia.",
+    tempo: [
+      ["circa 520", "Nasce tra i dodici monasteri di san Benedetto: è considerato il più antico monastero benedettino."],
+      ["980", "Il 4 dicembre papa Benedetto VII consacra la chiesa romanica."],
+      ["1052", "Viene eretto il campanile."],
+      ["XIII secolo", "Nella prima metà del secolo l'abate Lando fa realizzare il chiostro cosmatesco."],
+      ["1456", "Papa Callisto III affida l'abbazia in commenda."],
+      ["1465", "Conrad Sweynheym e Arnold Pannartz vi stampano i primi libri in Italia."],
+      ["dopo il 1770", "La chiesa abbaziale è rifatta in forme neoclassiche su progetto di Giacomo Quarenghi."],
+      ["1915", "Papa Pio X sopprime la commenda."],
+      ["1944", "Il 23 maggio il monastero è bombardato; viene poi restaurato."],
+    ],
+    curiosita: "In origine era dedicato a san Silvestro: il nome della sola Santa Scolastica si afferma dopo il XV secolo.",
+    fonte: WIKI + "Monastero_di_Santa_Scolastica",
+  },
+  {
+    id: "sacro-speco", nome: "Monastero di San Benedetto (Sacro Speco)", categoria: "Monasteri", osm: "way/236976582",
+    lat: 41.91694, lon: 13.1181, oggetto: "grotta", monastero: true,
+    sottotitolo: "Il santuario aggrappato alla roccia",
+    racconto: "Sulle pendici del monte Taleo, sopra la gola dell'Aniene, il monastero di San Benedetto segue la parete di roccia con due chiese sovrapposte e molte cappelle. La chiesa inferiore custodisce la grotta, lo Speco, dove il giovane Benedetto da Norcia visse da eremita.",
+    tempo: [
+      ["1228–1229", "Data dell'affresco con san Francesco, ritratto ancora senza stimmate né aureola."],
+      ["1657", "Antonio Raggi scolpisce la statua di san Benedetto."],
+    ],
+    curiosita: "Gli affreschi raccontano tre storie: la Passione di Cristo, la vita della Madonna e la vita di san Benedetto.",
+    fonte: WIKI + "Monastero_di_San_Benedetto_(Subiaco)",
+  },
 ];
 
 /** Luoghi con pin ma non ancora dipinti: restano nei dati, nascosti finché la mappa non li copre. */
-export const IN_ARRIVO = ["santa-scolastica", "sacro-speco", "seggiovia-monna-dell-orso", "sci-fondo-campo-dell-osso"];
+export const IN_ARRIVO = ["seggiovia-monna-dell-orso", "sci-fondo-campo-dell-osso"];
+
+/** Testo per i luoghi che la pittura attuale non copre ancora (i monasteri). */
+export const NOTA_FUORI_AREA = "L'area dipinta dei monasteri arriverà nella prossima fase: sulla mappa il segnaposto resta sul bordo dipinto più vicino e indica direzione e distanza. Scheda e timbro GPS valgono già sul punto vero.";
+
+export const NOTA_BORDO = "Il monastero è proprio al bordo dell'area dipinta, in parte sotto le nuvole: il segnaposto è spostato di poco verso l'interno. Scheda e timbro GPS valgono sul punto vero; la pittura completa dei monasteri arriverà nella prossima fase.";
+
+/**
+ * Punto d'appoggio per un luogo al bordo o fuori dall'area dipinta: si va dal luogo verso
+ * un centro interno finché si è dentro il contorno con almeno «margine» pixel d'arte di distanza dal bordo.
+ * Restituisce null se il luogo è già ben dentro.
+ */
+export function ancoraLuogo(p, centro, anello, margine, dentro, distanzaBordo) {
+  const ok = (x, y) => dentro([x, y], anello) && distanzaBordo([x, y], anello) >= margine;
+  if (ok(p[0], p[1])) return null;
+  for (let t = 0.01; t <= 1; t += 0.01) {
+    const x = p[0] + (centro[0] - p[0]) * t; const y = p[1] + (centro[1] - p[1]) * t;
+    if (ok(x, y)) return { x, y, t };
+  }
+  return { x: centro[0], y: centro[1], t: 1 };
+}
 
 /** Timbri nascosti: luoghi reali OSM dentro l'area dipinta, con un indizio. */
 export const NASCOSTI = [
@@ -267,6 +318,8 @@ export const ICONE = {
   scalino: '<path d="M3 20h5v-4h5v-4h5V8h3"/>',
   torre: '<path d="M7 21V7h10v14M7 7V4h2v2h2V4h2v2h2V4h2v3M10 21v-4h4v4"/>',
   macina: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 4v6M12 14v6"/>',
+  libro: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/>',
+  grotta: '<path d="M2 20c2-7 5-14 10-14s8 7 10 14z"/><path d="M8 20c0-3 2-6 4-6s4 3 4 6"/>',
   goccia: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
 };
 

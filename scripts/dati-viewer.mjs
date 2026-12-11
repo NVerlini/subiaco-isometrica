@@ -1,6 +1,7 @@
 /**
  * Dati statici del viewer, senza pittura AI: area dipinta, cornice a nuvole,
- * anteprima social, lampioni e griglia delle quote.
+ * anteprima social, griglia delle quote, strade illuminate OSM (lit=yes) e luci
+ * notturne dal NASA Black Marble 2016 (VIIRS) via GIBS. Nessun lampione inventato.
  * Legge la piramide versionata (zoom 6) e, se ci sono, i dati grezzi OSM e il DEM.
  * Uso: node scripts/dati-viewer.mjs
  * Copyright (c) 2026 NVerlini
@@ -85,6 +86,23 @@ function componenteMaggiore(m, W, H) {
   return out;
 }
 
+/** Riempie i buchi interni: è terra tutto ciò che lo sfondo esterno non raggiunge. */
+function riempiBuchi(m, W, H) {
+  const fuori = new Uint8Array(W * H);
+  const coda = new Int32Array(W * H);
+  let testa = 0; let fine = 0;
+  const metti = (p) => { if (!m[p] && !fuori[p]) { fuori[p] = 1; coda[fine++] = p; } };
+  for (let x = 0; x < W; x++) { metti(x); metti((H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { metti(y * W); metti(y * W + W - 1); }
+  while (testa < fine) {
+    const p = coda[testa++]; const x = p % W; const y = (p / W) | 0;
+    if (x > 0) metti(p - 1); if (x < W - 1) metti(p + 1); if (y > 0) metti(p - W); if (y < H - 1) metti(p + W);
+  }
+  const out = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) out[i] = fuori[i] ? 0 : 1;
+  return out;
+}
+
 /** Contorno a stella dal baricentro: un raggio ogni grado, punto più lontano della terra. */
 function contorno(m, W, H) {
   let sx = 0; let sy = 0; let c = 0;
@@ -117,6 +135,7 @@ async function main() {
   terra = minmax(minmax(terra, W, H, 14, false), W, H, 14, true);
   terra = componenteMaggiore(terra, W, H);
   terra = minmax(minmax(terra, W, H, 8, true), W, H, 8, false);
+  terra = riempiBuchi(terra, W, H);
   const { punti } = contorno(terra, W, H);
   const anello = punti.map(([x, y]) => [Math.round(origine[0] + x * SCALA), Math.round(origine[1] + y * SCALA)]);
   const xs = anello.map((p) => p[0]); const ys = anello.map((p) => p[1]);
@@ -184,48 +203,15 @@ async function main() {
     .resize(1200, 630).modulate({ saturation: 1.05 }).jpeg({ quality: 84, mozjpeg: true })
     .toFile(path.join(OUT, "og-image.jpg"));
 
-  // Lampioni e quote: servono i dati grezzi (non versionati).
-  const strade = path.join(RAW, "centro-storico", "roads.json");
+  // Quote, strade illuminate e luci notturne: servono i dati grezzi (non versionati).
+  const strade = path.join(RAW, "centro-storico", "osm.json");
   const demFile = path.join(RAW, "dem", "Copernicus_DSM_COG_10_N41_00_E013_00_DEM.tif");
   if (!existsSync(strade) || !existsSync(demFile)) {
-    console.log("Dati grezzi assenti: lampioni.json e quote.json restano quelli versionati.");
+    console.log("Dati grezzi assenti: quote.json, strade-illuminate.json e luci-notte.webp restano quelli versionati.");
     return;
   }
   const { apriDem } = await import("../pipeline/src/dem.mjs");
   const dem = await apriDem(demFile);
-  const osm = JSON.parse(readFileSync(strade, "utf8"));
-  const tipi = new Set(["primary", "secondary", "tertiary", "residential", "unclassified", "living_street", "pedestrian", "service"]);
-  const nodi = new Map();
-  for (const el of osm.elements) if (el.type === "node") nodi.set(el.id, [el.lat, el.lon]);
-  const lampioni = [];
-  const visti = new Set();
-  for (const el of osm.elements) {
-    if (el.type !== "way" || !tipi.has(el.tags?.highway)) continue;
-    const geo = el.geometry ? el.geometry.map((p) => [p.lat, p.lon]) : (el.nodes || []).map((id) => nodi.get(id)).filter(Boolean);
-    let resto = 0;
-    for (let i = 1; i < geo.length; i++) {
-      const [pe, pn] = quadro.piano(geo[i - 1][1], geo[i - 1][0]);
-      const [qe, qn] = quadro.piano(geo[i][1], geo[i][0]);
-      const lung = Math.hypot(qe - pe, qn - pn);
-      for (let d = resto; d < lung; d += 28) {
-        const e = pe + ((qe - pe) * d) / lung; const n = pn + ((qn - pn) * d) / lung;
-        const [lon, lat] = quadro.daPiano(e, n);
-        const q = dem.campione(lat, lon);
-        if (!Number.isFinite(q)) continue;
-        const [x, y] = quadro.pixel(e, n, quadro.suOrtometrico(e, n, q));
-        if (!nelPoligono([x, y], anello)) continue;
-        const chiave = Math.round(x / 40) + "_" + Math.round(y / 40);
-        if (visti.has(chiave)) continue;
-        visti.add(chiave);
-        lampioni.push([Math.round(x), Math.round(y)]);
-      }
-      resto = (resto - lung) % 28; if (resto < 0) resto += 28;
-    }
-  }
-  writeFileSync(path.join(OUT, "dati", "lampioni.json"), JSON.stringify({
-    nota: "Punti luce lungo le strade OSM dell'area dipinta, uno ogni 28 m circa, in pixel d'arte. © contributori OpenStreetMap, ODbL.",
-    punti: lampioni,
-  }));
   const [s, w, nn, ee] = [41.916, 13.078, 41.934, 13.118];
   const passo = 0.0005;
   const righe = [];
@@ -238,7 +224,92 @@ async function main() {
     nota: "Quote ortometriche (m) del DSM Copernicus GLO-30, griglia di 0,0005°, per ?at=lat,lon e per la posizione GPS.",
     sud: s, ovest: w, passo, righe,
   }));
-  console.log("lampioni", lampioni.length, "area", area.bbox, "cornice", CW, CH);
+
+  // Strade illuminate: solo le way OSM con lit=yes (nessun lampione inventato).
+  const osm = JSON.parse(readFileSync(strade, "utf8"));
+  const nodi = new Map();
+  for (const el of osm.elements) if (el.type === "node") nodi.set(el.id, [el.lat, el.lon]);
+  const illuminate = [];
+  for (const el of osm.elements) {
+    if (el.type !== "way" || el.tags?.lit !== "yes") continue;
+    const geo = el.geometry ? el.geometry.map((p) => [p.lat, p.lon]) : (el.nodes || []).map((id) => nodi.get(id)).filter(Boolean);
+    const linea = geo.map(([lat, lon]) => {
+      const [e, n] = quadro.piano(lon, lat);
+      return quadro.pixel(e, n, quadro.suOrtometrico(e, n, dem.campione(lat, lon))).map(Math.round);
+    });
+    if (linea.length > 1) illuminate.push({ osm: "way/" + el.id, nome: el.tags.name ?? null, linea });
+  }
+  writeFileSync(path.join(OUT, "dati", "strade-illuminate.json"), JSON.stringify({
+    nota: "Way OpenStreetMap con lit=yes nell'area (© contributori OpenStreetMap, ODbL), in pixel d'arte. In OSM non ci sono highway=street_lamp nell'area (verifica del 12 dicembre 2026).",
+    strade: illuminate,
+  }));
+
+  // Luci notturne reali: NASA Black Marble 2016 (VIIRS Day/Night Band, ~500 m) via NASA GIBS.
+  const NOTTE = { sud: 41.9, nord: 41.95, ovest: 13.05, est: 13.14, larghezza: 216, altezza: 120 };
+  const dirNotte = path.join(RAW, "notte");
+  const fileNotte = path.join(dirNotte, "black-marble-2016.png");
+  if (!existsSync(fileNotte)) {
+    mkdirSync(dirNotte, { recursive: true });
+    const url = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=VIIRS_Black_Marble&STYLES=&CRS=EPSG:4326"
+      + "&BBOX=" + [NOTTE.sud, NOTTE.ovest, NOTTE.nord, NOTTE.est].join(",") + "&WIDTH=" + NOTTE.larghezza + "&HEIGHT=" + NOTTE.altezza + "&FORMAT=image/png";
+    const risposta = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+    if (!risposta.ok) throw new Error("GIBS HTTP " + risposta.status);
+    writeFileSync(fileNotte, Buffer.from(await risposta.arrayBuffer()));
+  }
+  const bm = await sharp(fileNotte).removeAlpha().raw().toBuffer();
+  const NW = NOTTE.larghezza; const NH = NOTTE.altezza;
+  let lum = new Float32Array(NW * NH);
+  for (let i = 0; i < NW * NH; i++) lum[i] = (bm[i * 3] + bm[i * 3 + 1] + bm[i * 3 + 2]) / 3;
+  // Gaussiana: interpola i pixel da ~500 m invece di mostrarli a blocchi.
+  const sigma = 4; const kr = 12; const ker = [];
+  for (let d = -kr; d <= kr; d++) ker.push(Math.exp(-(d * d) / (2 * sigma * sigma)));
+  const somma = ker.reduce((a, b) => a + b, 0);
+  const passa = (src, dx, dy) => {
+    const out = new Float32Array(NW * NH);
+    for (let y = 0; y < NH; y++) for (let x = 0; x < NW; x++) {
+      let v = 0;
+      for (let k = -kr; k <= kr; k++) {
+        const xx = Math.min(NW - 1, Math.max(0, x + k * dx)); const yy = Math.min(NH - 1, Math.max(0, y + k * dy));
+        v += src[yy * NW + xx] * ker[k + kr];
+      }
+      out[y * NW + x] = v / somma;
+    }
+    return out;
+  };
+  lum = passa(passa(lum, 1, 0), 0, 1);
+  const campLum = (lat, lon) => {
+    const fx = ((lon - NOTTE.ovest) / (NOTTE.est - NOTTE.ovest)) * NW - 0.5;
+    const fy = ((NOTTE.nord - lat) / (NOTTE.nord - NOTTE.sud)) * NH - 0.5;
+    if (fx < 0 || fy < 0 || fx > NW - 1 || fy > NH - 1) return 0;
+    const x0 = Math.floor(fx); const y0 = Math.floor(fy); const x1 = Math.min(NW - 1, x0 + 1); const y1 = Math.min(NH - 1, y0 + 1);
+    const ax = fx - x0; const ay = fy - y0;
+    return (lum[y0 * NW + x0] * (1 - ax) + lum[y0 * NW + x1] * ax) * (1 - ay) + (lum[y1 * NW + x0] * (1 - ax) + lum[y1 * NW + x1] * ax) * ay;
+  };
+  // Pixel d'arte → lat/lon: si risolve il piano (e, n) alla quota del DSM, con tre iterazioni.
+  const h = (pipeline.regione.headingDeg * Math.PI) / 180; const p = Math.PI / 4;
+  const r0 = Math.cos(h); const r1 = -Math.sin(h); const s0 = Math.sin(h) * Math.sin(p); const s1 = Math.cos(h) * Math.sin(p); const cp = Math.cos(p);
+  const det = r0 * s1 - r1 * s0;
+  const luci = Buffer.alloc(CW * CH * 4);
+  let massimo = 0;
+  for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) {
+    const k = j * CW + i;
+    if (sfumata[k] < 8) continue;
+    const X = (origine[0] + i * 8) * 0.25; const Y = -(origine[1] + j * 8) * 0.25;
+    let u = 420 + pipeline.regione.geoidM; let lat = 0; let lon = 0;
+    for (let it = 0; it < 3; it++) {
+      const b = Y - u * cp;
+      const e = (X * s1 - r1 * b) / det; const n = (r0 * b - X * s0) / det;
+      [lon, lat] = quadro.daPiano(e, n);
+      const q = dem.campione(lat, lon);
+      u = quadro.suOrtometrico(e, n, Number.isFinite(q) ? q : 420);
+    }
+    const I = Math.min(1, Math.max(0, (campLum(lat, lon) - 70) / 170));
+    massimo = Math.max(massimo, I);
+    luci[k * 4] = 255; luci[k * 4 + 1] = 196; luci[k * 4 + 2] = 120;
+    luci[k * 4 + 3] = Math.round(I ** 1.4 * 120 * (sfumata[k] / 255));
+  }
+  await sharp(luci, { raw: { width: CW, height: CH, channels: 4 } }).webp({ quality: 80, alphaQuality: 80 }).toFile(path.join(OUT, "luci-notte.webp"));
+  console.log("strade illuminate", illuminate.length, "luce massima", massimo.toFixed(2), "area", area.bbox, "cornice", CW, CH);
 }
 
 main().catch((err) => { console.error(err); process.exit(1); });

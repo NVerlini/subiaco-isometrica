@@ -54,7 +54,7 @@ Esito (18 novembre 2026, dettaglio in `docs/fase3-painting.md`): `npm run paint`
 - [x] Illuminazione giorno/notte
 - [ ] (Opzionale) traffico semplificato o animazioni leggere
 - [x] Cornice a nuvole, limiti di navigazione, pinch e frecce della tastiera
-- [x] Luce Adesso / Giorno / Pomeriggio / Notte, pioggia, foschia e lampioni
+- [x] Luce Adesso / Giorno / Pomeriggio / Notte, pioggia, foschia e luci notturne da fonti reali (NASA Black Marble, OSM lit=yes)
 - [x] Condividi, anteprima social, manifest
 - [x] Luoghi con ricerca e categorie, schede racconto, giro a piedi «Scopri Subiaco» e gioco dei timbri GPS (dettaglio in docs/fase6-viewer-contenuti.md)
 - [x] Bottone segnalazione bug/idee verso GitHub issues

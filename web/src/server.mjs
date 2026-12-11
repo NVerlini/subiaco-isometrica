@@ -30,7 +30,7 @@ const TIPI = {
 /** File statici di web/public serviti così come sono (cornice, anteprima, manifest, dati del viewer). */
 export function fileStatico(pathname) {
   const nome = decodeURIComponent(pathname).replace(/^\/+/, "");
-  if (!/^(cornice\.webp|og-image\.jpg|manifest\.webmanifest|icona\.svg|dati\/[a-z-]+\.json)$/.test(nome)) return null;
+  if (!/^(cornice\.webp|luci-notte\.webp|og-image\.jpg|manifest\.webmanifest|icona\.svg|dati\/[a-z-]+\.json)$/.test(nome)) return null;
   const pieno = path.join(PUBBLICO, nome);
   return existsSync(pieno) ? pieno : null;
 }

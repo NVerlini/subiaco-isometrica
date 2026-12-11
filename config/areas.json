@@ -52,16 +52,14 @@
       "nome": "Monastero di Santa Scolastica",
       "osm": "relation/5733172",
       "area": "centro-monasteri",
-      "note": "Multipolygon amenity=monastery. Fuori dal bbox del solo centro storico.",
-      "stato": "in-arrivo"
+      "note": "Multipolygon amenity=monastery. Fuori dal bbox del solo centro storico. Nel viewer ha scheda e timbro GPS; il pin resta sul bordo dipinto finché i monasteri non sono dipinti."
     },
     {
       "id": "sacro-speco",
       "nome": "Monastero di San Benedetto (Sacro Speco)",
       "osm": "way/236976582",
       "area": "centro-monasteri",
-      "note": "Nome OSM: «Monastero di San Benedetto Sacro Speco». Fuori dal bbox del solo centro storico.",
-      "stato": "in-arrivo"
+      "note": "Nome OSM: «Monastero di San Benedetto Sacro Speco». Fuori dal bbox del solo centro storico. Nel viewer ha scheda e timbro GPS; il pin resta sul bordo dipinto finché i monasteri non sono dipinti."
     }
   ],
   "monteLivata": {
