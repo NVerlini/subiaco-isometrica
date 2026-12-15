@@ -14,6 +14,7 @@ import {
   pinch, zoomAdatto, limitaCentro, quotaDa, daAt, svgOggetto, ancoraLuogo, NOTA_FUORI_AREA, NOTA_BORDO, distanzaMetri,
 } from "./contenuti.mjs";
 import { distanzaAnello, nelPoligono } from "../../pipeline/src/geo.mjs";
+import { creaLivelli } from "./livelli.mjs";
 
 const AVIF_1PX = "data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAFwAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAfbWRhdBIACgc4AAYQENBpMgoYAAAAQAX172To";
 const $ = (s) => document.querySelector(s);
@@ -42,6 +43,7 @@ const sv = {
 };
 const puntatori = new Map();
 let gesto = null;
+let livelli = null;
 
 const scala = () => 2 ** (sv.zoom - ZOOM_NATIVO);
 const radiceTile = baseTile();
@@ -190,6 +192,7 @@ function disegnaLuci() {
 function disegna() {
   document.body.classList.toggle("lontano", sv.zoom < 5.6);
   disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaLuci();
+  livelli?.aggiorna({ scala: scala(), cx: sv.cx, cy: sv.cy, w: vista.clientWidth, h: vista.clientHeight });
 }
 
 /* Pioggia: gocce oblique su canvas, solo quando il meteo la indica. */
@@ -340,6 +343,7 @@ function apriScheda(luogo) {
     nav.querySelector(".avanti").textContent = tappa === GIRO.length - 1 ? "Fine giro" : "Avanti →";
   }
   for (const pin of pinStrato.querySelectorAll(".pin")) pin.classList.toggle("aperto", pin.dataset.id === luogo.id);
+  livelli?.arricchisciScheda(luogo, scheda);
 }
 function aggiornaRiquadroTimbro(luogo, testo) {
   const timbri = leggiTimbri();
@@ -490,7 +494,7 @@ async function caricaMeteo() {
 /* Puntatori: un dito sposta, due dita fanno pinch. */
 function suPuntatore(ev) {
   if (ev.pointerType === "mouse" && ev.button !== 0) return;
-  if (ev.target.closest(".pannello, a")) return;
+  if (ev.target.closest(".pannello, a, .pt")) return;
   const suPin = Boolean(ev.target.closest(".pin"));
   // Sul pin col mouse vale il clic; col tocco il dito conta per il pinch, senza cattura (il tap resta al pin).
   if (suPin && ev.pointerType === "mouse") return;
@@ -594,7 +598,7 @@ vista.addEventListener("pointercancel", rilascia);
 vista.addEventListener("wheel", ruota, { passive: false });
 $("#chiudi").addEventListener("click", () => (sv.giro >= 0 ? fermaGiro() : chiudiScheda()));
 document.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape") { chiudiScheda(); mostraLuoghi(false); pannelloTimbri.hidden = true; if (sv.giro >= 0) fermaGiro(); }
+  if (ev.key === "Escape") { for (const id of ["livelli", "dintorni", "terremoti", "info-livello"]) $("#" + id).hidden = true; chiudiScheda(); mostraLuoghi(false); pannelloTimbri.hidden = true; if (sv.giro >= 0) fermaGiro(); }
   if (ev.target.closest?.("input, textarea")) return;
   const passo = 120;
   if (ev.key === "+" || ev.key === "=") zoomDi(1);
@@ -640,6 +644,10 @@ try {
   sv.formato = avif ? "avif" : "jpg";
   $("#fonte").textContent = etichettaFonte(sv.fonte) + (avif ? "" : " · JPEG");
   preparaLuoghi();
+  livelli = creaLivelli({
+    vista, area,
+    apriLuogo: (id) => { const l = sv.luoghi.find((x) => x.id === id); if (l) apriScheda(l); },
+  });
   const hash = daHash();
   const at = daAt(location.search);
   if (location.hash === "#giro") { vistaIntera(); avviaGiro(0); }

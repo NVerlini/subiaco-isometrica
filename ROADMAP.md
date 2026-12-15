@@ -58,6 +58,7 @@ Esito (18 novembre 2026, dettaglio in `docs/fase3-painting.md`): `npm run paint`
 - [x] Condividi, anteprima social, manifest
 - [x] Luoghi con ricerca e categorie, schede racconto, giro a piedi «Scopri Subiaco» e gioco dei timbri GPS (dettaglio in docs/fase6-viewer-contenuti.md)
 - [x] Bottone segnalazione bug/idee verso GitHub issues
+- [x] Livelli di dati aperti, tutti spenti all'apertura: sentieri, Parco dei Simbruini, monasteri, piste e seggiovia di Monte Livata, cime, servizi, geologia ISPRA, neve NASA GIBS, allerta DPC; vista «Dintorni», racconto dei terremoti (INGV DBMI15) e foto Commons nelle schede (dettaglio in docs/dati-aperti.md)
 
 Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apre una pagina statica. Legge la piramide AVIF in `data/web` (dipinta se `world.json` lo dice, altrimenti il render) e, se non c'è, genera uno schema di circa 60 KB. I sei luoghi di `config/areas.json` sono pin con scheda in italiano; il pixel usa la stessa proiezione ENU della FASE 2, heading 315°, alla quota del suolo. Open-Meteo, senza chiave, copre Subiaco e Monte Livata; il filtro notte segue alba e tramonto. «Segnala un errore» apre un'issue GitHub già compilata, senza token. I crediti stanno nel piè di pagina. Il traffico non c'è. Le tile non sono nel repository.
 
