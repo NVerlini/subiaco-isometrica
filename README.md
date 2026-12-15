@@ -11,7 +11,7 @@ Per vederlo online: nel repository, **Settings → Pages → Source: GitHub Acti
 ## Cosa sarà
 - Il centro storico di Subiaco, la Rocca Abbaziale, il Ponte San Francesco e il fiume Aniene
 - I monasteri benedettini di Santa Scolastica e del Sacro Speco
-- Monte Livata, le piste di sci alpino a Monna dell'Orso e le pista di sci di fondo di Campo dell'Osso, immerse nella faggeta più estesa d'Europa.
+- Monte Livata, le piste di sci alpino a Monna dell'Orso e la pista di sci di fondo di Campo dell'Osso, immerse nella faggeta più estesa d'Europa.
 - Viewer web con zoom e pan, meteo in tempo reale e ciclo giorno/notte
 
 ## Fonti dati
