@@ -19,7 +19,7 @@ Per vederlo online: nel repository, **Settings → Pages → Source: GitHub Acti
 - Carta Tecnica Regionale della Regione Lazio
 - [ESA WorldCover](https://esa-worldcover.org/)
 - [Copernicus DEM](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model)
-- Livelli di dati aperti, tutti spenti all'apertura (dettaglio in [docs/dati-aperti.md](docs/dati-aperti.md)): INGV DBMI15 v4.0 (CC BY 4.0), bollettini di criticità del Dipartimento della Protezione Civile (CC BY 4.0), NASA GIBS (neve VIIRS), ISPRA Carta Geologica d'Italia 1:100.000 (CC BY 4.0), Wikidata (CC0), Wikimedia Commons (licenza per file), Ministero della Salute, MIM e MIMIT (IODL 2.0)
+- Schede dei luoghi con dati aperti, al passaggio del mouse o al tocco sugli edifici (dettaglio in [docs/dati-aperti.md](docs/dati-aperti.md)): INGV DBMI15 v4.0 (CC BY 4.0), bollettini di criticità del Dipartimento della Protezione Civile (CC BY 4.0), NASA GIBS (neve VIIRS), ISPRA Carta Geologica d'Italia 1:100.000 (CC BY 4.0), ICCD, Wikidata (CC0), Wikimedia Commons (licenza per file), Ministero della Salute, MIM e MIMIT (IODL 2.0), livata.it, webcam RAMSAT e Vedetta (solo collegamento)
 
 ## Roadmap
 Vedi [ROADMAP.md](ROADMAP.md). L'analisi iniziale dei dati OpenStreetMap è in [docs/fase0-dati-osm.md](docs/fase0-dati-osm.md). La geometria è in [docs/fase1-geometria.md](docs/fase1-geometria.md). Il render a tile e l'heading congelato sono in [docs/fase2-render.md](docs/fase2-render.md). La pittura è in [docs/fase3-painting.md](docs/fase3-painting.md). Il viewer è in [docs/fase4-viewer.md](docs/fase4-viewer.md). La pubblicazione è in [docs/fase5-pubblicazione.md](docs/fase5-pubblicazione.md). Le bounding box e i landmark stanno in [config/areas.json](config/areas.json). Camera, zoom, cache e quote stanno in [docs/riferimenti-pipeline.md](docs/riferimenti-pipeline.md) e in [config/pipeline.json](config/pipeline.json). Lo stile della pittura sta in [config/paint.json](config/paint.json).
@@ -65,7 +65,7 @@ npm run check:osm
 | `npm run publish:tiles` | Carica `data/web/regions/subiaco/` sul bucket. Senza le variabili R2 in `.env` si ferma. Non pubblica il sito. |
 | `npm run publish` | Stesso upload di `publish:tiles`. |
 | `npm run deploy` | Non pubblica. Ricorda di impostare GitHub Pages su **Source: GitHub Actions**. Vedi [docs/fase5-pubblicazione.md](docs/fase5-pubblicazione.md). |
-| `npm run dati:aperti` | Rigenera i livelli di dati aperti in `web/public/dati/livelli/` (sentieri, parco, monasteri, piste, cime, servizi, geologia, terremoti, foto). `-- --aggiorna` riscarica gli snapshot. Vedi [docs/dati-aperti.md](docs/dati-aperti.md). |
+| `npm run dati:aperti` | Rigenera `web/public/dati/info.json` (aree sensibili sugli edifici, schede dei luoghi, Monte Livata, servizi). `-- --aggiorna` riscarica gli snapshot. Vedi [docs/dati-aperti.md](docs/dati-aperti.md). |
 | `npm run dati:oggi` | Allerta DPC della zona Aniene e neve NASA GIBS a Monte Livata in `web/public/dati/oggi.json`. Lo esegue anche il workflow Pages. |
 | `npm run osm:diff` | Confronta gli edifici scaricati con `config/osm-baseline.json` e segnala i landmark assenti. Non pubblica. |
 

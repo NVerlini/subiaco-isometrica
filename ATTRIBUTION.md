@@ -52,15 +52,18 @@ La stessa lista, in forma breve, è `pipeline/src/crediti.mjs` e finisce in `wor
   Il bagliore notturno (`web/public/luci-notte.webp`) viene dalla luminosità reale del layer **NASA Black Marble 2016** (VIIRS Day/Night Band, circa 500 m), letto da NASA GIBS (layer `VIIRS_Black_Marble`, WMS EPSG:4326, bbox 41.90–41.95 N, 13.05–13.14 E), interpolato con una gaussiana e riproiettato sulla vista isometrica con il DEM. «We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).» Credito: NASA Earth Observatory / NASA Black Marble. https://earthdata.nasa.gov/gibs
 - **Open-Meteo**: previsioni, alba e tramonto nel viewer, senza chiave. Licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). https://open-meteo.com/
 
-### Livelli di dati aperti (spenti all'apertura, dettaglio in docs/dati-aperti.md)
-- **OpenStreetMap** (ODbL): sentieri e cammini, confine del Parco dei Simbruini (relation/17278735), sagome dei monasteri, piste e impianti di Monte Livata, cime, servizi essenziali. Snapshot Overpass del 15 dicembre 2026.
+### Dati aperti nelle schede dei luoghi (dettaglio in docs/dati-aperti.md)
+- **OpenStreetMap** (ODbL): sagome degli edifici e dei monasteri, servizi essenziali, cime e geometria delle piste (solo per le lunghezze indicative). Snapshot Overpass del 15 dicembre 2026.
 - **INGV, DBMI15 v4.0**: Locati M. et al. (2022), Database Macrosismico Italiano (DBMI15), versione 4.0, Istituto Nazionale di Geofisica e Vulcanologia (INGV), https://doi.org/10.13127/DBMI/DBMI15.4 — licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Dipartimento della Protezione Civile**: bollettini di criticità idrogeologica e idraulica, https://github.com/pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica — licenza CC BY 4.0.
 - **NASA GIBS**, layer `VIIRS_NOAA20_NDSI_Snow_Cover`: «We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).»
-- **ISPRA – Servizio Geologico d'Italia**, Carta Geologica d'Italia 1:100.000, servizio `SGI_ISPRA_geologia100K` (sinacloud.isprambiente.it) — licenza CC BY 4.0. I colori del livello sono di legenda, non quelli ufficiali.
+- **ISPRA – Servizio Geologico d'Italia**, Carta Geologica d'Italia 1:100.000, servizio `SGI_ISPRA_geologia100K` (sinacloud.isprambiente.it) — licenza CC BY 4.0. Nelle schede compaiono unità, età e descrizione della roccia sotto il luogo.
 - **Wikidata**: CC0. **Wikimedia Commons**: ogni foto riporta autore e licenza (CC BY, CC BY-SA, CC0 o pubblico dominio) e rimanda alla pagina del file.
 - **Ministero della Salute** (elenco farmacie), **MIM** (anagrafe scuole statali 2026/27), **MIMIT** (anagrafica impianti carburante): Italian Open Data License 2.0.
-- **Copernicus DEM GLO-30**: quote per la proiezione dei livelli e per il confronto delle quote delle cime.
+- **Copernicus DEM GLO-30**: quote per la proiezione delle aree sensibili e per il confronto delle quote delle cime.
+- **ICCD, Catalogo generale dei beni culturali** (dati.beniculturali.it): schede dei siti di Subiaco collegate per nome ai luoghi.
+- **livata.it** (© Maurizio Orzella): planimetria generale «Monna dell'Orso» (colori e numeri delle piste, punti di servizio) e descrizione delle zone, https://livata.it/. **C.E.S.A. S.r.l.**, gestore dell'impianto di risalita, https://www.cesasrl.org/. Quote e anno della seggiovia da Wikipedia, voce Monte Livata (CC BY-SA 4.0).
+- **Webcam** (solo collegamento, nessuna immagine incorporata): RAMSAT / RMS Multimedia, https://ramsat.it/webcam-montelivata/; livata.it; Vedetta, https://vedetta.org/webcam/italia/lazio/roma/fiume-aniene/.
 
 Le tile dipinte del centro abitato (`web/tiles/centro-storico`, 79 tile da 1024 px) sono derivate dai render dei dati sopra indicati e pubblicate con il sito; le immagini sono rilasciate in CC BY 4.0 con l'attribuzione delle fonti.
 Le anteprime PNG, il GLB e le tile di render della FASE 2 sono geometria, non pittura.

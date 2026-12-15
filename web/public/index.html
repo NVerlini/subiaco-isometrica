@@ -32,10 +32,11 @@
     <img id="luci-notte" alt="" aria-hidden="true" draggable="false">
     <canvas id="strade-luce" aria-hidden="true"></canvas>
     <img id="cornice" alt="" aria-hidden="true" draggable="false">
-    <canvas id="pioggia" aria-hidden="true"></canvas>
     <div id="foschia" aria-hidden="true"></div>
     <svg id="tracciato" aria-hidden="true"></svg>
+    <svg id="evidenza" aria-hidden="true"><path></path></svg>
     <div id="pin"></div>
+    <button type="button" id="etichetta" hidden></button>
   </main>
 
   <header id="testata" class="pannello">
@@ -44,41 +45,7 @@
     <button type="button" id="apri-luoghi" aria-expanded="false" aria-controls="luoghi">Luoghi</button>
     <button type="button" id="apri-giro">Scopri Subiaco</button>
     <button type="button" id="apri-timbri" aria-controls="timbri">Timbri</button>
-    <button type="button" id="apri-livelli" aria-expanded="false" aria-controls="livelli">Livelli</button>
   </header>
-
-  <section id="livelli" class="pannello" aria-label="Livelli di dati aperti" hidden>
-    <button type="button" class="chiudi" aria-label="Chiudi">×</button>
-    <h2>Livelli</h2>
-    <p class="spiega">All'apertura sono tutti spenti: accendi solo quelli che ti servono. Dati aperti, con fonte e data.</p>
-    <div class="interruttori"></div>
-    <div class="ufficiali" hidden></div>
-    <button type="button" class="apri-dintorni">Dintorni: monasteri, Livata e cime</button>
-    <button type="button" class="apri-terremoti">I terremoti di Subiaco</button>
-  </section>
-
-  <section id="dintorni" class="pannello" aria-label="Dintorni" hidden>
-    <button type="button" class="chiudi" aria-label="Chiudi">×</button>
-    <h2>Dintorni</h2>
-    <p class="spiega">Schema dai dati aperti, orientato come la mappa. In beige l'area già dipinta; accendi i livelli per vedere monasteri, piste, cime e il resto.</p>
-    <svg role="img" aria-label="Schema dei dintorni di Subiaco"></svg>
-    <div class="zoom-dintorni"><button type="button" class="zoom-piu" aria-label="Avvicina">+</button><button type="button" class="zoom-meno" aria-label="Allontana">−</button></div>
-  </section>
-
-  <section id="terremoti" class="pannello foglio" aria-label="I terremoti di Subiaco" hidden>
-    <button type="button" class="chiudi" aria-label="Chiudi">×</button>
-    <h2>I terremoti di Subiaco</h2>
-    <p class="nota"></p>
-    <ol></ol>
-    <p class="fonte-dati"></p>
-  </section>
-
-  <div id="info-livello" class="pannello" role="dialog" aria-label="Dettagli" hidden>
-    <button type="button" class="chiudi" aria-label="Chiudi">×</button>
-    <h3></h3>
-    <div class="righe"></div>
-    <a target="_blank" rel="noopener noreferrer">Fonte</a>
-  </div>
 
   <nav id="luoghi" class="pannello" aria-label="Luoghi" hidden>
     <input id="cerca" type="search" placeholder="Cerca un luogo…" aria-label="Cerca un luogo" autocomplete="off">
@@ -86,7 +53,6 @@
     <div id="elenco"></div>
   </nav>
 
-  <section id="riquadro-oggi" class="pannello" aria-label="Allerta e neve di oggi" hidden></section>
   <section id="meteo" class="pannello" aria-label="Meteo">
     <p>Meteo in caricamento…</p>
   </section>
@@ -119,6 +85,7 @@
     <ol class="tempo"></ol>
     <p class="nota-area" hidden></p>
     <p class="curiosita"></p>
+    <div class="dati-aperti"></div>
     <div class="timbro">
       <span class="icona"></span>
       <div><strong class="titolo-timbro">Timbro</strong><span class="esito"></span></div>
@@ -129,7 +96,6 @@
       <span class="tappa"></span>
       <button type="button" class="avanti">Avanti →</button>
     </div>
-    <div class="dati-aperti" hidden></div>
     <p class="fonte-scheda"><a target="_blank" rel="noopener noreferrer">Fonte</a> · <a class="osm" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></p>
   </article>
 
@@ -158,22 +124,29 @@
     <span>·</span>
     <a href="https://esa-worldcover.org/en/data-access" title="© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium">© ESA WorldCover (CC BY 4.0)</a>
     <span>·</span>
+    <a href="https://www.wikidata.org/" title="Wikidata, CC0">Wikidata</a>
+    <span>·</span>
+    <a href="https://commons.wikimedia.org/" title="Foto Wikimedia Commons, autore e licenza indicati sotto ogni foto">Wikimedia Commons</a>
+    <span>·</span>
+    <a href="https://dati.beniculturali.it/" title="Catalogo generale dei beni culturali, ICCD">ICCD</a>
+    <span>·</span>
+    <a href="https://www.isprambiente.gov.it/" title="ISPRA, Carta geologica d'Italia 1:100.000, CC BY 4.0">ISPRA (CC BY 4.0)</a>
+    <span>·</span>
+    <a href="https://doi.org/10.13127/DBMI/DBMI15.4" title="INGV, Database Macrosismico Italiano DBMI15 v4.0, CC BY 4.0">INGV DBMI15 (CC BY 4.0)</a>
+    <span>·</span>
+    <a href="https://www.dati.gov.it/" title="Ministero della Salute, MIM e MIMIT, IODL 2.0">Dati ministeriali (IODL 2.0)</a>
+    <span>·</span>
+    <a href="https://github.com/pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica" title="Dipartimento della Protezione Civile, CC BY 4.0">Protezione Civile (CC BY 4.0)</a>
+    <span>·</span>
+    <a href="https://earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs" title="NASA GIBS, VIIRS NOAA-20 NDSI Snow Cover">NASA GIBS</a>
+    <span>·</span>
+    <a href="https://livata.it/">livata.it</a>
+    <span>·</span>
+    <a href="https://ramsat.it/webcam-montelivata/">RAMSAT</a>
+    <span>·</span>
+    <a href="https://vedetta.org/webcam/italia/lazio/roma/fiume-aniene/">Vedetta</a>
+    <span>·</span>
     <a href="https://open-meteo.com/">Meteo: Open-Meteo (CC BY 4.0)</a>
-    <span>·</span>
-    <a href="https://doi.org/10.13127/DBMI/DBMI15.4">Terremoti: INGV, DBMI15 v4.0 (CC BY 4.0)</a>
-    <span>·</span>
-    <a href="https://github.com/pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica">Allerta: Dipartimento della Protezione Civile (CC BY 4.0)</a>
-    <span>·</span>
-    <a href="https://nasa-gibs.github.io/gibs-api-docs/" title="We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).">Neve: NASA GIBS / ESDIS</a>
-    <span>·</span>
-    <a href="https://www.isprambiente.gov.it/it/servizi/sistema-informativo-geologico">Geologia: ISPRA, Carta Geologica d'Italia 1:100.000 (CC BY 4.0)</a>
-    <span>·</span>
-    <a href="https://www.wikidata.org/wiki/Wikidata:Licensing">Wikidata (CC0)</a>
-    <span>·</span>
-    <a href="https://commons.wikimedia.org/">Foto: Wikimedia Commons (autore e licenza su ogni foto)</a>
-    <span>·</span>
-    <a href="https://www.dati.salute.gov.it/it/dataset/farmacie/">Ministero della Salute</a>, <a href="https://dati.istruzione.it/opendata/">MIM</a>, <a href="https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti">MIMIT</a>
-    <span>(IODL 2.0)</span>
     <span>·</span>
     <a href="https://github.com/dg996/mondoisometrico">Mondo Isometrico</a>
     <span>·</span>

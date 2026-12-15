@@ -14,7 +14,7 @@ import {
   pinch, zoomAdatto, limitaCentro, quotaDa, daAt, svgOggetto, ancoraLuogo, NOTA_FUORI_AREA, NOTA_BORDO, distanzaMetri,
 } from "./contenuti.mjs";
 import { distanzaAnello, nelPoligono } from "../../pipeline/src/geo.mjs";
-import { creaLivelli } from "./livelli.mjs";
+import { disegnaDati, percorsoArea, trovaArea } from "./info.mjs";
 
 const AVIF_1PX = "data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAFwAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAfbWRhdBIACgc4AAYQENBpMgoYAAAAQAX172To";
 const $ = (s) => document.querySelector(s);
@@ -31,7 +31,8 @@ const stato = $("#stato");
 const cornice = $("#cornice");
 const canvasLuci = $("#strade-luce");
 const luciNotte = $("#luci-notte");
-const canvasPioggia = $("#pioggia");
+const evidenza = $("#evidenza path");
+const etichetta = $("#etichetta");
 const tracciato = $("#tracciato");
 const pannelloTimbri = $("#timbri");
 const avviso = $("#avviso");
@@ -39,15 +40,16 @@ const avviso = $("#avviso");
 const sv = {
   world: null, indice: null, fonte: "demo", formato: "avif", zoom: 4, cx: 0, cy: 0,
   luoghi: [], nascosti: [], area: null, corniceInfo: null, illuminate: [], quote: null,
-  aperto: null, giro: -1, categoria: null, luce: "adesso", meteo: null,
+  aperto: null, giro: -1, categoria: null, luce: "adesso", meteo: null, info: null, oggi: null, caldo: null,
 };
 const puntatori = new Map();
+const inizi = new Map();
 let gesto = null;
-let livelli = null;
 
 const scala = () => 2 ** (sv.zoom - ZOOM_NATIVO);
 const radiceTile = baseTile();
 const MARGINE_BORDO = 420;
+const NOTA_DINTORNI = "Fuori dall'area dipinta: la mappa copre il centro di Subiaco. Qui le informazioni, senza mappa.";
 const CHIAVE_TIMBRI = "subiaco-isometrica:timbri";
 const CHIAVE_LUCE = "subiaco-isometrica:luce";
 
@@ -191,37 +193,71 @@ function disegnaLuci() {
 
 function disegna() {
   document.body.classList.toggle("lontano", sv.zoom < 5.6);
-  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaLuci();
-  livelli?.aggiorna({ scala: scala(), cx: sv.cx, cy: sv.cy, w: vista.clientWidth, h: vista.clientHeight });
+  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaLuci(); disegnaEvidenza();
 }
 
-/* Pioggia: gocce oblique su canvas, solo quando il meteo la indica. */
-let gocce = [];
-let animaPioggia = 0;
-function avviaPioggia(attiva) {
-  document.body.classList.toggle("piove", attiva);
-  cancelAnimationFrame(animaPioggia);
-  if (!attiva) return;
-  adatta(canvasPioggia);
-  gocce = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.6 }));
-  const ctx = canvasPioggia.getContext("2d");
-  const passo = () => {
-    adatta(canvasPioggia);
-    const w = canvasPioggia.width; const h = canvasPioggia.height;
-    ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = "rgba(220, 228, 240, 0.55)";
-    ctx.lineWidth = dpr();
-    ctx.beginPath();
-    for (const g of gocce) {
-      g.y += 0.012 * g.v; g.x -= 0.003 * g.v;
-      if (g.y > 1) { g.y = 0; g.x = Math.random() * 1.1; }
-      ctx.moveTo(g.x * w, g.y * h); ctx.lineTo(g.x * w + 4 * dpr(), g.y * h - 14 * dpr());
-    }
-    ctx.stroke();
-    animaPioggia = requestAnimationFrame(passo);
-  };
-  passo();
+/* Informazioni sui luoghi: passaggio del mouse, tocco, scheda */
+function cooArte(ev) {
+  const rect = vista.getBoundingClientRect();
+  return [sv.cx + (ev.clientX - rect.left - vista.clientWidth / 2) / scala(), sv.cy + (ev.clientY - rect.top - vista.clientHeight / 2) / scala()];
 }
+function areaDa(ev, toccoPx) {
+  if (!sv.info) return null;
+  const [x, y] = cooArte(ev);
+  return trovaArea(sv.info.hotspot, x, y, toccoPx / scala());
+}
+function disegnaEvidenza() {
+  const aree = [sv.aperto, sv.caldo].filter(Boolean).map((id) => sv.info?.hotspot.find((h) => h.id === id)).filter(Boolean);
+  evidenza.setAttribute("d", aree.map((a) => percorsoArea(a, schermo)).join(" "));
+}
+function mostraEtichetta(area, ev, tocco) {
+  etichetta.replaceChildren();
+  const nome = document.createElement("strong"); nome.textContent = area.nome;
+  etichetta.append(nome);
+  const dettaglio = [area.sotto ?? (area.categoria !== "Servizi" ? area.categoria : null), tocco ? "tocca per i dettagli" : "clic per i dettagli"].filter(Boolean).join(" · ");
+  const piccolo = document.createElement("small"); piccolo.textContent = dettaglio;
+  etichetta.append(piccolo);
+  etichetta.dataset.id = area.id;
+  etichetta.hidden = false;
+  const rect = vista.getBoundingClientRect();
+  const w = etichetta.offsetWidth; const h = etichetta.offsetHeight;
+  let x = ev.clientX - rect.left + (tocco ? -w / 2 : 14);
+  let y = ev.clientY - rect.top - h - (tocco ? 22 : 10);
+  if (y < 6) y = ev.clientY - rect.top + (tocco ? 26 : 18);
+  x = Math.max(6, Math.min(vista.clientWidth - w - 6, x));
+  etichetta.style.transform = "translate(" + x.toFixed(0) + "px, " + y.toFixed(0) + "px)";
+}
+function nascondiEtichetta() {
+  if (sv.caldo == null && etichetta.hidden) return;
+  sv.caldo = null; etichetta.hidden = true; vista.style.cursor = "";
+  disegnaEvidenza();
+}
+function passaggio(ev) {
+  if (ev.target.closest?.("#etichetta")) return;
+  const a = areaDa(ev, 0);
+  if (!a) { nascondiEtichetta(); return; }
+  if (sv.caldo !== a.id) { sv.caldo = a.id; disegnaEvidenza(); }
+  vista.style.cursor = "pointer";
+  mostraEtichetta(a, ev, false);
+}
+function toccato(ev) {
+  const tocco = ev.pointerType !== "mouse";
+  const a = areaDa(ev, tocco ? 12 : 0);
+  if (!a) { if (tocco) nascondiEtichetta(); return; }
+  if (!tocco || sv.caldo === a.id) { nascondiEtichetta(); apriInfo(a.id); return; }
+  sv.caldo = a.id; disegnaEvidenza(); mostraEtichetta(a, ev, true);
+}
+function apriInfo(id) {
+  const l = sv.luoghi.find((x) => x.id === id);
+  if (l) { apriScheda(l); return; }
+  const h = sv.info?.hotspot.find((x) => x.id === id);
+  const s = sv.info?.schede[id];
+  if (!h || !s) return;
+  apriScheda({ id, nome: h.nome, categoria: h.categoria, sottotitolo: h.sotto ?? "", racconto: s.descrizione ?? "", osm: s.osm, senzaTimbro: true });
+}
+etichetta.addEventListener("click", (ev) => { ev.stopPropagation(); const id = etichetta.dataset.id; nascondiEtichetta(); apriInfo(id); });
+etichetta.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+vista.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && !puntatori.size) nascondiEtichetta(); });
 
 /* Luce */
 function applicaLuce() {
@@ -301,7 +337,17 @@ function preparaElenco() {
     });
     elencoEl.appendChild(voce);
   }
-  if (!lista.length) elencoEl.innerHTML = '<p style="font-size:13px;padding:6px 8px;margin:0">Nessun luogo trovato.</p>';
+  const extra = filtraLuoghi(sv.info?.extra ?? [], $("#cerca").value, sv.categoria);
+  for (const e of extra) {
+    const voce = document.createElement("button");
+    voce.type = "button"; voce.dataset.id = e.id;
+    voce.innerHTML = "<span></span><small></small>";
+    voce.querySelector("span").textContent = e.nome;
+    voce.querySelector("small").textContent = e.sottotitolo;
+    voce.addEventListener("click", () => { mostraLuoghi(false); apriScheda({ ...e, senzaTimbro: true, dati: e, nota: NOTA_DINTORNI }); });
+    elencoEl.appendChild(voce);
+  }
+  if (!lista.length && !extra.length) elencoEl.innerHTML = '<p style="font-size:13px;padding:6px 8px;margin:0">Nessun luogo trovato.</p>';
 }
 
 function apriScheda(luogo) {
@@ -311,7 +357,9 @@ function apriScheda(luogo) {
   scheda.querySelector(".categoria").textContent = luogo.categoria;
   scheda.querySelector("h2").textContent = luogo.nome;
   scheda.querySelector(".sottotitolo").textContent = luogo.sottotitolo ?? "";
-  scheda.querySelector(".racconto").textContent = luogo.racconto ?? luogo.indizio ?? "";
+  const racconto = scheda.querySelector(".racconto");
+  racconto.textContent = luogo.racconto ?? luogo.indizio ?? "";
+  racconto.hidden = !racconto.textContent;
   const tempo = scheda.querySelector(".tempo");
   tempo.replaceChildren();
   for (const [quando, cosa] of luogo.tempo ?? []) {
@@ -322,12 +370,16 @@ function apriScheda(luogo) {
   }
   tempo.hidden = !(luogo.tempo ?? []).length;
   const nota = scheda.querySelector(".nota-area");
-  nota.hidden = !luogo.fuori;
-  nota.textContent = !luogo.fuori ? "" : luogo.fuori.metri < 150 ? NOTA_BORDO : NOTA_FUORI_AREA + " Distanza dal bordo dipinto: circa " + luogo.fuori.metri + " m.";
+  const testoNota = luogo.fuori ? (luogo.fuori.metri < 150 ? NOTA_BORDO : NOTA_FUORI_AREA + " Distanza dal bordo dipinto: circa " + luogo.fuori.metri + " m.") : (luogo.nota ?? "");
+  nota.hidden = !testoNota;
+  nota.textContent = testoNota;
   const cur = scheda.querySelector(".curiosita");
   cur.hidden = !luogo.curiosita;
   cur.textContent = luogo.curiosita ? "Lo sapevi? " + luogo.curiosita : "";
-  aggiornaRiquadroTimbro(luogo);
+  scheda.querySelector(".timbro").hidden = Boolean(luogo.senzaTimbro);
+  if (!luogo.senzaTimbro) aggiornaRiquadroTimbro(luogo);
+  disegnaDati(scheda.querySelector(".dati-aperti"), luogo.dati ?? sv.info?.schede?.[luogo.id], { terremoti: sv.info?.terremoti, oggi: sv.oggi });
+  scheda.scrollTop = 0;
   const fonte = scheda.querySelector(".fonte-scheda a");
   fonte.href = luogo.fonte ?? "https://www.openstreetmap.org/";
   const osm = scheda.querySelector(".fonte-scheda .osm");
@@ -343,7 +395,7 @@ function apriScheda(luogo) {
     nav.querySelector(".avanti").textContent = tappa === GIRO.length - 1 ? "Fine giro" : "Avanti →";
   }
   for (const pin of pinStrato.querySelectorAll(".pin")) pin.classList.toggle("aperto", pin.dataset.id === luogo.id);
-  livelli?.arricchisciScheda(luogo, scheda);
+  disegnaEvidenza();
 }
 function aggiornaRiquadroTimbro(luogo, testo) {
   const timbri = leggiTimbri();
@@ -358,6 +410,7 @@ function aggiornaRiquadroTimbro(luogo, testo) {
 }
 function chiudiScheda() {
   sv.aperto = null; scheda.hidden = true;
+  disegnaEvidenza();
   for (const pin of pinStrato.querySelectorAll(".pin")) pin.classList.remove("aperto");
 }
 
@@ -481,7 +534,6 @@ async function caricaMeteo() {
     }
     const prima = dati[0];
     const codice = Number(prima?.codice);
-    avviaPioggia((codice >= 51 && codice <= 67) || (codice >= 80 && codice <= 82) || codice >= 95);
     document.body.classList.toggle("nebbia", codice === 45 || codice === 48);
     faseEl.hidden = false;
     faseEl.textContent = "Alba " + oraBreve(prima?.alba) + " · tramonto " + oraBreve(prima?.tramonto);
@@ -494,18 +546,22 @@ async function caricaMeteo() {
 /* Puntatori: un dito sposta, due dita fanno pinch. */
 function suPuntatore(ev) {
   if (ev.pointerType === "mouse" && ev.button !== 0) return;
-  if (ev.target.closest(".pannello, a, .pt")) return;
+  if (ev.target.closest(".pannello, a")) return;
   const suPin = Boolean(ev.target.closest(".pin"));
   // Sul pin col mouse vale il clic; col tocco il dito conta per il pinch, senza cattura (il tap resta al pin).
   if (suPin && ev.pointerType === "mouse") return;
   puntatori.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  inizi.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, suPin, altri: puntatori.size > 1 });
+  if (puntatori.size > 1) for (const v of inizi.values()) v.altri = true;
   if (!suPin) {
     try { vista.setPointerCapture(ev.pointerId); } catch { /* puntatore sintetico */ }
   }
   gesto = null;
 }
 function muovi(ev) {
-  if (!puntatori.has(ev.pointerId)) return;
+  if (!puntatori.has(ev.pointerId)) { if (ev.pointerType === "mouse") passaggio(ev); return; }
+  const i0 = inizi.get(ev.pointerId);
+  if (i0 && Math.hypot(ev.clientX - i0.x, ev.clientY - i0.y) > 6) nascondiEtichetta();
   const prec = [...puntatori.values()].map((p) => ({ ...p }));
   puntatori.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
   const ora = [...puntatori.values()];
@@ -524,12 +580,16 @@ function muovi(ev) {
 }
 function rilascia(ev) {
   if (!puntatori.has(ev.pointerId)) return;
+  const i0 = inizi.get(ev.pointerId);
+  inizi.delete(ev.pointerId);
+  if (ev.type === "pointerup" && i0 && !i0.suPin && !i0.altri && gesto === null && Math.hypot(ev.clientX - i0.x, ev.clientY - i0.y) <= 8) toccato(ev);
   puntatori.delete(ev.pointerId);
   try { vista.releasePointerCapture(ev.pointerId); } catch { /* già rilasciato */ }
   if (!puntatori.size) dopoMossa();
 }
 function ruota(ev) {
   ev.preventDefault();
+  nascondiEtichetta();
   const rect = vista.getBoundingClientRect();
   const mx = ev.clientX - rect.left; const my = ev.clientY - rect.top;
   const prima = scala();
@@ -545,10 +605,12 @@ function ruota(ev) {
 }
 function zoomDi(passi) {
   if (!sv.world) return;
+  nascondiEtichetta();
   sv.zoom += passi; limita(); disegna(); dopoMossa();
 }
 function sposta(dx, dy) {
   if (!sv.world) return;
+  nascondiEtichetta();
   sv.cx += dx / scala(); sv.cy += dy / scala(); limita(); disegna(); dopoMossa();
 }
 function mostraLuoghi(aperto) {
@@ -598,7 +660,7 @@ vista.addEventListener("pointercancel", rilascia);
 vista.addEventListener("wheel", ruota, { passive: false });
 $("#chiudi").addEventListener("click", () => (sv.giro >= 0 ? fermaGiro() : chiudiScheda()));
 document.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape") { for (const id of ["livelli", "dintorni", "terremoti", "info-livello"]) $("#" + id).hidden = true; chiudiScheda(); mostraLuoghi(false); pannelloTimbri.hidden = true; if (sv.giro >= 0) fermaGiro(); }
+  if (ev.key === "Escape") { chiudiScheda(); mostraLuoghi(false); pannelloTimbri.hidden = true; if (sv.giro >= 0) fermaGiro(); }
   if (ev.target.closest?.("input, textarea")) return;
   const passo = 120;
   if (ev.key === "+" || ev.key === "=") zoomDi(1);
@@ -644,10 +706,6 @@ try {
   sv.formato = avif ? "avif" : "jpg";
   $("#fonte").textContent = etichettaFonte(sv.fonte) + (avif ? "" : " · JPEG");
   preparaLuoghi();
-  livelli = creaLivelli({
-    vista, area,
-    apriLuogo: (id) => { const l = sv.luoghi.find((x) => x.id === id); if (l) apriScheda(l); },
-  });
   const hash = daHash();
   const at = daAt(location.search);
   if (location.hash === "#giro") { vistaIntera(); avviaGiro(0); }
@@ -659,6 +717,8 @@ try {
   stato.hidden = true;
   applicaLuce();
   caricaMeteo();
+  json("dati/info.json").then((i) => { sv.info = i; preparaElenco(); disegnaEvidenza(); }).catch(() => {});
+  json("dati/oggi.json").then((o) => { sv.oggi = o; }).catch(() => {});
   window.vistaStato = sv;
   window.vistaPronta = true;
 } catch (err) {
@@ -668,3 +728,4 @@ try {
     : "Nessuna piramide su questa origine. Le tile stanno accanto alla pagina; in locale npm run dev le legge da data/.";
   console.warn(err);
 }
+
