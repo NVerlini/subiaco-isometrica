@@ -51,11 +51,10 @@ html, body {
 #stato[hidden] { display: none; }
 
 #tessere, #pin, #luce, #foschia { position: absolute; inset: 0; }
-#strade-luce, #tracciato, #evidenza { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#tracciato, #evidenza { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #cornice { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; user-select: none; z-index: 1; outline: 30000px solid #e8e4dc; outline-offset: -2px; }
 body.lontano .pin .nome { display: none; }
 body.lontano .pin:hover .nome, body.lontano .pin.aperto .nome, body.lontano .pin.tappa .nome { display: block; }
-#strade-luce { z-index: 1; mix-blend-mode: screen; display: none; }
 #luci-notte { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; user-select: none; z-index: 1; mix-blend-mode: screen; display: none; }
 #foschia { z-index: 2; pointer-events: none; background: rgba(236, 232, 224, 0.32); display: none; }
 #tracciato { z-index: 2; overflow: visible; }
@@ -77,7 +76,7 @@ body.luce-pomeriggio #luce { background: rgba(255, 176, 96, 0.22); mix-blend-mod
 body.luce-pomeriggio #tessere img { filter: saturate(1.08) sepia(0.08); }
 body.luce-notte #luce { background: rgba(58, 78, 150, 0.62); mix-blend-mode: multiply; }
 body.luce-notte #tessere img { filter: brightness(0.92) saturate(0.78); }
-body.luce-notte #strade-luce, body.luce-notte #luci-notte { display: block; }
+body.luce-notte #luci-notte { display: block; }
 body.luce-notte #cornice { filter: brightness(0.62) saturate(0.7); }
 body.luce-notte, body.luce-notte #vista { background: #8d8f9e; }
 

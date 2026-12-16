@@ -29,7 +29,6 @@ const faseEl = $("#fase");
 const segnala = $("#segnala");
 const stato = $("#stato");
 const cornice = $("#cornice");
-const canvasLuci = $("#strade-luce");
 const luciNotte = $("#luci-notte");
 const evidenza = $("#evidenza path");
 const etichetta = $("#etichetta");
@@ -39,7 +38,7 @@ const avviso = $("#avviso");
 
 const sv = {
   world: null, indice: null, fonte: "demo", formato: "avif", zoom: 4, cx: 0, cy: 0,
-  luoghi: [], nascosti: [], area: null, corniceInfo: null, illuminate: [], quote: null,
+  luoghi: [], nascosti: [], area: null, corniceInfo: null, quote: null,
   aperto: null, giro: -1, categoria: null, luce: "adesso", meteo: null, info: null, oggi: null, caldo: null,
 };
 const puntatori = new Map();
@@ -168,32 +167,9 @@ function disegnaGiro() {
   tracciato.innerHTML = '<path d="M' + punti.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L") + '"/>';
 }
 
-const dpr = () => Math.min(2, window.devicePixelRatio || 1);
-function adatta(c) {
-  const w = Math.round(vista.clientWidth * dpr()); const h = Math.round(vista.clientHeight * dpr());
-  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-}
-/* Notte: solo strade che in OSM hanno lit=yes, tracciate come una scia calda (nessun lampione inventato). */
-function disegnaLuci() {
-  if (!document.body.classList.contains("luce-notte")) return;
-  adatta(canvasLuci);
-  const ctx = canvasLuci.getContext("2d");
-  const k = dpr();
-  ctx.clearRect(0, 0, canvasLuci.width, canvasLuci.height);
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (const [largh, colore] of [[Math.max(3, 60 * scala()), "rgba(255, 170, 80, 0.28)"], [Math.max(1.2, 14 * scala()), "rgba(255, 218, 150, 0.75)"]]) {
-    ctx.lineWidth = largh * k; ctx.strokeStyle = colore;
-    for (const strada of sv.illuminate) {
-      ctx.beginPath();
-      strada.linea.forEach(([x, y], i) => { const [sx, sy] = schermo(x, y); if (i) ctx.lineTo(sx * k, sy * k); else ctx.moveTo(sx * k, sy * k); });
-      ctx.stroke();
-    }
-  }
-}
-
 function disegna() {
   document.body.classList.toggle("lontano", sv.zoom < 5.6);
-  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaLuci(); disegnaEvidenza();
+  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaEvidenza();
 }
 
 /* Informazioni sui luoghi: passaggio del mouse, tocco, scheda */
@@ -264,7 +240,6 @@ function applicaLuce() {
   const effettiva = luceEffettiva(sv.luce, Date.now());
   for (const nome of ["giorno", "pomeriggio", "notte"]) document.body.classList.toggle("luce-" + nome, effettiva === nome);
   for (const b of document.querySelectorAll("#selettore-luce button")) b.setAttribute("aria-checked", b.dataset.luce === sv.luce ? "true" : "false");
-  disegnaLuci();
 }
 
 /* Luoghi, schede e giro */
@@ -690,16 +665,15 @@ try { const l = localStorage.getItem(CHIAVE_LUCE); if (LUCI.includes(l)) sv.luce
 applicaLuce();
 
 try {
-  const [world, indice, avif, area, corniceInfo, illuminate, quote] = await Promise.all([
+  const [world, indice, avif, area, corniceInfo, quote] = await Promise.all([
     json(urlRisorsa("/data/world.json", radiceTile)),
     json(urlRisorsa("/data/tiles-photo.json", radiceTile)),
     supportoAvif(),
     json("dati/area.json"),
     json("dati/cornice.json"),
-    json("dati/strade-illuminate.json").catch(() => ({ strade: [] })),
     json("dati/quote.json").catch(() => null),
   ]);
-  Object.assign(sv, { world, indice, area, corniceInfo, illuminate: illuminate.strade, quote });
+  Object.assign(sv, { world, indice, area, corniceInfo, quote });
   cornice.src = "cornice.webp";
   luciNotte.src = "luci-notte.webp";
   sv.fonte = fontePiramide(world);
