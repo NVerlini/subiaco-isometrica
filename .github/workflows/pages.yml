@@ -2,7 +2,8 @@
 # Non scarica DBGT, DEM o WorldCover e non avvia Chromium:
 # npm run build copia la piramide leggera già nel repository
 # oppure, se ci sono PNG in tiles/dipinte/centro-storico/, la ricostruisce con sharp.
-# Nessun segreto.
+# Nessun segreto. «Dati del giorno» legge allerta DPC e neve NASA GIBS (fonti aperte)
+# e, se non rispondono, la build continua senza quei due riquadri.
 
 name: Pagine
 
@@ -11,6 +12,11 @@ on:
   push:
     branches:
       - main
+  # Ricostruzione giornaliera per i dati del giorno (allerta DPC e neve NASA GIBS):
+  # 06:00 UTC per l'ultima tessera satellitare, 15:30 UTC dopo il bollettino pomeridiano.
+  schedule:
+    - cron: "0 6 * * *"
+    - cron: "30 15 * * *"
 
 permissions:
   pages: write
@@ -41,6 +47,11 @@ jobs:
 
       - name: Dipendenze
         run: npm ci
+
+      - name: Dati del giorno
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/dati-giornalieri.mjs
 
       - name: Build
         env:

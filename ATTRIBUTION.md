@@ -26,6 +26,7 @@ Il piè di pagina di `web/public/index.html` cita, con link, le stesse fonti di 
 - Copernicus DEM
 - © ESA WorldCover (CC BY 4.0), con la citazione Sentinel nel titolo del link
 - Meteo: Open-Meteo (CC BY 4.0)
+- Terremoti: INGV, DBMI15 v4.0 (CC BY 4.0); allerta: Dipartimento della Protezione Civile (CC BY 4.0); neve: NASA GIBS / ESDIS; geologia: ISPRA (CC BY 4.0); Wikidata (CC0); foto Wikimedia Commons (autore e licenza su ogni foto); Ministero della Salute, MIM, MIMIT (IODL 2.0)
 - Mondo Isometrico e isometricworld (MIT)
 - @dom_gag_96
 
@@ -50,6 +51,19 @@ La stessa lista, in forma breve, è `pipeline/src/crediti.mjs` e finisce in `wor
 - **Luci notturne**: nessun lampione è inventato. In OpenStreetMap, nell'area di Subiaco (bbox 41.915–41.934 N, 13.078–13.122 E, API OSM consultata il 12 dicembre 2026) non c'è nessun `highway=street_lamp` o `man_made=street_lamp`; le uniche strade con `lit=yes` sono le due way di Piazza del Campo (way/154317289 e way/1337340461), tracciate di notte in `web/public/dati/strade-illuminate.json` (© contributori OpenStreetMap, ODbL). Nei dati DBGT usati dal progetto non ci sono pali dell'illuminazione pubblica e non è stato trovato un open data comunale.
   Il bagliore notturno (`web/public/luci-notte.webp`) viene dalla luminosità reale del layer **NASA Black Marble 2016** (VIIRS Day/Night Band, circa 500 m), letto da NASA GIBS (layer `VIIRS_Black_Marble`, WMS EPSG:4326, bbox 41.90–41.95 N, 13.05–13.14 E), interpolato con una gaussiana e riproiettato sulla vista isometrica con il DEM. «We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).» Credito: NASA Earth Observatory / NASA Black Marble. https://earthdata.nasa.gov/gibs
 - **Open-Meteo**: previsioni, alba e tramonto nel viewer, senza chiave. Licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). https://open-meteo.com/
+
+### Dati aperti nelle schede dei luoghi (dettaglio in docs/dati-aperti.md)
+- **OpenStreetMap** (ODbL): sagome degli edifici e dei monasteri, servizi essenziali, cime e geometria delle piste (solo per le lunghezze indicative). Snapshot Overpass del 15 dicembre 2026.
+- **INGV, DBMI15 v4.0**: Locati M. et al. (2022), Database Macrosismico Italiano (DBMI15), versione 4.0, Istituto Nazionale di Geofisica e Vulcanologia (INGV), https://doi.org/10.13127/DBMI/DBMI15.4 — licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Dipartimento della Protezione Civile**: bollettini di criticità idrogeologica e idraulica, https://github.com/pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica — licenza CC BY 4.0.
+- **NASA GIBS**, layer `VIIRS_NOAA20_NDSI_Snow_Cover`: «We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).»
+- **ISPRA – Servizio Geologico d'Italia**, Carta Geologica d'Italia 1:100.000, servizio `SGI_ISPRA_geologia100K` (sinacloud.isprambiente.it) — licenza CC BY 4.0. Nelle schede compaiono unità, età e descrizione della roccia sotto il luogo.
+- **Wikidata**: CC0. **Wikimedia Commons**: ogni foto riporta autore e licenza (CC BY, CC BY-SA, CC0 o pubblico dominio) e rimanda alla pagina del file.
+- **Ministero della Salute** (elenco farmacie), **MIM** (anagrafe scuole statali 2026/27), **MIMIT** (anagrafica impianti carburante): Italian Open Data License 2.0.
+- **Copernicus DEM GLO-30**: quote per la proiezione delle aree sensibili e per il confronto delle quote delle cime.
+- **ICCD, Catalogo generale dei beni culturali** (dati.beniculturali.it): schede dei siti di Subiaco collegate per nome ai luoghi.
+- **livata.it** (© Maurizio Orzella): planimetria generale «Monna dell'Orso» (colori e numeri delle piste, punti di servizio) e descrizione delle zone, https://livata.it/. **C.E.S.A. S.r.l.**, gestore dell'impianto di risalita, https://www.cesasrl.org/. Quote e anno della seggiovia da Wikipedia, voce Monte Livata (CC BY-SA 4.0).
+- **Webcam** (solo collegamento, nessuna immagine incorporata): RAMSAT / RMS Multimedia, https://ramsat.it/webcam-montelivata/; livata.it; Vedetta, https://vedetta.org/webcam/italia/lazio/roma/fiume-aniene/.
 
 Le tile dipinte del centro abitato (`web/tiles/centro-storico`, 79 tile da 1024 px) sono derivate dai render dei dati sopra indicati e pubblicate con il sito; le immagini sono rilasciate in CC BY 4.0 con l'attribuzione delle fonti.
 Le anteprime PNG, il GLB e le tile di render della FASE 2 sono geometria, non pittura.

@@ -18,7 +18,7 @@ Quote, strade illuminate e luci servono i dati grezzi in `data/raw` (non version
 ## Viewer
 
 - Camera chiusa nel riquadro dell'area dipinta, zoom minimo alla vista intera; pinch a due dita, frecce della tastiera, `+`/`-`/`0`.
-- Luce: Adesso (altezza del sole a Subiaco), Giorno, Pomeriggio, Notte, salvata nel browser. Di notte tinta blu morbida, bagliore Black Marble e strade OSM `lit=yes`; pioggia e foschia dal codice Open-Meteo.
+- Luce: Adesso (altezza del sole a Subiaco), Giorno, Pomeriggio, Notte, salvata nel browser. Di notte tinta blu morbida, bagliore Black Marble e strade OSM `lit=yes`; foschia statica dal codice Open-Meteo (la pioggia animata è stata tolta).
 - Condividi (`navigator.share` su telefono, appunti su desktop), link `#@x,y,zoom`, `?at=lat,lon`, `#giro`.
 - Santa Scolastica e il Sacro Speco hanno scheda completa e timbro GPS sul punto vero. Il primo è al bordo, sotto le nuvole; il secondo è fuori dall'area dipinta (circa 650 m). Il pin resta sul bordo dipinto più vicino, a 420 pixel d'arte dal contorno, con freccia e distanza; la scheda spiega che la pittura dei monasteri arriverà nella prossima fase. La camera non esce mai dall'area dipinta.
 - I luoghi di Monte Livata hanno `"stato": "in-arrivo"` in `config/areas.json` e non compaiono.

@@ -187,3 +187,6 @@ blob-report/
 .dev.vars
 *.pem
 *.key
+
+# Dati del giorno: si rigenerano a ogni build di GitHub Pages (scripts/dati-giornalieri.mjs).
+web/public/dati/oggi.json
