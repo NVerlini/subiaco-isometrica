@@ -22,6 +22,15 @@
       ]
     },
     {
+      "id": "monasteri",
+      "nome": "Santa Scolastica e Sacro Speco",
+      "bbox": [41.915, 13.1085, 41.9195, 13.1215],
+      "descrizione": "Estensione dell'area dipinta verso est lungo l'Aniene: Santa Scolastica (relation/5733172) e il Monastero di San Benedetto, Sacro Speco (way/236976582), con il versante attorno. Stessa camera e stessa griglia di centro-storico; nelle tile in comune il render nuovo riempie solo i pixel fuori dalla scena di centro-storico.",
+      "note": [
+        "Bbox scelta il 16 dicembre 2026 dalle geometrie OSM dei due monasteri, con circa 150 m di contorno: il versante a ovest di Santa Scolastica resta fuori per contenere la pittura."
+      ]
+    },
+    {
       "id": "monte-livata",
       "nome": "Monte Livata",
       "bbox": [41.936, 13.1435, 41.9545, 13.194],

@@ -223,13 +223,11 @@ test("Comune: progetti «finanziati» con CUP e territorio e rischi con fonti da
 });
 
 
-test("etichette di nome fisse: Sacro Speco, Santa Scolastica e Monte Livata, a ogni zoom", () => {
+test("nessuna etichetta di nome fissa: i monasteri si riconoscono dal dipinto", () => {
   const html = leggi("web/public/index.html");
-  assert.match(html, /id="nomi-fissi"/);
+  assert.ok(!/nomi-fissi/.test(html));
   const client = leggi("web/src/client.mjs");
-  for (const t of ["Sacro Speco", "Santa Scolastica", "Monte Livata"]) assert.ok(client.includes('testo: "' + t + '"'), t);
-  assert.match(client, /disegnaNomiFissi\(\)/);
+  assert.ok(!/NomiFissi|nome-fisso/.test(client));
   const css = leggi("web/public/stile.css");
-  assert.match(css, /#nomi-fissi \{[^}]*pointer-events: none/);
-  assert.ok(!/#nomi-fissi[^}]*animation/.test(css));
+  assert.ok(!/nomi-fissi|nome-fisso/.test(css));
 });

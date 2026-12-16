@@ -32,6 +32,8 @@ const AGGIORNA = process.argv.includes("--aggiorna");
 const DIR = path.join(RAW, "dintorni");
 const OUT = path.join(ROOT, "web", "public", "dati", "info.json");
 const SCENA = path.join(RAW, "..", "derived", "centro-storico", "scene", "scene.json");
+// Area dei monasteri (Santa Scolastica e Sacro Speco), dipinta come estensione verso est: i suoi edifici si aggiungono a quelli del centro.
+const SCENA_MONASTERI = path.join(RAW, "..", "derived", "monasteri", "scene", "scene.json");
 const BBOX = [41.88, 13.04, 41.975, 13.21];
 const B = BBOX.join(",");
 mkdirSync(DIR, { recursive: true });
@@ -59,6 +61,10 @@ const uff = leggi("ufficiali.json");
 const forme = await cache("osm-forme.json", async () => (await interrogaOverpass(
   "[out:json][timeout:60];(way(id:230440035,154337302,232122864,236976582);relation(id:5733172););out body geom;", { timeoutSec: 90 })).json);
 const scena = JSON.parse(readFileSync(SCENA, "utf8"));
+if (existsSync(SCENA_MONASTERI)) {
+  const visti = new Set(scena.edifici.map((e) => e.id));
+  for (const e of JSON.parse(readFileSync(SCENA_MONASTERI, "utf8")).edifici) if (!visti.has(e.id)) scena.edifici.push(e);
+}
 const area = JSON.parse(readFileSync(path.join(ROOT, "web", "public", "dati", "area.json"), "utf8")).anello;
 
 // --- Proiezione, identica a quella del viewer ---

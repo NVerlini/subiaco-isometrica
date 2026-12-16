@@ -42,14 +42,14 @@ const POSTI = {
     lon: 13.11059,
     quotaOrtometrica: 526.2,
     lato: "destra",
-    scheda: "Monastero benedettino a valle del borgo, lungo l'Aniene. Sta fuori dal riquadro del solo centro storico.",
+    scheda: "Monastero benedettino a valle del borgo, lungo l'Aniene.",
   },
   "sacro-speco": {
     lat: 41.91684,
     lon: 13.11814,
     quotaOrtometrica: 633.6,
     lato: "destra",
-    scheda: "Monastero di San Benedetto, aggrappato alla parete sopra il fiume. In OpenStreetMap: «Monastero di San Benedetto Sacro Speco». Fuori dal centro storico.",
+    scheda: "Monastero di San Benedetto, aggrappato alla parete sopra il fiume. In OpenStreetMap: «Monastero di San Benedetto Sacro Speco».",
   },
   "seggiovia-monna-dell-orso": {
     lat: 41.949461,

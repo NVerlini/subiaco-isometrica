@@ -23,7 +23,7 @@ Dall'elenco «Luoghi» si raggiungono anche due schede senza mappa: **Monte Liva
 
 ## Simboli sulla mappa
 
-Ogni edificio o luogo segnalato ha un piccolo cartello statico color carta, con contorno marrone sottile e un pittogramma, ancorato sul tetto (definizioni in `web/src/simboli.mjs`, legenda in fondo al pannello «Luoghi»). Non sono puntini e non si animano. Nella vista d'insieme (zoom iniziale circa 4,6) non compare nessun simbolo, nessun sentiero tratteggiato e nessun confine del Parco: la mappa resta pulita. Ci sono solo tre etichette di nome sempre visibili, a ogni zoom: «Sacro Speco», «Santa Scolastica» e «Monte Livata» (vedi sotto). Avvicinando, simboli e sentieri compaiono a scaglioni alle soglie della tabella, senza animazioni. A ogni zoom due simboli non si toccano mai: se due cartelli si sovrapporrebbero resta solo quello con priorità più alta (prima chiese, monasteri, ospedale, municipio e servizi essenziali, poi luoghi, servizi e infine fontanelle e parcheggi); i luoghi nascosti restano raggiungibili dall'elenco «Luoghi» e passando sull'edificio. Il cartello fa parte dell'area sensibile: passandoci sopra compare il nome, con un clic si apre la scheda.
+Ogni edificio o luogo segnalato ha un piccolo cartello statico color carta, con contorno marrone sottile e un pittogramma, ancorato sul tetto (definizioni in `web/src/simboli.mjs`, legenda in fondo al pannello «Luoghi»). Non sono puntini e non si animano. Nella vista d'insieme (zoom iniziale circa 4,6) non compare nessun simbolo, nessun sentiero tratteggiato e nessun confine del Parco: la mappa resta pulita. Avvicinando, simboli e sentieri compaiono a scaglioni alle soglie della tabella, senza animazioni. A ogni zoom due simboli non si toccano mai: se due cartelli si sovrapporrebbero resta solo quello con priorità più alta (prima chiese, monasteri, ospedale, municipio e servizi essenziali, poi luoghi, servizi e infine fontanelle e parcheggi); i luoghi nascosti restano raggiungibili dall'elenco «Luoghi» e passando sull'edificio. Il cartello fa parte dell'area sensibile: passandoci sopra compare il nome, con un clic si apre la scheda.
 
 | Livello | Quando compare | Simboli |
 | --- | --- | --- |
@@ -52,14 +52,9 @@ Fonte: relazioni OpenStreetMap `route=hiking|foot|mtb` nel riquadro 41,86–41,9
 
 OpenStreetMap, riquadro dell'area dipinta più Monte Livata: 40 parcheggi, 4 bagni pubblici, 1 colonnina di ricarica; 18 sono sulla mappa con il loro simbolo. Nessun defibrillatore è mappato in OSM: la scheda lo dice e invita ad aggiungerlo. Nella scheda: gestore, accesso, pagamento, posti, accessibilità, prese e orari, solo se taggati.
 
-## Etichette di nome sempre visibili
+## Monasteri dentro la mappa
 
-Tre etichette statiche, color carta con contorno marrone come i simboli, restano visibili a ogni zoom, anche nella vista d'insieme: **Sacro Speco** (Monastero di San Benedetto), **Santa Scolastica** e **Monte Livata**. Sono solo scritte: non cambiano il passaggio del mouse, il tocco e le schede.
-
-- Santa Scolastica è al bordo inferiore dell'area dipinta; Sacro Speco è poco fuori, più a valle. Le loro etichette stanno vicino al monastero o al punto del bordo dipinto nella sua direzione.
-- Monte Livata non è dipinta sulla mappa: l'etichetta sta sul bordo orientale dell'area dipinta, verso est.
-- Sacro Speco, Santa Scolastica e Monte Livata hanno una piccola freccia verso il luogo vero quando questo è fuori dall'area dipinta.
-- Se il punto esce dallo schermo (zoom ravvicinato), le etichette si raccolgono in basso a sinistra, sopra i comandi, in uno spazio libero da simboli e pulsanti.
+Santa Scolastica e il Sacro Speco (Monastero di San Benedetto) sono dipinti dentro la mappa, nella parte che scende verso est lungo l'Aniene, e si vedono già nella vista d'insieme. Non hanno etichette fisse: come gli altri edifici, al passaggio del mouse (o al primo tocco) compare il nome, con un clic (o il secondo tocco) si apre la scheda. Le sagome sensibili vengono dalle impronte OSM (relation/5733172 e way/236976582) proiettate con le altezze della scena.
 
 ## Il Comune
 

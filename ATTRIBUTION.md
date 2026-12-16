@@ -73,7 +73,7 @@ La stessa lista, in forma breve, è `pipeline/src/crediti.mjs` e finisce in `wor
 - I **simboli** sulla mappa (`web/src/simboli.mjs`) sono disegnati per questo progetto.
 - **Webcam** (solo collegamento, nessuna immagine incorporata): RAMSAT / RMS Multimedia, https://ramsat.it/webcam-montelivata/; livata.it; Vedetta, https://vedetta.org/webcam/italia/lazio/roma/fiume-aniene/.
 
-Le tile dipinte del centro abitato (`web/tiles/centro-storico`, 79 tile da 1024 px) sono derivate dai render dei dati sopra indicati e pubblicate con il sito; le immagini sono rilasciate in CC BY 4.0 con l'attribuzione delle fonti.
+Le tile dipinte del centro abitato e dell'area dei monasteri verso est (`web/tiles/centro-storico`, 86 tile da 1024 px: 7 nuove e 7 del centro ritoccate al raccordo) sono derivate dai render dei dati sopra indicati e pubblicate con il sito; le immagini sono rilasciate in CC BY 4.0 con l'attribuzione delle fonti.
 Le anteprime PNG, il GLB e le tile di render della FASE 2 sono geometria, non pittura.
 La cornice a nuvole (`web/public/cornice.webp`), l'anteprima social (`web/public/og-image.jpg`), il contorno dell'area dipinta e la griglia delle quote in `web/public/dati/` sono generati da `scripts/dati-viewer.mjs` a partire dalle tile già dipinte e dal Copernicus DEM, senza nuova pittura AI.
 I testi delle schede dei luoghi sono originali; le date vengono dalle voci di Wikipedia in italiano su Subiaco, sulla Rocca abbaziale, sulla chiesa di Sant'Andrea Apostolo, sul monastero di Santa Scolastica e sul monastero di San Benedetto (CC BY-SA 4.0, consultate l'11 dicembre 2026), le coordinate da OpenStreetMap.

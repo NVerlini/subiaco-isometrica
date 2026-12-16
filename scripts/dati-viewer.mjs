@@ -212,7 +212,8 @@ async function main() {
   }
   const { apriDem } = await import("../pipeline/src/dem.mjs");
   const dem = await apriDem(demFile);
-  const [s, w, nn, ee] = [41.916, 13.078, 41.934, 13.118];
+  // Copre anche l'area dei monasteri (Santa Scolastica e Sacro Speco).
+  const [s, w, nn, ee] = [41.912, 13.078, 41.934, 13.124];
   const passo = 0.0005;
   const righe = [];
   for (let lat = s; lat <= nn + 1e-9; lat += passo) {
