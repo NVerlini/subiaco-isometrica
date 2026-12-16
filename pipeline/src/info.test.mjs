@@ -11,6 +11,8 @@ import { nelPoligono } from "./geo.mjs";
 import { trovaArea, percorsoArea, distanzaSegmento } from "../../web/src/info.mjs";
 import { LUOGHI } from "../../web/src/contenuti.mjs";
 import { PISTE_UFFICIALI, IMPIANTO, WEBCAM } from "../../scripts/dati-livata.mjs";
+import { ICONE, ICONA_LUOGO, iconaDaTag, zoomSimbolo, latoSimbolo, defsSimboli, simboliSenzaSovrapposizioni, prioritaSimbolo, ZOOM_SENTIERI } from "../../web/src/simboli.mjs";
+import { lunghezzaM, semplifica, trattiDentro, descriviSegnavia, tipoEsercizio, euro, linkEsercente } from "../../scripts/territorio.mjs";
 
 const leggi = (p) => readFileSync(path.join(ROOT, p), "utf8");
 const info = JSON.parse(leggi("web/public/dati/info.json"));
@@ -35,7 +37,7 @@ test("trovaArea: dentro, fuori, tolleranza del dito e area più piccola", () => 
 test("aree sensibili: tutte nell'area dipinta, con scheda e fonti", () => {
   assert.ok(info.hotspot.length >= 15);
   for (const h of info.hotspot) {
-    const forma = h.poly ?? h.linea;
+    const forma = h.poly ?? h.linea ?? h.linee.flat();
     assert.ok(forma.length >= 2 && forma.some((p) => nelPoligono(p, area)), h.id);
     const s = info.schede[h.id];
     assert.ok(s && s.fonti.length >= 1, h.id);
@@ -76,3 +78,156 @@ test("HTML: nessun pannello livelli, nessuna vista dintorni, nessuna pioggia ani
   assert.match(html, /id="etichetta"/);
   assert.match(leggi("web/public/stile.css"), /\.pin:not\(\.tappa\) \{ display: none; \}/);
 });
+
+test("simboli: mappatura dai tag OSM e dai luoghi, livelli di zoom", () => {
+  assert.equal(iconaDaTag({ amenity: "place_of_worship" }), "chiesa");
+  assert.equal(iconaDaTag({ amenity: "place_of_worship", name: "Monastero di Santa Scolastica" }), "monastero");
+  assert.equal(iconaDaTag({ amenity: "pharmacy" }), "farmacia");
+  assert.equal(iconaDaTag({ amenity: "hospital" }), "ospedale");
+  assert.equal(iconaDaTag({ amenity: "school" }), "scuola");
+  assert.equal(iconaDaTag({ amenity: "post_office" }), "posta");
+  assert.equal(iconaDaTag({ amenity: "bank" }), "banca");
+  assert.equal(iconaDaTag({ amenity: "fuel" }), "carburante");
+  assert.equal(iconaDaTag({ highway: "bus_stop" }), "bus");
+  assert.equal(iconaDaTag({ amenity: "parking" }), "parcheggio");
+  assert.equal(iconaDaTag({ amenity: "toilets" }), "wc");
+  assert.equal(iconaDaTag({ amenity: "charging_station" }), "ricarica");
+  assert.equal(iconaDaTag({ emergency: "defibrillator" }), "defibrillatore");
+  assert.equal(iconaDaTag({ natural: "spring" }), "fonte");
+  assert.equal(iconaDaTag({ tourism: "viewpoint" }), "belvedere");
+  assert.equal(iconaDaTag({ amenity: "restaurant" }), "ristorante");
+  assert.equal(iconaDaTag({ amenity: "cafe" }), "bar");
+  assert.equal(iconaDaTag({ shop: "bakery" }), "negozio");
+  assert.equal(iconaDaTag({ tourism: "guest_house" }), "alloggio");
+  assert.equal(iconaDaTag({ building: "yes" }), null);
+  assert.equal(ICONA_LUOGO["rocca-abbaziale"], "castello");
+  assert.equal(ICONA_LUOGO["sant-andrea"], "chiesa");
+  assert.equal(ICONA_LUOGO["santa-scolastica"], "monastero");
+  assert.equal(ICONA_LUOGO["museo-carta"], "museo");
+  // Nella vista d'insieme nessun simbolo né sentiero; avvicinando compaiono prima i luoghi, poi servizi ed esercizi.
+  assert.ok(zoomSimbolo("chiesa") >= 6 && ZOOM_SENTIERI >= 6);
+  assert.ok(zoomSimbolo("chiesa") < zoomSimbolo("farmacia") && zoomSimbolo("farmacia") < zoomSimbolo("bar"));
+  assert.ok(latoSimbolo(3) >= 13 && latoSimbolo(10) <= 22 && latoSimbolo(5) < latoSimbolo(8));
+  const defs = defsSimboli();
+  for (const k of Object.keys(ICONE)) assert.ok(defs.includes('id="si-' + k + '"'), k);
+  assert.ok(!/animate|<script/i.test(defs));
+});
+
+test("simboli: niente sovrapposizioni, precedenza a chiese e servizi essenziali", () => {
+  assert.ok(prioritaSimbolo("chiesa") < prioritaSimbolo("farmacia"));
+  assert.ok(prioritaSimbolo("farmacia") < prioritaSimbolo("castello"));
+  assert.ok(prioritaSimbolo("municipio") < prioritaSimbolo("bar"));
+  assert.ok(prioritaSimbolo("belvedere") < prioritaSimbolo("bar"));
+  const c = [
+    { id: "bar", icona: "bar", ordine: 0, x: 100, y: 100 },
+    { id: "chiesa", icona: "chiesa", ordine: 5, x: 110, y: 104 },
+    { id: "lontano", icona: "negozio", ordine: 1, x: 300, y: 300 },
+    { id: "farmacia", icona: "farmacia", ordine: 2, x: 312, y: 300 },
+  ];
+  const v = simboliSenzaSovrapposizioni(c, 20);
+  assert.deepEqual([...v].sort(), ["chiesa", "farmacia"]);
+  // Nessuna coppia tenuta si tocca, anche con molti simboli vicini.
+  const molti = [];
+  for (let i = 0; i < 60; i++) molti.push({ id: "s" + i, icona: i % 3 ? "bar" : "chiesa", ordine: i, x: (i * 37) % 200, y: (i * 53) % 200 });
+  const t = molti.filter((m) => simboliSenzaSovrapposizioni(molti, 18).has(m.id));
+  for (const a of t) for (const b of t) if (a !== b) assert.ok(Math.abs(a.x - b.x) >= 21 || Math.abs(a.y - b.y) >= 21);
+  assert.ok(t.length > 0);
+});
+
+test("simboli sulla mappa: ogni area sensibile non lineare ha un simbolo valido e un ancoraggio", () => {
+  const conIcona = info.hotspot.filter((h) => !h.linee);
+  assert.ok(conIcona.length >= 60);
+  for (const h of conIcona) {
+    assert.ok(h.icona && ICONE[h.icona], h.id + " senza simbolo");
+    assert.ok(Array.isArray(h.ic) && h.ic.length === 2 && h.ic.every(Number.isFinite), h.id);
+  }
+  const per = Object.fromEntries(info.hotspot.map((h) => [h.id, h.icona]));
+  assert.equal(per["sant-andrea"], "chiesa");
+  assert.equal(per["rocca-abbaziale"], "castello");
+  assert.ok(Object.values(per).includes("farmacia"));
+});
+
+test("funzioni dei nuovi dati: lunghezze, linee, segnavia, etichette, importi", () => {
+  assert.ok(Math.abs(lunghezzaM([[13.09, 41.92], [13.09, 41.93]]) - 1105.7) < 2);
+  assert.deepEqual(semplifica([[0, 0], [5, 0.2], [10, 0]], 1), [[0, 0], [10, 0]]);
+  assert.deepEqual(trattiDentro([[0, 0], [1, 0], [2, 0], [3, 0]], (p) => p[0] === 1 || p[0] === 2), [[[0, 0], [1, 0], [2, 0], [3, 0]]]);
+  assert.equal(descriviSegnavia("red:red:white_stripe:661B:black"), "bianco-rosso del CAI, numero 661B");
+  assert.match(descriviSegnavia("green:white:green_corner:CNP:black"), /CNP/);
+  assert.equal(tipoEsercizio({ amenity: "restaurant" }), "Ristorante");
+  assert.equal(tipoEsercizio({ tourism: "guest_house", guest_house: "bed_and_breakfast" }), "B&B");
+  assert.equal(tipoEsercizio({ shop: "tobacco" }), "Tabaccheria");
+  assert.equal(euro("1160761,50"), "1.160.762 €");
+  assert.match(linkEsercente("node", 1, 41.9, 13.1)[0].u, /openstreetmap\.org\/edit\?node=1$/);
+});
+
+const extra = Object.fromEntries(info.extra.map((e) => [e.id, e]));
+const fontiDi = (e) => (e.scheda ? info.schede[e.id].fonti : e.dati ? e.dati.fonti : e.fonti) ?? [];
+
+test("sentieri e Parco: relazioni OSM con scheda, lunghezza, link e tratti sulla mappa", () => {
+  const sentieri = info.extra.filter((e) => e.sezione === "sentieri");
+  assert.ok(sentieri.length >= 50, "sentieri: " + sentieri.length);
+  for (const nome of ["Cammino di San Benedetto", "CNP - 06 - Subiaco - Livata", "E1", "Sentiero Coleman"]) assert.ok(sentieri.some((s) => s.nome.includes(nome)), nome);
+  for (const s of sentieri) {
+    const sc = info.schede[s.id];
+    assert.ok(sc && sc.osm.startsWith("relation/"), s.id);
+    assert.ok(sc.righe.some(([k, v]) => k === "Lunghezza" && /km|m/.test(v)), s.id);
+    assert.ok(sc.blocchi.some((b) => b.link?.u.startsWith("https://www.openstreetmap.org/relation/")), s.id);
+  }
+  const tratti = info.hotspot.filter((h) => h.sentiero && !h.parco);
+  assert.ok(tratti.length >= 5);
+  for (const t of tratti) assert.ok(t.linee.every((l) => l.length >= 2));
+  assert.ok(extra["parco-simbruini"]);
+  assert.match(JSON.stringify(info.schede["parco-simbruini"]), /EUAP0186/);
+  assert.equal(trovaArea([{ id: "sentiero", linee: [[[0, 50], [100, 50]]], w: 30, sentiero: true }, { id: "casa", poly: [[40, 40], [60, 40], [60, 60], [40, 60]] }], 50, 50).id, "casa");
+});
+
+test("natura: punti d'acqua senza promesse di potabilità, cime con quota, specie e foto con licenza compatibile", () => {
+  assert.ok(extra["natura-acqua"] && extra["natura-cime"] && extra["natura-specie"]);
+  const acqua = JSON.stringify(extra["natura-acqua"]);
+  assert.match(acqua, /potabilità non è verificata/);
+  assert.ok(!/acqua potabile|è potabile/i.test(acqua));
+  for (const v of extra["natura-cime"].blocchi[0].voci) assert.match(v.testo, / m \(OSM\)/);
+  const sp = extra["natura-specie"].dati;
+  assert.ok(sp.blocchi.length >= 3);
+  assert.ok(sp.foto.length >= 1);
+  for (const f of sp.foto) {
+    assert.ok(["CC0", "CC BY 4.0", "CC BY-SA 4.0"].includes(f.licenza), f.licenza);
+    assert.ok(f.autore && f.pagina.startsWith("https://www.inaturalist.org/observations/"));
+  }
+  assert.ok(!/NC|ND/.test(sp.foto.map((f) => f.licenza).join()));
+});
+
+test("servizi pratici ed esercizi: dati solo se taggati, invito all'esercente", () => {
+  assert.ok(extra["servizi-pratici"]);
+  assert.match(JSON.stringify(extra["servizi-pratici"]), /Parcheggio/);
+  const es = info.extra.filter((e) => e.sezione === "esercizi");
+  assert.ok(es.length >= 30);
+  for (const e of es) {
+    const sc = info.schede[e.id];
+    const testo = JSON.stringify(sc);
+    assert.match(testo, /Sei un esercente\?/);
+    assert.match(testo, /openstreetmap\.org\/edit\?/);
+  }
+  assert.ok(info.hotspot.some((h) => h.categoria === "Esercizi"));
+});
+
+test("Comune: progetti «finanziati» con CUP e territorio e rischi con fonti datate", () => {
+  const p = extra["progetti-finanziati"];
+  assert.ok(p);
+  const testo = JSON.stringify(p);
+  assert.match(testo, /297/);
+  assert.match(testo, /CUP [A-Z0-9]{15}/);
+  assert.match(testo, /finanziato/);
+  assert.ok(!/cantiere/i.test(testo + JSON.stringify(info.schede)));
+  const r = extra["territorio-rischi"];
+  assert.ok(r);
+  const rt = JSON.stringify(r);
+  assert.match(rt, /2B/);
+  assert.match(rt, /IdroGEO/);
+  assert.match(rt, /2019/);
+  assert.match(rt, /2025/);
+  const muni = info.schede.municipio.blocchi.find((b) => b.apri);
+  assert.deepEqual(muni.apri.map((a) => a.id).slice(0, 2), ["progetti-finanziati", "territorio-rischi"]);
+  for (const e of info.extra) for (const f of fontiDi(e)) assert.match(f.u, /^https?:\/\//, e.id);
+});
+

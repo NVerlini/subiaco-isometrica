@@ -6,7 +6,7 @@
  * Copyright (c) 2026 NVerlini
  */
 
-export const CATEGORIE = ["Storia", "Chiese", "Monasteri", "Borgo", "Natura"];
+export const CATEGORIE = ["Storia", "Chiese", "Monasteri", "Borgo", "Natura", "Sentieri", "Servizi", "Esercizi", "Comune"];
 
 const WIKI = "https://it.wikipedia.org/wiki/";
 

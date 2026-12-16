@@ -20,6 +20,7 @@ Per vederlo online: nel repository, **Settings → Pages → Source: GitHub Acti
 - [ESA WorldCover](https://esa-worldcover.org/)
 - [Copernicus DEM](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model)
 - Schede dei luoghi con dati aperti, al passaggio del mouse o al tocco sugli edifici (dettaglio in [docs/dati-aperti.md](docs/dati-aperti.md)): INGV DBMI15 v4.0 (CC BY 4.0), bollettini di criticità del Dipartimento della Protezione Civile (CC BY 4.0), NASA GIBS (neve VIIRS), ISPRA Carta Geologica d'Italia 1:100.000 (CC BY 4.0), ICCD, Wikidata (CC0), Wikimedia Commons (licenza per file), Ministero della Salute, MIM e MIMIT (IODL 2.0), livata.it, webcam RAMSAT e Vedetta (solo collegamento)
+- Simboli sugli edifici, sentieri e Parco dei Monti Simbruini, natura, servizi pratici, esercizi e dati del Comune: OpenStreetMap (ODbL), iNaturalist (foto solo CC0, CC BY, CC BY-SA), OpenCoesione e Italia Domani PNRR (CC BY 4.0), ISPRA IdroGEO (CC BY 4.0), ISTAT (CC BY 4.0), classificazione sismica della Protezione Civile
 
 ## Roadmap
 Vedi [ROADMAP.md](ROADMAP.md). L'analisi iniziale dei dati OpenStreetMap è in [docs/fase0-dati-osm.md](docs/fase0-dati-osm.md). La geometria è in [docs/fase1-geometria.md](docs/fase1-geometria.md). Il render a tile e l'heading congelato sono in [docs/fase2-render.md](docs/fase2-render.md). La pittura è in [docs/fase3-painting.md](docs/fase3-painting.md). Il viewer è in [docs/fase4-viewer.md](docs/fase4-viewer.md). La pubblicazione è in [docs/fase5-pubblicazione.md](docs/fase5-pubblicazione.md). Le bounding box e i landmark stanno in [config/areas.json](config/areas.json). Camera, zoom, cache e quote stanno in [docs/riferimenti-pipeline.md](docs/riferimenti-pipeline.md) e in [config/pipeline.json](config/pipeline.json). Lo stile della pittura sta in [config/paint.json](config/paint.json).
@@ -46,6 +47,7 @@ npm run check:osm
 
 | Comando | Cosa fa |
 |---|---|
+| `npm run dati:territorio` | Scarica (con cache e tentativi) gli snapshot di sentieri, Parco, natura, servizi pratici, esercizi, iNaturalist, OpenCoesione, PNRR, IdroGEO, ISTAT e classificazione sismica in `data/raw/dintorni/`. `-- --aggiorna` li riscarica. |
 | `npm test` | Controlli locali: Overpass, quote, render, finestre di pittura, faggeta, arco del ponte, proiezione del viewer, schema e server. |
 | `npm run check:osm` | Conta edifici, strade e altre categorie sull'area predefinita (`centro-storico`) e controlla i landmark. Non salva dati. |
 | `npm run check:osm -- monte-livata` | Stessa verifica su un'altra area (`centro-storico`, `centro-monasteri`, `monte-livata`). |

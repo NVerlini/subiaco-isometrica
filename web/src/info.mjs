@@ -38,10 +38,12 @@ export function trovaArea(aree, x, y, tolleranza = 0) {
   let misura = Infinity;
   for (const a of aree ?? []) {
     let dentro = false;
-    if (a.linea) dentro = distanzaLinea(p, a.linea) <= (a.w ?? 40) / 2 + tolleranza;
+    if (a.linee) dentro = a.linee.some((l) => distanzaLinea(p, l) <= (a.w ?? 30) / 2 + tolleranza);
+    else if (a.linea) dentro = distanzaLinea(p, a.linea) <= (a.w ?? 40) / 2 + tolleranza;
     else dentro = nelPoligono(p, a.poly) || (tolleranza > 0 && distanzaContorno(p, a.poly) <= tolleranza);
     if (!dentro) continue;
-    const m = a.linea ? (a.w ?? 40) * 100 : areaPoligono(a.poly);
+    // Sentieri e confini passano sotto a edifici e luoghi: vincono solo se non c'è altro.
+    const m = a.linee ? 1e12 + (a.parco ? 1 : 0) : a.linea ? (a.w ?? 40) * 100 : areaPoligono(a.poly);
     if (m < misura) { misura = m; migliore = a; }
   }
   return migliore;
@@ -49,6 +51,7 @@ export function trovaArea(aree, x, y, tolleranza = 0) {
 
 /** Percorso SVG di un'area, dati i pixel d'arte e la funzione che li porta sullo schermo. */
 export function percorsoArea(a, schermo) {
+  if (a.linee) return a.linee.map((l) => "M" + l.map((p) => schermo(p[0], p[1]).map((v) => v.toFixed(1)).join(" ")).join(" L")).join(" ");
   if (a.linea) return "M" + a.linea.map((p) => schermo(p[0], p[1]).map((v) => v.toFixed(1)).join(" ")).join(" L");
   return "M" + a.poly.map((p) => schermo(p[0], p[1]).map((v) => v.toFixed(1)).join(" ")).join(" L") + " Z";
 }
@@ -71,7 +74,7 @@ function fonteRiga(f) {
 }
 
 /** Disegna i blocchi di una scheda nel contenitore. «oggi» è il file dati/oggi.json (può mancare). */
-export function disegnaDati(contenitore, scheda, { terremoti = null, oggi = null } = {}) {
+export function disegnaDati(contenitore, scheda, { terremoti = null, oggi = null, apri = null } = {}) {
   contenitore.replaceChildren();
   if (!scheda) return;
   if (scheda.foto?.length) {
@@ -80,6 +83,7 @@ export function disegnaDati(contenitore, scheda, { terremoti = null, oggi = null
       const fig = el("figure");
       const img = el("img"); img.src = f.thumb; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
       const cap = el("figcaption");
+      if (f.titolo) cap.append(el("b", null, f.titolo), " · ");
       cap.append(link(f.autore, f.pagina), " · ", f.licenzaUrl ? link(f.licenza, f.licenzaUrl) : f.licenza);
       fig.append(img, cap); g.append(fig);
     }
@@ -91,7 +95,7 @@ export function disegnaDati(contenitore, scheda, { terremoti = null, oggi = null
     if (b.id === "terremoti") x = terremoti;
     else if (b.id === "oggi-allerta") x = bloccoAllerta(oggi);
     else if (b.id === "oggi-livata") x = bloccoNeve(oggi);
-    if (x) contenitore.append(blocco(x));
+    if (x) contenitore.append(blocco(x, apri));
   }
   if (scheda.fonti?.length) {
     const p = el("p", "fonti-scheda");
@@ -125,7 +129,7 @@ function bloccoNeve(oggi) {
   };
 }
 
-function blocco(b) {
+function blocco(b, apri = null) {
   const sez = el("section", "blocco");
   if (b.titolo) sez.append(el("h3", null, b.titolo));
   if (b.testo) sez.append(el("p", "testo-blocco", b.testo));
@@ -149,7 +153,7 @@ function blocco(b) {
   }
   if (b.voci?.length) {
     const ul = el("ul", "voci");
-    for (const v of b.voci) ul.append(el("li", null, v.testo));
+    for (const v of b.voci) { const li = el("li"); if (v.u) li.append(link(v.testo, v.u)); else li.textContent = v.testo; ul.append(li); }
     sez.append(ul);
   }
   if (b.webcam?.length) {
@@ -164,6 +168,16 @@ function blocco(b) {
   }
   if (b.nota) sez.append(el("p", "testo-blocco", b.nota));
   if (b.link) sez.append(link(b.link.t, b.link.u, "apri-esterno"));
+  for (const l of b.links ?? []) sez.append(link(l.t, l.u, "apri-esterno"));
+  if (b.apri?.length && apri) {
+    const div = el("div", "apri-interno");
+    for (const a of b.apri) {
+      const bt = el("button", null, a.t + " →"); bt.type = "button";
+      bt.addEventListener("click", () => apri(a.id));
+      div.append(bt);
+    }
+    sez.append(div);
+  }
   if (b.fonte) sez.append(fonteRiga(b.fonte));
   return sez;
 }

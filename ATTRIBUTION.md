@@ -63,6 +63,14 @@ La stessa lista, in forma breve, è `pipeline/src/crediti.mjs` e finisce in `wor
 - **Copernicus DEM GLO-30**: quote per la proiezione delle aree sensibili e per il confronto delle quote delle cime.
 - **ICCD, Catalogo generale dei beni culturali** (dati.beniculturali.it): schede dei siti di Subiaco collegate per nome ai luoghi.
 - **livata.it** (© Maurizio Orzella): planimetria generale «Monna dell'Orso» (colori e numeri delle piste, punti di servizio) e descrizione delle zone, https://livata.it/. **C.E.S.A. S.r.l.**, gestore dell'impianto di risalita, https://www.cesasrl.org/. Quote e anno della seggiovia da Wikipedia, voce Monte Livata (CC BY-SA 4.0).
+- **OpenStreetMap**, relazioni dei percorsi escursionistici e MTB, confine del Parco dei Monti Simbruini (relazione 17278735), sorgenti e fontane, belvedere, grotte, rifugi, cime, parcheggi, bagni pubblici, ricarica, esercizi: © contributori OpenStreetMap, ODbL. Snapshot del 16 dicembre 2026 (Overpass e API `relation/full`).
+- **iNaturalist**: nomi e conteggi delle specie osservate (qualità «ricerca», entro 8 km), https://www.inaturalist.org/. Le foto sono usate solo con licenza CC0, CC BY 4.0 o CC BY-SA 4.0; ogni foto riporta autore, licenza e link all'osservazione.
+- **OpenCoesione**: progetti localizzati nel comune di Subiaco, API pubblica, licenza CC BY 4.0, https://opencoesione.gov.it/.
+- **Italia Domani – open data PNRR**: dataset «Progetti» e «Localizzazione dei progetti», licenza CC BY 4.0 (estrazione del 13/06/2026), https://www.italiadomani.gov.it/.
+- **ISPRA, piattaforma IdroGEO**: indicatori comunali di pericolosità da frana e idraulica, licenza CC BY 4.0, https://idrogeo.isprambiente.it/.
+- **ISTAT**: popolazione residente al 1° gennaio (flusso 22_289), licenza CC BY 4.0, https://esploradati.istat.it/.
+- **Dipartimento della Protezione Civile**: classificazione sismica dei comuni (maggio 2025), https://rischi.protezionecivile.gov.it/it/sismico/attivita/classificazione-sismica/.
+- I **simboli** sulla mappa (`web/src/simboli.mjs`) sono disegnati per questo progetto.
 - **Webcam** (solo collegamento, nessuna immagine incorporata): RAMSAT / RMS Multimedia, https://ramsat.it/webcam-montelivata/; livata.it; Vedetta, https://vedetta.org/webcam/italia/lazio/roma/fiume-aniene/.
 
 Le tile dipinte del centro abitato (`web/tiles/centro-storico`, 79 tile da 1024 px) sono derivate dai render dei dati sopra indicati e pubblicate con il sito; le immagini sono rilasciate in CC BY 4.0 con l'attribuzione delle fonti.
