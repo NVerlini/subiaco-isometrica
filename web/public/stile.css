@@ -487,3 +487,4 @@ button { font: inherit; color: inherit; }
 #scheda .apri-interno button { border: 1px solid var(--linea); border-radius: 7px; background: #fffaf3; font: inherit; font-size: 12.5px; padding: 5px 9px; cursor: pointer; color: var(--terracotta); }
 #scheda .blocco ul.voci li a { color: inherit; }
 #scheda .foto-luogo figcaption b { font-weight: 600; }
+#scheda .blocco a.apri-esterno { display: block; margin-top: 4px; }

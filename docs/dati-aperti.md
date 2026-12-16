@@ -1,6 +1,6 @@
 # Dati aperti nelle schede dei luoghi
 
-La mappa è quella dipinta del sito: nessun livello, nessun bottone, nessun puntino. Passando con il mouse (o toccando col dito) su un edificio o un luogo segnalato compare una piccola etichetta con il nome e un contorno leggero; un clic (o un secondo tocco, o un tocco sull'etichetta) apre la scheda con tutte le informazioni utili. Niente animazioni.
+La mappa è quella dipinta del sito: nessun livello, nessun bottone, nessun puntino; solo piccoli simboli statici sugli edifici segnalati e i sentieri tratteggiati. Passando con il mouse (o toccando col dito) su un edificio o un luogo segnalato compare una piccola etichetta con il nome e un contorno leggero; un clic (o un secondo tocco, o un tocco sull'etichetta) apre la scheda con tutte le informazioni utili. Niente animazioni.
 
 Le aree sensibili sono le sagome degli edifici OpenStreetMap, già proiettate in pixel d'arte con la stessa camera delle tile (heading 315°, quote dal Copernicus DEM GLO-30, altezze degli edifici da DBGT/CTR Regione Lazio): impronta a terra più tetto, involucro convesso. Con aree sovrapposte vince la più piccola. Dove il punto OSM non cade in un edificio, vale l'edificio entro 6 m, altrimenti un piccolo cerchio. Le aree sotto le nuvole della cornice o fuori dall'area dipinta non vengono create (restano raggiungibili dall'elenco «Luoghi»).
 
@@ -20,6 +20,49 @@ Le aree sensibili sono le sagome degli edifici OpenStreetMap, già proiettate in
 | Webcam | Monte Livata; Parco fluviale sull'Aniene | RAMSAT, livata.it, Vedetta | solo collegamento |
 
 Dall'elenco «Luoghi» si raggiungono anche due schede senza mappa: **Monte Livata e Monna dell'Orso** e **Servizi essenziali di Subiaco** (ospedale e vigili del fuoco da OSM, numero unico 112, elenchi ufficiali; dove OSM non ha carabinieri, polizia o guardia medica lo dice).
+
+## Simboli sulla mappa
+
+Ogni edificio o luogo segnalato ha un piccolo cartello statico color carta, con contorno marrone sottile e un pittogramma, ancorato sul tetto (definizioni in `web/src/simboli.mjs`, legenda in fondo al pannello «Luoghi»). Non sono puntini e non si animano. Il cartello fa parte dell'area sensibile: passandoci sopra compare il nome, con un clic si apre la scheda.
+
+| Livello | Quando compare | Simboli |
+| --- | --- | --- |
+| Luoghi | sempre | chiesa (croce), monastero, Rocca, ponte, museo, teatro, municipio, opifici, ospedale (H), cima |
+| Servizi | da zoom 6,1 | farmacia (croce verde), scuola, posta, banca, carburante, bus, vigili del fuoco, forze dell'ordine, bagni, ricarica, defibrillatore, belvedere, grotta, rifugio |
+| Dettaglio | da zoom 6,9 | ristoranti, bar e caffè, negozi, alloggi, campeggi, fontanelle e sorgenti, parcheggi |
+
+Al 16 dicembre 2026 le aree sensibili sono 107: 89 con simbolo, 17 tratti di sentiero e il confine del Parco.
+
+## Sentieri, cammini e Parco
+
+Fonte: relazioni OpenStreetMap `route=hiking|foot|mtb` nel riquadro 41,86–41,99 N / 13,03–13,24 E (elenco via Overpass, geometria completa dall'API di OpenStreetMap `relation/{id}/full`, perché Overpass con le relazioni lunghe come l'E1 andava in timeout). Al 16 dicembre 2026: **61 percorsi** (54 escursionistici, 7 MTB), tra cui Cammino di San Benedetto (tappe 10 e 11), CNP 05, 06 Subiaco–Livata e 07, E1, Sentiero Coleman, Sentiero Italia, Via dei Lupi, Cammino di San Tommaso e i sentieri CAI numerati del Parco.
+
+- **17 percorsi** attraversano l'area dipinta: lì sono una linea sottile tratteggiata, statica, con nome al passaggio del mouse. I sentieri passano sotto a edifici e luoghi: vincono il passaggio del mouse solo dove non c'è altro.
+- Tutti i 61 sono nell'elenco «Luoghi», sezione «Sentieri e cammini». La scheda riporta solo i tag presenti: numero, segnavia (`osmc:symbol` descritto in italiano), da/a, difficoltà CAI, lunghezza calcolata dalla geometria OSM, lunghezza, dislivelli e durata dichiarati nei tag, rete, gestore (solo enti e associazioni), descrizione OSM, sito e collegamento alla relazione.
+- **Parco naturale regionale dei Monti Simbruini**: relazione OSM 17278735 (EUAP0186). Il confine OSM attraversa l'area dipinta ed è un bordo tratteggiato verde scuro; la scheda ricorda che il perimetro ufficiale è quello della Regione Lazio.
+
+## Natura
+
+- **Acqua**: 44 sorgenti, fontane e fontanelle OSM (22 sulla mappa). Nessuna promessa di potabilità: ogni scheda dice che non è verificata.
+- **Belvedere, grotte, rifugi e ripari**: 23 luoghi OSM (3 belvedere sulla mappa).
+- **Cime principali**: 48 cime con nome e quota OSM, dalla più alta; dove il DEM Copernicus differisce di oltre 30 m lo indichiamo (stesso criterio della scheda di Monte Livata).
+- **Specie osservate**: iNaturalist API, osservazioni di qualità «ricerca» entro 8 km dal centro (980 specie al 16 dicembre 2026). Per gruppo, le specie con più osservazioni, con link alla scheda del taxon. Foto solo con licenza CC0, CC BY o CC BY-SA (6 foto, autore e licenza sotto ciascuna, link all'osservazione). Nessuna specie «tipica» aggiunta a mano.
+
+## Servizi pratici
+
+OpenStreetMap, riquadro dell'area dipinta più Monte Livata: 40 parcheggi, 4 bagni pubblici, 1 colonnina di ricarica; 18 sono sulla mappa con il loro simbolo. Nessun defibrillatore è mappato in OSM: la scheda lo dice e invita ad aggiungerlo. Nella scheda: gestore, accesso, pagamento, posti, accessibilità, prese e orari, solo se taggati.
+
+## Mangiare, dormire, negozi
+
+OpenStreetMap, stesso riquadro: **56 esercizi** (35 tra ristoranti, bar, caffè e gelaterie; 5 alloggi e campeggi; 16 negozi). 26 sono nell'area dipinta e hanno simbolo e area sensibile, 4 sono a Monte Livata, 26 nei dintorni. Nella scheda solo i dati taggati (tipo, cucina, indirizzo, orari, telefono, sito) e l'invito: «Sei un esercente? Puoi aggiungere o correggere la tua attività su OpenStreetMap», con i link per modificare o lasciare una nota.
+
+## Il Comune
+
+- **Progetti finanziati**: OpenCoesione (API progetti del comune, CC BY 4.0): 297 progetti, 14.193.199 € di finanziamento pubblico, 7.843.591 € di pagamenti; i 15 con l'importo più alto con CUP, importo e stato dichiarato. PNRR (Italia Domani, open data «Progetti» e «Localizzazione», CC BY 4.0, estrazione del 13/06/2026): 60 progetti localizzati a Subiaco, 12 di lavori pubblici e 48 di servizi, digitale e altro, con CUP, importo PNRR, stato dichiarato e attuatore; per i progetti su più comuni l'importo è quello dell'intero progetto e la quota di localizzazione è indicata. Si scrive sempre «finanziato», mai che ci sia un cantiere. I progetti che citano Teatro Narzio, Santa Maria della Valle, Santa Scolastica e il convento di San Francesco compaiono anche nelle loro schede.
+- **Territorio e rischi**: zona sismica 2B (Protezione Civile, classificazione di maggio 2025); terremoti storici INGV; indicatori ISPRA IdroGEO del comune (frane P3+P4 0,82 km², 1,3%; 169 abitanti e 61 edifici in quelle aree; pericolosità idraulica media 0,84 km², 217 abitanti; 1 bene culturale), con l'avviso che non indicano il rischio del singolo edificio; popolazione ISTAT al 1° gennaio dal 2019 (8.753) al 2025 (8.499); allerta del giorno.
+- La scheda del **Municipio** ha i pulsanti per aprire «Progetti finanziati», «Territorio e rischi» e «Servizi essenziali».
+
+Gli snapshot si scaricano con `npm run dati:territorio` (`scripts/dati-territorio.mjs`, con cache in `data/raw/dintorni/` e tentativi ripetuti); `npm run dati:aperti` li trasforma in `info.json`. Se una fonte non risponde, il suo blocco non compare.
 
 ## Monte Livata e Monna dell'Orso
 
@@ -57,4 +100,7 @@ Verificate il 15 dicembre 2026 (immagini aggiornate in giornata). Non esiste una
 - **Cime** (nella scheda di Monte Livata, quote OSM): Capo Collofio ha `ele` 1448 m in OSM ma il DEM sul nodo dà 1045 m; Monte Pratiglio ha 1421 m in OSM e 1437 m in Wikidata.
 - **ICCD**: il catalogo espone per Subiaco 12 siti con il solo nome, senza descrizione né coordinate; l'associazione ai luoghi è per nome (per la Rocca, «Rocca» è la voce più probabile ma non c'è un identificativo comune).
 - **Effetti simulati**: la pioggia animata è stata rimossa. Resta solo la tinta statica `#foschia` quando Open-Meteo segnala nebbia: da decidere se tenerla.
-- **Non inclusi**: inquinamento luminoso (Falchi et al. 2016, CC BY-NC 4.0, bassa priorità), Natura 2000 e perimetri regionali (licenza senza versione), sentieri, Parco dei Simbruini.
+- **Non inclusi**: inquinamento luminoso (Falchi et al. 2016, CC BY-NC 4.0, bassa priorità), Natura 2000 e perimetro regionale ufficiale del Parco (licenza senza versione: si usa il confine OSM), livelli PAI disegnati sulla mappa (solo i numeri ISPRA nella scheda), foto iNaturalist con licenza NC o ND.
+- **Sentieri**: i tratti che corrono sulle strade asfaltate si sovrappongono alla strada dipinta. Le relazioni senza nome mostrano «Sentiero» più il numero. I gestori tagged come persone fisiche non vengono mostrati.
+- **Esercizi**: OSM ha pochi orari e telefoni; non sono stati aggiunti a mano. Un esercizio chiuso resta finché qualcuno non lo corregge su OSM.
+- **PNRR**: il CSV dice dove è localizzato un progetto e il suo stato dichiarato, non a che punto sono i lavori. Alcuni progetti (es. il Piano urbano integrato della Città metropolitana) coprono molti comuni.

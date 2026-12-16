@@ -364,7 +364,7 @@ const ospedale = puntoOsm("hospital")[0];
 const pompieri = puntoOsm("fire_station")[0];
 const indirizzoDi = (e) => [e?.tags?.["addr:street"], e?.tags?.["addr:housenumber"]].filter(Boolean).join(" ");
 const serviziComune = {
-  id: "servizi-subiaco", nome: "Servizi essenziali di Subiaco", categoria: "Comune", sezione: "comune", sottotitolo: "Emergenze, sanità, scuole · dati ufficiali e OSM",
+  id: "servizi-subiaco", nome: "Servizi essenziali di Subiaco", categoria: "Servizi", sezione: "servizi", sottotitolo: "Emergenze, sanità, scuole · dati ufficiali e OSM",
   racconto: "Un riepilogo da fonti aperte. Dove OpenStreetMap non ha il dato lo diciamo, invece di indovinarlo.",
   blocchi: [
     { titolo: "Emergenze", righe: [
@@ -387,6 +387,9 @@ const urlOsm = (tipo, id) => "https://www.openstreetmap.org/" + tipo + "/" + id;
 const numero = (n) => Number(n).toLocaleString("it-IT");
 const dataIt = (iso) => String(iso).slice(0, 10).split("-").reverse().join("/");
 const extraNuovi = [];
+// Snapshot OSM dei nuovi punti (natura, servizi pratici, esercizi): data dal file stesso.
+const tsNuovi = leggiSe("osm-esercizi.json")?.osm3s?.timestamp_osm_base ?? leggiSe("osm-natura.json")?.osm3s?.timestamp_osm_base ?? null;
+const FONTE_OSM_N = tsNuovi ? { t: "© contributori OpenStreetMap (ODbL), snapshot " + dataIt(tsNuovi), u: "https://www.openstreetmap.org/copyright" } : FONTE_OSM;
 const dentroVisibile = (p) => nelPoligono(p, area) && alfa(p[0], p[1]) < 160;
 const visibile = (poly) => inArea(poly) && copertura(poly) <= 0.6;
 const cerchioH = (lon, lat, metri, h) => {
@@ -517,7 +520,7 @@ if (nat) {
     if (tipo === "Cima") { if (t.ele) cime.push({ ele: Number(t.ele), testo: nome + " · " + numero(Number(t.ele)) + " m (OSM)" + (Math.abs(Math.round(quota(c.lat, c.lon)) - Number(t.ele)) > 30 && Number.isFinite(quota(c.lat, c.lon)) ? " · DEM " + numero(Math.round(quota(c.lat, c.lon))) + " m" : ""), u: urlOsm(x.type, x.id) }); continue; }
     const acquatico = ICONA_NATURA[tipo] === "fonte";
     const righe = [["Tipo", tipo], t.name ? ["Nome", t.name] : null, qt ? ["Quota", qt] : null, t.description ? ["Descrizione (OSM)", t.description] : null, t.operator ? ["Gestore", t.operator] : null].filter(Boolean);
-    const scheda = { osm: x.type + "/" + x.id, descrizione: null, righe, foto: [], blocchi: acquatico ? [{ testo: NOTA_ACQUA }] : [], fonti: [FONTE_OSM] };
+    const scheda = { osm: x.type + "/" + x.id, descrizione: null, righe, foto: [], blocchi: acquatico ? [{ testo: NOTA_ACQUA }] : [], fonti: [FONTE_OSM_N] };
     const ap = areaPunto(c.lat, c.lon, x.type + "/" + x.id, 5);
     const sulla = visibile(ap.poly);
     if (sulla) { hotspot.push({ id, nome, categoria: "Natura", sotto: tipo, poly: ap.poly, ic: ap.ic, icona: ICONA_NATURA[tipo] }); schede[id] = scheda; nNaturaMappa++; }
@@ -527,11 +530,11 @@ if (nat) {
   cime.sort((a, b) => b.ele - a.ele);
   if (cime.length) extraNuovi.push({ id: "natura-cime", nome: "Cime principali", categoria: "Natura", sezione: "natura", sottotitolo: cime.length + " cime con quota in OpenStreetMap",
     racconto: "Le cime con nome e quota in OpenStreetMap tra Subiaco, Monte Livata e Campo dell'Osso. Dove il modello del terreno Copernicus differisce di oltre 30 m lo indichiamo.",
-    blocchi: [{ titolo: "Dalla più alta", voci: cime.map(({ testo, u }) => ({ testo, u })), fonte: FONTE_OSM }], fonti: [FONTE_OSM, { t: "Copernicus DEM GLO-30", u: "https://doi.org/10.5270/ESA-c5d3d65" }] });
+    blocchi: [{ titolo: "Dalla più alta", voci: cime.map(({ testo, u }) => ({ testo, u })), fonte: FONTE_OSM_N }], fonti: [FONTE_OSM, { t: "Copernicus DEM GLO-30", u: "https://doi.org/10.5270/ESA-c5d3d65" }] });
   if (acqua.length) extraNuovi.push({ id: "natura-acqua", nome: "Sorgenti e fontane", categoria: "Natura", sezione: "natura", sottotitolo: acqua.length + " punti d'acqua in OpenStreetMap",
-    racconto: "Sorgenti, fontane e fontanelle mappate in OpenStreetMap tra Subiaco e Monte Livata.", blocchi: [{ testo: NOTA_ACQUA, voci: acqua, fonte: FONTE_OSM }], fonti: [FONTE_OSM] });
+    racconto: "Sorgenti, fontane e fontanelle mappate in OpenStreetMap tra Subiaco e Monte Livata.", blocchi: [{ testo: NOTA_ACQUA, voci: acqua, fonte: FONTE_OSM_N }], fonti: [FONTE_OSM_N] });
   if (panorami.length) extraNuovi.push({ id: "natura-panorami", nome: "Belvedere, grotte e rifugi", categoria: "Natura", sezione: "natura", sottotitolo: panorami.length + " luoghi in OpenStreetMap",
-    racconto: "Punti panoramici, grotte, rifugi e ripari mappati in OpenStreetMap.", blocchi: [{ voci: panorami, fonte: FONTE_OSM }], fonti: [FONTE_OSM] });
+    racconto: "Punti panoramici, grotte, rifugi e ripari mappati in OpenStreetMap.", blocchi: [{ voci: panorami, fonte: FONTE_OSM_N }], fonti: [FONTE_OSM_N] });
 }
 const specie = leggiSe("inat-specie.json");
 const osserv = leggiSe("inat-osservazioni.json");
@@ -584,7 +587,7 @@ if (prat) {
       prese.length ? ["Prese", prese.join(", ")] : null,
       t.opening_hours ? ["Orari (OSM)", t.opening_hours] : null,
     ].filter(Boolean);
-    const scheda = { osm: x.type + "/" + x.id, descrizione: null, righe, foto: [], blocchi: [], fonti: [FONTE_OSM] };
+    const scheda = { osm: x.type + "/" + x.id, descrizione: null, righe, foto: [], blocchi: [], fonti: [FONTE_OSM_N] };
     const ap = areaPunto(c.lat, c.lon, x.type + "/" + x.id, tipo === "Parcheggio" ? 7 : 5);
     const sulla = visibile(ap.poly);
     if (sulla) { hotspot.push({ id, nome, categoria: "Servizi", sotto: tipo, poly: ap.poly, ic: ap.ic, icona: iconaDaTag(t) }); schede[id] = scheda; nPraticiMappa++; }
@@ -592,10 +595,10 @@ if (prat) {
   }
   const blocchiPratici = Object.entries(sezioniPratiche).filter(([, v]) => v.length).map(([k, v]) => ({ titolo: k + " (" + v.length + ")", voci: v }));
   if (!sezioniPratiche.Defibrillatore.length) blocchiPratici.push({ titolo: "Defibrillatori", testo: "Nessun defibrillatore risulta mappato in OpenStreetMap nella zona (snapshot del " + dataIt(prat.osm3s?.timestamp_osm_base ?? OGGI) + "). Se ne conosci uno, puoi aggiungerlo su OpenStreetMap.", link: { t: "Aggiungi una nota su OpenStreetMap", u: "https://www.openstreetmap.org/note/new#map=16/41.92609/13.09482" } });
-  blocchiPratici.forEach((b) => { b.fonte = FONTE_OSM; });
+  blocchiPratici.forEach((b) => { b.fonte = FONTE_OSM_N; });
   extraNuovi.push({ id: "servizi-pratici", nome: "Servizi pratici", categoria: "Servizi", sezione: "servizi", sottotitolo: "Parcheggi, bagni pubblici, ricarica · OpenStreetMap",
     racconto: "Parcheggi, bagni pubblici, colonnine di ricarica e altri servizi mappati in OpenStreetMap tra Subiaco e Monte Livata. Quelli nell'area dipinta hanno il loro simbolo sulla mappa.",
-    blocchi: blocchiPratici, fonti: [FONTE_OSM] });
+    blocchi: blocchiPratici, fonti: [FONTE_OSM_N] });
 }
 
 // 6d. Esercizi: mangiare, dormire, negozi (OSM). Solo i dati taggati, con l'invito a correggerli.
@@ -622,7 +625,7 @@ if (es) {
       t.phone || t["contact:phone"] ? ["Telefono", t.phone ?? t["contact:phone"]] : null,
       t.website || t["contact:website"] ? ["Sito", t.website ?? t["contact:website"]] : null,
     ].filter(Boolean);
-    const scheda = { osm: x.type + "/" + x.id, descrizione: null, righe, foto: [], fonti: [FONTE_OSM],
+    const scheda = { osm: x.type + "/" + x.id, descrizione: null, righe, foto: [], fonti: [FONTE_OSM_N],
       blocchi: [{ titolo: "Sei un esercente?", testo: "Puoi aggiungere o correggere la tua attività su OpenStreetMap: è gratis, e la mappa si aggiorna al prossimo snapshot dei dati.", links: linkEsercente(x.type, x.id, c.lat, c.lon) }] };
     const ap = areaPunto(c.lat, c.lon, x.type + "/" + x.id, 4);
     const sulla = visibile(ap.poly);
@@ -640,7 +643,8 @@ if (es) {
 const oc = leggiSe("opencoesione-progetti.json");
 const pnrr = leggiSe("pnrr-progetti-subiaco.json");
 const pnrrLoc = leggiSe("pnrr-subiaco.json");
-const capitalizza = (s) => String(s).trim().toLowerCase().replace(/^./, (c) => c.toUpperCase()).replace(/\s+/g, " ");
+// Solo i testi tutti maiuscoli passano in minuscolo; quelli già scritti con le maiuscole restano come sono.
+const capitalizza = (s) => { const t = String(s).trim().replace(/\s+/g, " "); return t === t.toUpperCase() ? t.toLowerCase().replace(/^./, (c) => c.toUpperCase()) : t.replace(/^./, (c) => c.toUpperCase()); };
 const numeroOc = (v) => Number(String(v ?? 0).replace(",", "."));
 const progettiLuogo = {};
 const LUOGO_PROGETTO = [
