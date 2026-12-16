@@ -1,7 +1,9 @@
 /**
  * Simboli statici sugli edifici e sui luoghi evidenziati: un piccolo cartello color carta
  * con il contorno marrone e un pittogramma, ancorato sul tetto. Niente animazioni.
- * Il «livello» decide da che zoom compare: «luogo» sempre, «servizio» da vicino, «dettaglio» (esercizi, fontanelle, parcheggi) ancora più da vicino.
+ * Nella vista d'insieme nessun simbolo è disegnato, così la mappa resta pulita. Il «livello» decide da che zoom
+ * ravvicinato compare: «luogo» per primo, «servizio» più da vicino, «dettaglio» (esercizi, fontanelle, parcheggi) ancora più da vicino.
+ * A ogni zoom i simboli che si accavallerebbero vengono nascosti in base alla priorità (chiese e servizi essenziali prima).
  * Copyright (c) 2026 NVerlini
  */
 
@@ -41,7 +43,40 @@ export const ICONE = {
 };
 
 /** Livelli: da che zoom compare il simbolo (zoom del viewer: 8 è 1:1 con i pixel d'arte). */
-export const ZOOM_LIVELLO = { luogo: 0, servizio: 6.1, dettaglio: 6.9 };
+export const ZOOM_LIVELLO = { luogo: 6.3, servizio: 6.9, dettaglio: 7.5 };
+/** Sentieri tratteggiati e confine del Parco: visibili solo da questo zoom in su. */
+export const ZOOM_SENTIERI = 6.3;
+/** Spazio minimo fra due cartelli, in pixel dello schermo. */
+export const DISTANZA_SIMBOLI = 3;
+
+const PRIORITA = {
+  chiesa: 0, monastero: 0,
+  ospedale: 1, farmacia: 1, municipio: 1, polizia: 1, vigili: 1, defibrillatore: 1,
+  castello: 2, ponte: 2, museo: 2, teatro: 2, opifici: 2, cima: 2,
+};
+const PRIORITA_LIVELLO = { luogo: 3, servizio: 4, dettaglio: 5 };
+
+/** Priorità di un simbolo: numero più basso = resta visibile se si accavalla con un altro. */
+export function prioritaSimbolo(icona) {
+  if (icona in PRIORITA) return PRIORITA[icona];
+  return PRIORITA_LIVELLO[ICONE[icona]?.livello] ?? 9;
+}
+
+/**
+ * Scelta senza sovrapposizioni: riceve candidati { id, icona, ordine, x, y } già filtrati per zoom e vista,
+ * restituisce l'insieme degli id da disegnare. Si scorre per priorità (poi per ordine dei dati) e si tiene un
+ * simbolo solo se il suo quadrato di lato l, allargato di DISTANZA_SIMBOLI, non tocca quelli già tenuti.
+ */
+export function simboliSenzaSovrapposizioni(candidati, l, distanza = DISTANZA_SIMBOLI) {
+  const ordinati = [...candidati].sort((a, b) => prioritaSimbolo(a.icona) - prioritaSimbolo(b.icona) || a.ordine - b.ordine);
+  const tenuti = []; const ids = new Set();
+  const passo = l + distanza;
+  for (const c of ordinati) {
+    if (tenuti.some((t) => Math.abs(t.x - c.x) < passo && Math.abs(t.y - c.y) < passo)) continue;
+    tenuti.push(c); ids.add(c.id);
+  }
+  return ids;
+}
 
 /** Simbolo dei luoghi del racconto, per id. */
 export const ICONA_LUOGO = {

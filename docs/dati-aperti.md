@@ -23,13 +23,13 @@ Dall'elenco «Luoghi» si raggiungono anche due schede senza mappa: **Monte Liva
 
 ## Simboli sulla mappa
 
-Ogni edificio o luogo segnalato ha un piccolo cartello statico color carta, con contorno marrone sottile e un pittogramma, ancorato sul tetto (definizioni in `web/src/simboli.mjs`, legenda in fondo al pannello «Luoghi»). Non sono puntini e non si animano. Il cartello fa parte dell'area sensibile: passandoci sopra compare il nome, con un clic si apre la scheda.
+Ogni edificio o luogo segnalato ha un piccolo cartello statico color carta, con contorno marrone sottile e un pittogramma, ancorato sul tetto (definizioni in `web/src/simboli.mjs`, legenda in fondo al pannello «Luoghi»). Non sono puntini e non si animano. Nella vista d'insieme (zoom iniziale circa 4,6) non compare nessun simbolo, nessun sentiero tratteggiato e nessun confine del Parco: la mappa resta pulita. Avvicinando, simboli e sentieri compaiono a scaglioni alle soglie della tabella, senza animazioni. A ogni zoom due simboli non si toccano mai: se due cartelli si sovrapporrebbero resta solo quello con priorità più alta (prima chiese, monasteri, ospedale, municipio e servizi essenziali, poi luoghi, servizi e infine esercizi); i luoghi nascosti restano raggiungibili dall'elenco «Luoghi» e passando sull'edificio. Il cartello fa parte dell'area sensibile: passandoci sopra compare il nome, con un clic si apre la scheda.
 
 | Livello | Quando compare | Simboli |
 | --- | --- | --- |
-| Luoghi | sempre | chiesa (croce), monastero, Rocca, ponte, museo, teatro, municipio, opifici, ospedale (H), cima |
-| Servizi | da zoom 6,1 | farmacia (croce verde), scuola, posta, banca, carburante, bus, vigili del fuoco, forze dell'ordine, bagni, ricarica, defibrillatore, belvedere, grotta, rifugio |
-| Dettaglio | da zoom 6,9 | ristoranti, bar e caffè, negozi, alloggi, campeggi, fontanelle e sorgenti, parcheggi |
+| Luoghi | da zoom 6,3 (insieme ai sentieri) | chiesa (croce), monastero, Rocca, ponte, museo, teatro, municipio, opifici, ospedale (H), cima |
+| Servizi | da zoom 6,9 | farmacia (croce verde), scuola, posta, banca, carburante, bus, vigili del fuoco, forze dell'ordine, bagni, ricarica, defibrillatore, belvedere, grotta, rifugio |
+| Dettaglio | da zoom 7,5 | ristoranti, bar e caffè, negozi, alloggi, campeggi, fontanelle e sorgenti, parcheggi |
 
 Al 16 dicembre 2026 le aree sensibili sono 107: 89 con simbolo, 17 tratti di sentiero e il confine del Parco.
 
@@ -37,7 +37,7 @@ Al 16 dicembre 2026 le aree sensibili sono 107: 89 con simbolo, 17 tratti di sen
 
 Fonte: relazioni OpenStreetMap `route=hiking|foot|mtb` nel riquadro 41,86–41,99 N / 13,03–13,24 E (elenco via Overpass, geometria completa dall'API di OpenStreetMap `relation/{id}/full`, perché Overpass con le relazioni lunghe come l'E1 andava in timeout). Al 16 dicembre 2026: **61 percorsi** (54 escursionistici, 7 MTB), tra cui Cammino di San Benedetto (tappe 10 e 11), CNP 05, 06 Subiaco–Livata e 07, E1, Sentiero Coleman, Sentiero Italia, Via dei Lupi, Cammino di San Tommaso e i sentieri CAI numerati del Parco.
 
-- **17 percorsi** attraversano l'area dipinta: lì sono una linea sottile tratteggiata, statica, con nome al passaggio del mouse. I sentieri passano sotto a edifici e luoghi: vincono il passaggio del mouse solo dove non c'è altro.
+- **17 percorsi** attraversano l'area dipinta: lì sono una linea sottile tratteggiata, statica, con nome al passaggio del mouse. Compaiono solo da zoom 6,3: da lontano non si vedono e non rispondono al passaggio del mouse. I sentieri passano sotto a edifici e luoghi: vincono il passaggio del mouse solo dove non c'è altro.
 - Tutti i 61 sono nell'elenco «Luoghi», sezione «Sentieri e cammini». La scheda riporta solo i tag presenti: numero, segnavia (`osmc:symbol` descritto in italiano), da/a, difficoltà CAI, lunghezza calcolata dalla geometria OSM, lunghezza, dislivelli e durata dichiarati nei tag, rete, gestore (solo enti e associazioni), descrizione OSM, sito e collegamento alla relazione.
 - **Parco naturale regionale dei Monti Simbruini**: relazione OSM 17278735 (EUAP0186). Il confine OSM attraversa l'area dipinta ed è un bordo tratteggiato verde scuro; la scheda ricorda che il perimetro ufficiale è quello della Regione Lazio.
 

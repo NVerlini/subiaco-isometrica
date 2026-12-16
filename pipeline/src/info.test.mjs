@@ -11,7 +11,7 @@ import { nelPoligono } from "./geo.mjs";
 import { trovaArea, percorsoArea, distanzaSegmento } from "../../web/src/info.mjs";
 import { LUOGHI } from "../../web/src/contenuti.mjs";
 import { PISTE_UFFICIALI, IMPIANTO, WEBCAM } from "../../scripts/dati-livata.mjs";
-import { ICONE, ICONA_LUOGO, iconaDaTag, zoomSimbolo, latoSimbolo, defsSimboli } from "../../web/src/simboli.mjs";
+import { ICONE, ICONA_LUOGO, iconaDaTag, zoomSimbolo, latoSimbolo, defsSimboli, simboliSenzaSovrapposizioni, prioritaSimbolo, ZOOM_SENTIERI } from "../../web/src/simboli.mjs";
 import { lunghezzaM, semplifica, trattiDentro, descriviSegnavia, tipoEsercizio, euro, linkEsercente } from "../../scripts/territorio.mjs";
 
 const leggi = (p) => readFileSync(path.join(ROOT, p), "utf8");
@@ -104,12 +104,34 @@ test("simboli: mappatura dai tag OSM e dai luoghi, livelli di zoom", () => {
   assert.equal(ICONA_LUOGO["sant-andrea"], "chiesa");
   assert.equal(ICONA_LUOGO["santa-scolastica"], "monastero");
   assert.equal(ICONA_LUOGO["museo-carta"], "museo");
-  // Da lontano restano solo i simboli dei luoghi; servizi ed esercizi compaiono da vicino.
+  // Nella vista d'insieme nessun simbolo né sentiero; avvicinando compaiono prima i luoghi, poi servizi ed esercizi.
+  assert.ok(zoomSimbolo("chiesa") >= 6 && ZOOM_SENTIERI >= 6);
   assert.ok(zoomSimbolo("chiesa") < zoomSimbolo("farmacia") && zoomSimbolo("farmacia") < zoomSimbolo("bar"));
   assert.ok(latoSimbolo(3) >= 13 && latoSimbolo(10) <= 22 && latoSimbolo(5) < latoSimbolo(8));
   const defs = defsSimboli();
   for (const k of Object.keys(ICONE)) assert.ok(defs.includes('id="si-' + k + '"'), k);
   assert.ok(!/animate|<script/i.test(defs));
+});
+
+test("simboli: niente sovrapposizioni, precedenza a chiese e servizi essenziali", () => {
+  assert.ok(prioritaSimbolo("chiesa") < prioritaSimbolo("farmacia"));
+  assert.ok(prioritaSimbolo("farmacia") < prioritaSimbolo("castello"));
+  assert.ok(prioritaSimbolo("municipio") < prioritaSimbolo("bar"));
+  assert.ok(prioritaSimbolo("belvedere") < prioritaSimbolo("bar"));
+  const c = [
+    { id: "bar", icona: "bar", ordine: 0, x: 100, y: 100 },
+    { id: "chiesa", icona: "chiesa", ordine: 5, x: 110, y: 104 },
+    { id: "lontano", icona: "negozio", ordine: 1, x: 300, y: 300 },
+    { id: "farmacia", icona: "farmacia", ordine: 2, x: 312, y: 300 },
+  ];
+  const v = simboliSenzaSovrapposizioni(c, 20);
+  assert.deepEqual([...v].sort(), ["chiesa", "farmacia"]);
+  // Nessuna coppia tenuta si tocca, anche con molti simboli vicini.
+  const molti = [];
+  for (let i = 0; i < 60; i++) molti.push({ id: "s" + i, icona: i % 3 ? "bar" : "chiesa", ordine: i, x: (i * 37) % 200, y: (i * 53) % 200 });
+  const t = molti.filter((m) => simboliSenzaSovrapposizioni(molti, 18).has(m.id));
+  for (const a of t) for (const b of t) if (a !== b) assert.ok(Math.abs(a.x - b.x) >= 21 || Math.abs(a.y - b.y) >= 21);
+  assert.ok(t.length > 0);
 });
 
 test("simboli sulla mappa: ogni area sensibile non lineare ha un simbolo valido e un ancoraggio", () => {

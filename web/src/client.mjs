@@ -15,7 +15,7 @@ import {
 } from "./contenuti.mjs";
 import { distanzaAnello, nelPoligono } from "../../pipeline/src/geo.mjs";
 import { disegnaDati, percorsoArea, trovaArea } from "./info.mjs";
-import { ICONE, defsSimboli, latoSimbolo, zoomSimbolo, svgSimbolo } from "./simboli.mjs";
+import { ICONE, defsSimboli, latoSimbolo, zoomSimbolo, svgSimbolo, simboliSenzaSovrapposizioni, ZOOM_SENTIERI } from "./simboli.mjs";
 
 const AVIF_1PX = "data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAFwAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAfbWRhdBIACgc4AAYQENBpMgoYAAAAQAX172To";
 const $ = (s) => document.querySelector(s);
@@ -188,23 +188,35 @@ function preparaSimboli() {
     simboliSvg.appendChild(u);
   }
 }
+/** Id dei simboli disegnati nell'ultimo fotogramma (dopo il filtro anti-sovrapposizione). */
+let simboliVisibili = new Set();
 function disegnaSimboli() {
   if (!sv.info) return;
   const l = latoSimbolo(sv.zoom);
   const w = vista.clientWidth; const hh = vista.clientHeight;
-  for (const u of simboliSvg.querySelectorAll("use")) {
+  const usi = [...simboliSvg.querySelectorAll("use")];
+  const candidati = [];
+  usi.forEach((u, ordine) => {
     const h = sv.perId.get(u.dataset.id);
     const [x, y] = schermo(h.ic[0], h.ic[1]);
-    if (sv.zoom < zoomSimbolo(h.icona) || x < -l || y < -l || x > w + l || y > hh + l) { u.setAttribute("display", "none"); continue; }
+    if (sv.zoom < zoomSimbolo(h.icona) || x < -l || y < -l || x > w + l || y > hh + l) return;
+    candidati.push({ id: u.dataset.id, icona: h.icona, ordine, x, y });
+  });
+  simboliVisibili = simboliSenzaSovrapposizioni(candidati, l);
+  const per = new Map(candidati.map((c) => [c.id, c]));
+  for (const u of usi) {
+    const c = per.get(u.dataset.id);
+    if (!c || !simboliVisibili.has(c.id)) { u.setAttribute("display", "none"); continue; }
     u.removeAttribute("display");
-    u.setAttribute("x", (x - l / 2).toFixed(1)); u.setAttribute("y", (y - l / 2).toFixed(1));
+    u.setAttribute("x", (c.x - l / 2).toFixed(1)); u.setAttribute("y", (c.y - l / 2).toFixed(1));
     u.setAttribute("width", String(l)); u.setAttribute("height", String(l));
   }
 }
 function disegnaSentieri() {
   if (!sv.info) return;
-  const tracce = sv.info.hotspot.filter((h) => h.linee && !h.parco).map((h) => percorsoArea(h, schermo)).join(" ");
-  const parco = sv.info.hotspot.filter((h) => h.parco).map((h) => percorsoArea(h, schermo)).join(" ");
+  const vicino = sv.zoom >= ZOOM_SENTIERI;
+  const tracce = vicino ? sv.info.hotspot.filter((h) => h.linee && !h.parco).map((h) => percorsoArea(h, schermo)).join(" ") : "";
+  const parco = vicino ? sv.info.hotspot.filter((h) => h.parco).map((h) => percorsoArea(h, schermo)).join(" ") : "";
   sentieriSvg.querySelector(".tracce").setAttribute("d", tracce);
   sentieriSvg.querySelector(".parco").setAttribute("d", parco);
 }
@@ -216,7 +228,7 @@ function simboloDa(ev, toccoPx) {
   const r = latoSimbolo(sv.zoom) / 2 + toccoPx / 2;
   let migliore = null; let dMin = Infinity;
   for (const h of sv.info.hotspot) {
-    if (!h.icona || !h.ic || sv.zoom < zoomSimbolo(h.icona)) continue;
+    if (!h.icona || !h.ic || !simboliVisibili.has(h.id)) continue;
     const [x, y] = schermo(h.ic[0], h.ic[1]);
     const d = Math.max(Math.abs(mx - x), Math.abs(my - y));
     if (d <= r && d < dMin) { dMin = d; migliore = h; }
@@ -228,9 +240,9 @@ function preparaLegenda() {
   if (!box || box.childElementCount) return;
   const righe = Object.entries(ICONE).map(([k]) => "<li>" + svgSimbolo(k, 18) + "<span></span></li>");
   box.innerHTML = "<ul>" + righe.join("") +
-    '<li><svg class="simbolo" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 10h18" stroke="#8c3b2c" stroke-width="2" stroke-dasharray="5 4" fill="none"/></svg><span>Sentiero o cammino</span></li>' +
-    '<li><svg class="simbolo" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 10h18" stroke="#2f4a3a" stroke-width="2.4" stroke-dasharray="1 6" stroke-linecap="round" fill="none"/></svg><span>Confine del Parco dei Monti Simbruini</span></li></ul>' +
-    "<p>I simboli dei servizi compaiono avvicinando la mappa; quelli di bar, negozi, alloggi, fontanelle e parcheggi ancora più da vicino.</p>";
+    '<li><svg class="simbolo" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 10h18" stroke="#835844" stroke-width="1.6" stroke-dasharray="4 4" fill="none"/></svg><span>Sentiero o cammino</span></li>' +
+    '<li><svg class="simbolo" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 10h18" stroke="#5d7263" stroke-width="1.8" stroke-dasharray="1 6" stroke-linecap="round" fill="none"/></svg><span>Confine del Parco dei Monti Simbruini</span></li></ul>' +
+    "<p>Nella vista d'insieme la mappa è senza simboli e senza sentieri. Avvicinando compaiono prima i simboli dei luoghi e i sentieri, poi quelli dei servizi e infine quelli di bar, negozi, alloggi, fontanelle e parcheggi. Dove due simboli si toccherebbero ne resta uno solo, dando la precedenza a chiese e servizi essenziali; gli altri luoghi restano raggiungibili da questo elenco.</p>";
   const nomi = Object.values(ICONE).map((v) => v.nome);
   box.querySelectorAll("li span").forEach((s, i) => { if (i < nomi.length) s.textContent = nomi[i]; });
 }
@@ -245,7 +257,9 @@ function areaDa(ev, toccoPx) {
   const s = simboloDa(ev, toccoPx);
   if (s) return s;
   const [x, y] = cooArte(ev);
-  return trovaArea(sv.info.hotspot, x, y, toccoPx / scala());
+  // Sotto la soglia sentieri e confine del Parco non sono disegnati: non rispondono al passaggio del mouse né al tocco.
+  const aree = sv.zoom >= ZOOM_SENTIERI ? sv.info.hotspot : sv.info.hotspot.filter((h) => !h.linee);
+  return trovaArea(aree, x, y, toccoPx / scala());
 }
 function disegnaEvidenza() {
   const aree = [sv.aperto, sv.caldo].filter(Boolean).map((id) => sv.info?.hotspot.find((h) => h.id === id)).filter(Boolean);
@@ -318,7 +332,7 @@ function voceExtra(e) {
   voce.querySelector("small").textContent = e.sottotitolo ?? "";
   voce.addEventListener("click", () => {
     mostraLuoghi(false);
-    if (e.centro) { centraSu(e.centro[0], e.centro[1], Math.max(sv.zoom, e.sezione === "sentieri" || e.id === "parco-simbruini" ? 6 : 7)); apriInfo(e.id); }
+    if (e.centro) { centraSu(e.centro[0], e.centro[1], Math.max(sv.zoom, e.sezione === "sentieri" || e.id === "parco-simbruini" ? 6.6 : 7)); apriInfo(e.id); }
     else apriExtra(e);
   });
   return voce;
