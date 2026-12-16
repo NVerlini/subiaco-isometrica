@@ -87,9 +87,22 @@ La mesh entra nel GLB e nella pagina di render. Le 33 tile già scritte restano 
 - **68 edifici** del centro senza altezza misurata: restano il default di tipologia. `npm run paint` lo scrive nel log e in `paint/report.json`. Se la scena c'è, il conteggio è quello vivo (`fonteAltezza: default-tipologia`), altrimenti resta il 68 del render del 17 novembre.
 - **way/1047734686** e **way/1180637482**: il volume stretto staccato dal corpo potrebbe essere un annesso e non la navata. Vanno guardati a occhio. La pittura non li modifica.
 
+## Estensione verso est: i monasteri
+
+Santa Scolastica era già al bordo inferiore del dipinto; il Sacro Speco era fuori. L'area `monasteri` di `config/areas.json` (bbox 41,915–41,9195 N, 13,1085–13,1215 E) ha seguito la stessa pipeline del centro: `npm run fetch -- monasteri`, `ground`, `scene` e render con la stessa camera (heading 315°, tile da 1024 px, stessa origine sulla Rocca), con OSM, DEM Copernicus GLO-30, altezze DBGT/CTR della Regione Lazio e ESA WorldCover.
+
+- Il render nuovo si affianca a quello del centro nella stessa griglia; si dipinge solo il terreno che il centro non aveva già dipinto.
+- Finestre da 1280 px sovrapposte (sette sul bosco e sulla valle, una dedicata al Sacro Speco), dipinte con lo stesso prompt di stile del centro (illustrazione calda, coppi, calcare, bosco di latifoglie, colori da Sentinel-2 / ortofoto AGEA 2023) e con le tile già dipinte come riferimento di stile. Nessuna immagine Google, Apple, Bing o Esri.
+- Ogni finestra riceve come contesto il dipinto già fatto ai bordi, così il raccordo continua alberi, prati e fiume; i colori sono calibrati sul dipinto vicino e la fusione è sfumata.
+- Le strade larghe del render sono passate al modello come linee sottili: altrimenti venivano dipinte case che non esistono. Il prompt vieta edifici aggiunti.
+- Per il Sacro Speco si usa solo la parte della finestra attorno alle sagome OSM del monastero (rupe e muri); il resto resta dalle finestre vicine.
+- I nastri d'acqua verticali al bordo della vecchia scena (artefatto del taglio del render sull'Aniene) tornano sfondo o terreno.
+
+Il risultato: 7 tile nuove (0_3, -1_3, 4_3, 0_4, 1_4, 2_4, 3_4) e 7 tile del centro ritoccate dove si raccordano (-1_2, 0_2, 1_2, 2_2, 1_3, 2_3, 3_3). Poi `npm run export -- --dipinte`, `npm run build -- --aggiorna-tile`, `node scripts/dati-viewer.mjs` (contorno, cornice a nuvole, quote estese) e `npm run dati:aperti` (aree sensibili, anche sugli edifici della scena `monasteri`). Limiti di navigazione e vista iniziale seguono il nuovo contorno.
+
 ## Cosa resta
 
 - Dipingere le 33 tile vere (`npm run paint` dove c'è già il render) e, se si vuole il modello, mettere la chiave in `.env`.
 - Rifare scena e render del ponte, se l'arco deve entrare nelle tile.
-- Monasteri, Monte Livata e la variante con la neve: la faggeta è solo la classe, non una pittura invernale.
+- Monte Livata e la variante con la neve: la faggeta è solo la classe, non una pittura invernale.
 - Il viewer è ancora la FASE 4.

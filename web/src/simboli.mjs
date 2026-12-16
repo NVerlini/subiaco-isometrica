@@ -2,7 +2,7 @@
  * Simboli statici sugli edifici e sui luoghi evidenziati: un piccolo cartello color carta
  * con il contorno marrone e un pittogramma, ancorato sul tetto. Niente animazioni.
  * Nella vista d'insieme nessun simbolo è disegnato, così la mappa resta pulita. Il «livello» decide da che zoom
- * ravvicinato compare: «luogo» per primo, «servizio» più da vicino, «dettaglio» (esercizi, fontanelle, parcheggi) ancora più da vicino.
+ * ravvicinato compare: «luogo» per primo, «servizio» più da vicino, «dettaglio» (fontanelle, parcheggi) ancora più da vicino.
  * A ogni zoom i simboli che si accavallerebbero vengono nascosti in base alla priorità (chiese e servizi essenziali prima).
  * Copyright (c) 2026 NVerlini
  */
@@ -35,11 +35,6 @@ export const ICONE = {
   grotta: { nome: "Grotta", livello: "servizio", g: '<path d="M3.2 16.2 6.8 7 10 4.4 13.2 7l3.6 9.2M7.4 16.2a2.6 4 0 0 1 5.2 0"/>' },
   rifugio: { nome: "Rifugio o riparo", livello: "servizio", g: '<path d="M3.6 15.8 10 5.2l6.4 10.6ZM8.4 15.8v-3.2h3.2v3.2"/>' },
   cima: { nome: "Cima", livello: "luogo", g: '<path d="M3 15.8 8.4 6.6l2.6 3.6 1.6-2.2 4.4 7.8Z"/>' },
-  ristorante: { nome: "Ristorante o trattoria", livello: "dettaglio", g: '<path d="M6.6 3.8v12.4M5 3.8v3.6a1.6 1.6 0 0 0 3.2 0V3.8M13.4 16.2V3.8c-1.9 1-2.6 3.1-2.6 5.6h2.6"/>' },
-  bar: { nome: "Bar, caffè o gelateria", livello: "dettaglio", g: '<path d="M4.6 8h8.4v4a4.2 4.2 0 0 1-8.4 0ZM13 9h1.4a1.6 1.6 0 0 1 0 3.2H13M4 16.2h10M7.2 4.2c0 1 1 1 1 2M10.2 4.2c0 1 1 1 1 2"/>' },
-  negozio: { nome: "Negozio", livello: "dettaglio", g: '<path d="M4.8 7.4h10.4l-1 8.8H5.8ZM7.4 7.4V6a2.6 2.6 0 0 1 5.2 0v1.4"/>' },
-  alloggio: { nome: "Albergo, B&B o agriturismo", livello: "dettaglio", g: '<path d="M3.4 15.6V5.6M3.4 12.4h13.2v3.2M16.6 12.4V10a2 2 0 0 0-2-2H9.4v4.4"/><circle cx="6.4" cy="9.6" r="1.4"/>' },
-  campeggio: { nome: "Campeggio", livello: "dettaglio", g: '<path d="M3.2 15.8 10 4.8l6.8 11ZM10 15.8l-2.2-3.8"/>' },
 };
 
 /** Livelli: da che zoom compare il simbolo (zoom del viewer: 8 è 1:1 con i pixel d'arte). */
@@ -97,7 +92,6 @@ export function iconaDaTag(t = {}) {
     bank: "banca", atm: "banca", fuel: "carburante", bus_station: "bus", townhall: "municipio", fire_station: "vigili",
     police: "polizia", parking: "parcheggio", toilets: "wc", charging_station: "ricarica",
     drinking_water: "fonte", fountain: "fonte", shelter: "rifugio",
-    restaurant: "ristorante", fast_food: "ristorante", bar: "bar", cafe: "bar", pub: "bar", ice_cream: "bar", biergarten: "bar",
     theatre: "teatro", cinema: "teatro",
   };
   if (a && perAmenity[a]) return perAmenity[a];
@@ -108,9 +102,6 @@ export function iconaDaTag(t = {}) {
   if (tu === "viewpoint") return "belvedere";
   if (tu === "museum") return "museo";
   if (tu === "alpine_hut" || tu === "wilderness_hut") return "rifugio";
-  if (tu === "camp_site") return "campeggio";
-  if (["hotel", "guest_house", "apartment", "hostel", "chalet", "motel"].includes(tu) || t.agricultural === "agrotourism") return "alloggio";
-  if (t.shop) return "negozio";
   if (t.historic === "castle") return "castello";
   if (t.bridge && t.bridge !== "no" && t.historic) return "ponte";
   return null;

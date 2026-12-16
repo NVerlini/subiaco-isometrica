@@ -242,7 +242,7 @@ function preparaLegenda() {
   box.innerHTML = "<ul>" + righe.join("") +
     '<li><svg class="simbolo" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 10h18" stroke="#835844" stroke-width="1.6" stroke-dasharray="4 4" fill="none"/></svg><span>Sentiero o cammino</span></li>' +
     '<li><svg class="simbolo" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 10h18" stroke="#5d7263" stroke-width="1.8" stroke-dasharray="1 6" stroke-linecap="round" fill="none"/></svg><span>Confine del Parco dei Monti Simbruini</span></li></ul>' +
-    "<p>Nella vista d'insieme la mappa è senza simboli e senza sentieri. Avvicinando compaiono prima i simboli dei luoghi e i sentieri, poi quelli dei servizi e infine quelli di bar, negozi, alloggi, fontanelle e parcheggi. Dove due simboli si toccherebbero ne resta uno solo, dando la precedenza a chiese e servizi essenziali; gli altri luoghi restano raggiungibili da questo elenco.</p>";
+    "<p>Nella vista d'insieme la mappa è senza simboli e senza sentieri. Avvicinando compaiono prima i simboli dei luoghi e i sentieri, poi quelli dei servizi e infine quelli di fontanelle e parcheggi. Dove due simboli si toccherebbero ne resta uno solo, dando la precedenza a chiese e servizi essenziali; gli altri luoghi restano raggiungibili da questo elenco.</p>";
   const nomi = Object.values(ICONE).map((v) => v.nome);
   box.querySelectorAll("li span").forEach((s, i) => { if (i < nomi.length) s.textContent = nomi[i]; });
 }
@@ -337,7 +337,7 @@ function voceExtra(e) {
   });
   return voce;
 }
-const SEZIONI = [["natura", "Natura e montagna"], ["sentieri", "Sentieri e cammini"], ["servizi", "Servizi"], ["esercizi", "Mangiare, dormire, negozi"], ["comune", "Il Comune"]];
+const SEZIONI = [["natura", "Natura e montagna"], ["sentieri", "Sentieri e cammini"], ["servizi", "Servizi"], ["comune", "Il Comune"]];
 etichetta.addEventListener("click", (ev) => { ev.stopPropagation(); const id = etichetta.dataset.id; nascondiEtichetta(); apriInfo(id); });
 etichetta.addEventListener("pointerdown", (ev) => ev.stopPropagation());
 vista.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && !puntatori.size) nascondiEtichetta(); });
@@ -431,15 +431,6 @@ function preparaElenco() {
       const sum = document.createElement("summary");
       sum.textContent = titolo + " (" + voci.length + ")";
       det.appendChild(sum);
-      if (id === "esercizi") {
-        const p = document.createElement("p");
-        p.className = "nota-sezione";
-        p.append("Sei un esercente? Puoi aggiungere o correggere la tua attività su ");
-        const a = document.createElement("a");
-        a.href = "https://www.openstreetmap.org/note/new#map=16/41.92609/13.09482"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "OpenStreetMap";
-        p.append(a, ", gratis.");
-        det.appendChild(p);
-      }
       for (const e of voci) det.appendChild(voceExtra(e));
       elencoEl.appendChild(det);
     }

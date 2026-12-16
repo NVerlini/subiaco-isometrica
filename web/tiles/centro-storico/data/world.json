@@ -11,7 +11,7 @@
       -6144
     ],
     [
-      4096,
+      5120,
       7168
     ]
   ],
@@ -49,7 +49,7 @@
   },
   "format": "avif",
   "layers": {
-    "photo": 316
+    "photo": 344
   },
   "dipinte": true,
   "attributions": [

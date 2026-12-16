@@ -31,23 +31,21 @@ test("ogni luogo del borgo e ogni timbro nascosto cade dentro l'area dipinta", (
   for (const l of [...LUOGHI.filter((x) => !x.monastero), ...NASCOSTI]) assert.ok(nelPoligono(pixel(l), area.anello), l.id);
 });
 
-test("i due monasteri hanno scheda, timbro sul punto vero e un pin d'appoggio dentro la mappa", () => {
+test("i due monasteri hanno scheda, timbro sul punto vero e stanno dentro la mappa dipinta", () => {
   const mon = LUOGHI.filter((l) => l.monastero);
   assert.deepEqual(mon.map((l) => l.id).sort(), ["sacro-speco", "santa-scolastica"]);
   const rocca = pixel(LUOGHI.find((l) => l.id === "rocca-abbaziale"));
   for (const l of mon) {
     assert.ok(l.tempo.length >= 2 && l.racconto && l.curiosita && l.fonte.includes("wikipedia"), l.id);
     const p = pixel(l);
-    const a = ancoraLuogo(p, rocca, area.anello, 420, nelPoligono, distanzaAnello);
-    assert.ok(a, l.id + " è al bordo o fuori: serve l'appoggio");
-    assert.ok(nelPoligono([a.x, a.y], area.anello) && distanzaAnello([a.x, a.y], area.anello) >= 420, l.id);
-    assert.ok(a.t > 0 && a.t < 0.5, l.id);
+    // Dopo l'estensione verso est i monasteri sono dipinti: nessun pin d'appoggio sul bordo.
+    assert.ok(nelPoligono(p, area.anello), l.id + " deve stare dentro l'area dipinta");
+    assert.equal(ancoraLuogo(p, rocca, area.anello, 420, nelPoligono, distanzaAnello), null, l.id);
     // Il timbro resta sulle coordinate vere del monastero.
     assert.equal(esitoTimbro(l, { lat: l.lat, lon: l.lon, accuracy: 8 }).esito, "ok");
   }
-  assert.equal(nelPoligono(pixel(mon.find((l) => l.id === "sacro-speco")), area.anello), false);
   assert.match(NOTA_FUORI_AREA, /prossima fase/);
-  for (const l of LUOGHI.filter((x) => !x.monastero)) assert.equal(ancoraLuogo(pixel(l), rocca, area.anello, 420, nelPoligono, distanzaAnello), null, l.id);
+  for (const l of LUOGHI) assert.equal(ancoraLuogo(pixel(l), rocca, area.anello, 420, nelPoligono, distanzaAnello), null, l.id);
 });
 
 test("i luoghi non ancora dipinti non sono tra quelli visibili", () => {

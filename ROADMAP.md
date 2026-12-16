@@ -44,7 +44,8 @@ Esito (17 novembre 2026, dettaglio in `docs/fase2-render.md`): heading congelato
 - [x] Provider mock se manca la chiave; OpenAI Images se `PAINT_API_KEY` è nel `.env`
 - [x] Classe faggeta (WorldCover / `leaf_type=broadleaved`, quota > 1000 m) pronta per Livata
 - [x] Pittura delle 79 tile del centro abitato
-- [ ] Monasteri (Santa Scolastica, Sacro Speco) e variante invernale di Monte Livata
+- [x] Estensione dipinta verso est lungo l'Aniene: Santa Scolastica e Sacro Speco dentro la mappa (86 tile)
+- [ ] Monte Livata e sua variante invernale
 
 Esito (18 novembre 2026, dettaglio in `docs/fase3-painting.md`): `npm run paint` legge il render e il pass a 3 cm, costruisce le maschere (edificio, strada, acqua, bosco, faggeta) e fonde le finestre. Senza chiave non c'è rete. Le anteprime in `docs/` sono il mock su una finestra di prova. Il Ponte San Francesco (way/232122864) è un arco singolo nella mesh: le tile già renderizzate non sono state ridisegnate. Restano segnalati, senza bloccare, i 68 edifici senza quota misurata e gli split way/1047734686 e way/1180637482.
 
@@ -62,7 +63,7 @@ Esito (18 novembre 2026, dettaglio in `docs/fase3-painting.md`): `npm run paint`
 - [x] Simboli statici sugli edifici (croce sulle chiese, croce verde sulle farmacie, H, scuola, posta, banca, bus…) con legenda nel pannello «Luoghi»
 - [x] Sentieri e cammini OSM (61, di cui 17 sulla mappa tratteggiati) e confine del Parco dei Monti Simbruini
 - [x] Natura: sorgenti e fontane, belvedere, grotte, rifugi, cime con quota, specie osservate su iNaturalist
-- [x] Servizi pratici (parcheggi, bagni, ricarica) ed esercizi OSM con invito agli esercenti a correggersi su OpenStreetMap
+- [x] Servizi pratici (parcheggi, bagni, ricarica) da OSM; gli esercenti privati (bar, ristoranti, negozi, alloggi, campeggi) non sono sulla mappa né negli elenchi
 - [x] Comune: progetti finanziati (OpenCoesione, PNRR) e «Territorio e rischi» (zona sismica, IdroGEO, ISTAT)
 
 Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apre una pagina statica. Legge la piramide AVIF in `data/web` (dipinta se `world.json` lo dice, altrimenti il render) e, se non c'è, genera uno schema di circa 60 KB. I sei luoghi di `config/areas.json` sono pin con scheda in italiano; il pixel usa la stessa proiezione ENU della FASE 2, heading 315°, alla quota del suolo. Open-Meteo, senza chiave, copre Subiaco e Monte Livata; il filtro notte segue alba e tramonto. «Segnala un errore» apre un'issue GitHub già compilata, senza token. I crediti stanno nel piè di pagina. Il traffico non c'è. Le tile non sono nel repository.

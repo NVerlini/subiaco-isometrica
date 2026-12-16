@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Snapshot dei dati aperti per sentieri, natura, servizi pratici, esercizi e Comune.
+ * Snapshot dei dati aperti per sentieri, natura, servizi pratici e Comune.
  * Scarica una volta (con cache) in data/raw/dintorni/ i dati grezzi, che non si versionano:
  * li legge poi scripts/dati-aperti.mjs per scrivere web/public/dati/info.json.
  *
@@ -68,13 +68,6 @@ await passo("osm-pratici.json", () => overpass("[out:json][timeout:120];(" +
   "nwr[amenity=parking](" + PUNTI + ");nwr[amenity=toilets](" + PUNTI + ");nwr[amenity=charging_station](" + PUNTI + ");" +
   "nwr[emergency=defibrillator](" + PUNTI + ");nwr[amenity=atm](" + PUNTI + ");nwr[amenity=police](" + PUNTI + ");nwr[amenity=clinic](" + PUNTI + ");nwr[amenity=doctors](" + PUNTI + ");" +
   ");out tags center;"));
-await passo("osm-esercizi.json", () => overpass("[out:json][timeout:120];(" +
-  "nwr[amenity~\"^(restaurant|bar|cafe|fast_food|pub|ice_cream|biergarten)$\"](" + PUNTI + ");" +
-  "nwr[shop](" + PUNTI + ");" +
-  "nwr[tourism~\"^(hotel|guest_house|apartment|hostel|camp_site|chalet|motel)$\"](" + PUNTI + ");" +
-  "nwr[agricultural=agrotourism](" + PUNTI + ");" +
-  ");out tags center;"));
-
 // Geometrie complete dei percorsi e del parco dall'API di OpenStreetMap (relation/full), una relazione per volta,
 // perché Overpass con la geometria delle relazioni lunghe (es. E1) va spesso in timeout.
 const DIR_REL = path.join(DIR, "osm-rel");
