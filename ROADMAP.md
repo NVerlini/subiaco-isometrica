@@ -62,7 +62,8 @@ Esito (18 novembre 2026, dettaglio in `docs/fase3-painting.md`): `npm run paint`
 - [x] Simboli statici sugli edifici (croce sulle chiese, croce verde sulle farmacie, H, scuola, posta, banca, bus…) con legenda nel pannello «Luoghi»
 - [x] Sentieri e cammini OSM (61, di cui 17 sulla mappa tratteggiati) e confine del Parco dei Monti Simbruini
 - [x] Natura: sorgenti e fontane, belvedere, grotte, rifugi, cime con quota, specie osservate su iNaturalist
-- [x] Servizi pratici (parcheggi, bagni, ricarica) ed esercizi OSM con invito agli esercenti a correggersi su OpenStreetMap
+- [x] Servizi pratici (parcheggi, bagni, ricarica) da OSM; gli esercenti privati (bar, ristoranti, negozi, alloggi, campeggi) non sono sulla mappa né negli elenchi
+- [x] Tre etichette di nome sempre visibili: «Sacro Speco», «Santa Scolastica», «Monte Livata»
 - [x] Comune: progetti finanziati (OpenCoesione, PNRR) e «Territorio e rischi» (zona sismica, IdroGEO, ISTAT)
 
 Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apre una pagina statica. Legge la piramide AVIF in `data/web` (dipinta se `world.json` lo dice, altrimenti il render) e, se non c'è, genera uno schema di circa 60 KB. I sei luoghi di `config/areas.json` sono pin con scheda in italiano; il pixel usa la stessa proiezione ENU della FASE 2, heading 315°, alla quota del suolo. Open-Meteo, senza chiave, copre Subiaco e Monte Livata; il filtro notte segue alba e tramonto. «Segnala un errore» apre un'issue GitHub già compilata, senza token. I crediti stanno nel piè di pagina. Il traffico non c'è. Le tile non sono nel repository.

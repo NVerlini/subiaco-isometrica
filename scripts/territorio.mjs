@@ -86,48 +86,11 @@ export const SCALA_CAI = {
   EEA: "EEA · per escursionisti esperti con attrezzatura", EAI: "EAI · escursionistico in ambiente innevato",
 };
 
-/** Etichetta in italiano di un esercizio da tag OSM. */
-export function tipoEsercizio(t = {}) {
-  const am = { restaurant: "Ristorante", fast_food: "Cibo da asporto", bar: "Bar", cafe: "Caffè", pub: "Pub", ice_cream: "Gelateria", biergarten: "Birreria all'aperto" };
-  if (am[t.amenity]) return am[t.amenity];
-  if (t.agricultural === "agrotourism" || t.guest_house === "agritourism" || t.guest_house === "agriturismo") return "Agriturismo";
-  if (t.tourism === "guest_house") return t.guest_house === "bed_and_breakfast" ? "B&B" : "Affittacamere o B&B";
-  const tu = { hotel: "Albergo", apartment: "Casa vacanze", hostel: "Ostello", camp_site: "Campeggio", chalet: "Chalet", motel: "Motel" };
-  if (tu[t.tourism]) return tu[t.tourism];
-  const sh = {
-    supermarket: "Supermercato", convenience: "Alimentari", bakery: "Panificio", confectionery: "Pasticceria", pastry: "Pasticceria",
-    butcher: "Macelleria", greengrocer: "Frutta e verdura", deli: "Gastronomia", wine: "Enoteca", alcohol: "Enoteca", beverages: "Bevande",
-    doityourself: "Ferramenta e fai da te", hardware: "Ferramenta", sports: "Articoli sportivi", gift: "Souvenir e regali",
-    bicycle: "Biciclette", religion: "Articoli religiosi", tobacco: "Tabaccheria", optician: "Ottica", clothes: "Abbigliamento",
-    shoes: "Calzature", hairdresser: "Parrucchiere", beauty: "Estetista", books: "Libreria", newsagent: "Edicola", florist: "Fiorista",
-    chemist: "Drogheria", mobile_phone: "Telefonia", electronics: "Elettronica", furniture: "Arredamento", jewelry: "Gioielleria",
-    car_repair: "Autofficina", car: "Concessionaria auto", pet: "Animali", stationery: "Cartoleria", kiosk: "Chiosco", farm: "Prodotti agricoli",
-    cheese: "Formaggi", seafood: "Pescheria", variety_store: "Bazar", copyshop: "Copisteria", laundry: "Lavanderia", travel_agency: "Agenzia di viaggi",
-  };
-  if (t.shop) return sh[t.shop] ?? "Negozio";
-  return "Esercizio";
-}
-
-/** Gruppo dell'esercizio, per la sezione dell'elenco. */
-export function gruppoEsercizio(t = {}) {
-  if (["restaurant", "fast_food", "bar", "cafe", "pub", "ice_cream", "biergarten"].includes(t.amenity)) return "mangiare";
-  if (t.tourism || t.agricultural === "agrotourism") return "dormire";
-  return "negozi";
-}
-
 /** Importo in euro con separatori italiani, senza decimali. Accetta "1160761,50" o numeri. */
 export function euro(v) {
   const n = typeof v === "number" ? v : Number(String(v).replace(/\./g, "").replace(",", "."));
   if (!Number.isFinite(n)) return null;
   return Math.round(n).toLocaleString("it-IT") + " €";
-}
-
-/** Link per correggere o aggiungere un'attività su OpenStreetMap. */
-export function linkEsercente(tipo, id, lat, lon) {
-  return [
-    { t: "Modifica i dati su OpenStreetMap", u: "https://www.openstreetmap.org/edit?" + tipo + "=" + id },
-    { t: "Segnala una correzione con una nota OSM", u: "https://www.openstreetmap.org/note/new#map=19/" + lat.toFixed(5) + "/" + lon.toFixed(5) },
-  ];
 }
 
 /** Osservazione iNaturalist utilizzabile: foto con licenza CC0, CC BY o CC BY-SA. */

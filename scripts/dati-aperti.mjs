@@ -26,7 +26,7 @@ import pipeline from "../config/pipeline.json" with { type: "json" };
 import { LUOGHI } from "../web/src/contenuti.mjs";
 import { WEBCAM, PISTE_UFFICIALI, IMPIANTO, LIVATA_TESTO, ICCD } from "./dati-livata.mjs";
 import { ICONA_LUOGO, iconaDaTag } from "../web/src/simboli.mjs";
-import { lunghezzaM, semplifica, trattiDentro, descriviSegnavia, SCALA_CAI, tipoEsercizio, gruppoEsercizio, euro, linkEsercente, LICENZE_FOTO, URL_LICENZA } from "./territorio.mjs";
+import { lunghezzaM, semplifica, trattiDentro, descriviSegnavia, SCALA_CAI, euro, LICENZE_FOTO, URL_LICENZA } from "./territorio.mjs";
 
 const AGGIORNA = process.argv.includes("--aggiorna");
 const DIR = path.join(RAW, "dintorni");
@@ -380,15 +380,15 @@ const serviziComune = {
   fonti: [FONTE_OSM, FONTE_SALUTE, FONTE_MIM, FONTE_MIMIT],
 };
 
-// --- 6. Nuovi dati aperti: sentieri e Parco, natura, servizi pratici, esercizi, Comune ---
+// --- 6. Nuovi dati aperti: sentieri e Parco, natura, servizi pratici, Comune ---
 // Ogni blocco compare solo se il suo snapshot esiste (scripts/dati-territorio.mjs); mai dati inventati.
 const leggiSe = (nome) => (existsSync(path.join(DIR, nome)) ? leggi(nome) : null);
 const urlOsm = (tipo, id) => "https://www.openstreetmap.org/" + tipo + "/" + id;
 const numero = (n) => Number(n).toLocaleString("it-IT");
 const dataIt = (iso) => String(iso).slice(0, 10).split("-").reverse().join("/");
 const extraNuovi = [];
-// Snapshot OSM dei nuovi punti (natura, servizi pratici, esercizi): data dal file stesso.
-const tsNuovi = leggiSe("osm-esercizi.json")?.osm3s?.timestamp_osm_base ?? leggiSe("osm-natura.json")?.osm3s?.timestamp_osm_base ?? null;
+// Snapshot OSM dei nuovi punti (natura, servizi pratici): data dal file stesso.
+const tsNuovi = leggiSe("osm-natura.json")?.osm3s?.timestamp_osm_base ?? leggiSe("osm-pratici.json")?.osm3s?.timestamp_osm_base ?? null;
 const FONTE_OSM_N = tsNuovi ? { t: "© contributori OpenStreetMap (ODbL), snapshot " + dataIt(tsNuovi), u: "https://www.openstreetmap.org/copyright" } : FONTE_OSM;
 const dentroVisibile = (p) => nelPoligono(p, area) && alfa(p[0], p[1]) < 160;
 const visibile = (poly) => inArea(poly) && copertura(poly) <= 0.6;
@@ -601,43 +601,8 @@ if (prat) {
     blocchi: blocchiPratici, fonti: [FONTE_OSM_N] });
 }
 
-// 6d. Esercizi: mangiare, dormire, negozi (OSM). Solo i dati taggati, con l'invito a correggerli.
-const es = leggiSe("osm-esercizi.json");
-const CUCINA = { italian: "italiana", pizza: "pizza", regional: "regionale", local: "locale", burger: "hamburger", coffee_shop: "caffetteria", ice_cream: "gelato", sandwich: "panini", kebab: "kebab", grill: "griglia", seafood: "pesce", steak_house: "carne", chinese: "cinese", japanese: "giapponese", sushi: "sushi", fish: "pesce" };
-const conteggioEsercizi = { totale: 0, mappa: 0, livata: 0, altrove: 0, mangiare: 0, dormire: 0, negozi: 0 };
-const ZONA_LIVATA = [41.94735, 13.1875];
-if (es) {
-  const ordinati = es.elements.filter((x) => (x.center ?? x).lat != null).sort((a, b) => (tipoEsercizio(a.tags) + (a.tags.name ?? "")).localeCompare(tipoEsercizio(b.tags) + (b.tags.name ?? ""), "it"));
-  for (const x of ordinati) {
-    const t = x.tags ?? {}; const c = x.center ?? x;
-    if (t.disused === "yes" || t["disused:shop"] || t["abandoned:shop"]) continue;
-    const tipo = tipoEsercizio(t);
-    const gruppo = gruppoEsercizio(t);
-    const id = "es-" + x.type[0] + x.id;
-    const nome = t.name ?? tipo;
-    const indirizzo = [t["addr:street"], t["addr:housenumber"]].filter(Boolean).join(" ");
-    const cucina = t.cuisine ? t.cuisine.split(";").map((s) => CUCINA[s.trim()] ?? s.trim().replace(/_/g, " ")).join(", ") : null;
-    const righe = [
-      ["Tipo", tipo], t.name ? ["Nome", t.name] : null, cucina ? ["Cucina (OSM)", cucina] : null,
-      t.stars ? ["Stelle (OSM)", t.stars] : null,
-      t["addr:street"] ? ["Indirizzo", indirizzo] : null,
-      t.opening_hours ? ["Orari (OSM)", t.opening_hours] : null,
-      t.phone || t["contact:phone"] ? ["Telefono", t.phone ?? t["contact:phone"]] : null,
-      t.website || t["contact:website"] ? ["Sito", t.website ?? t["contact:website"]] : null,
-    ].filter(Boolean);
-    const scheda = { osm: x.type + "/" + x.id, descrizione: null, righe, foto: [], fonti: [FONTE_OSM_N],
-      blocchi: [{ titolo: "Sei un esercente?", testo: "Puoi aggiungere o correggere la tua attività su OpenStreetMap: è gratis, e la mappa si aggiorna al prossimo snapshot dei dati.", links: linkEsercente(x.type, x.id, c.lat, c.lon) }] };
-    const ap = areaPunto(c.lat, c.lon, x.type + "/" + x.id, 4);
-    const sulla = visibile(ap.poly);
-    const livata = Math.hypot((c.lat - ZONA_LIVATA[0]) * 111, (c.lon - ZONA_LIVATA[1]) * 82.8) <= 3;
-    schede[id] = scheda;
-    if (sulla) { hotspot.push({ id, nome, categoria: "Esercizi", sotto: tipo, poly: ap.poly, ic: ap.ic, icona: iconaDaTag(t) ?? "negozio" }); conteggioEsercizi.mappa++; }
-    else if (livata) conteggioEsercizi.livata++;
-    else conteggioEsercizi.altrove++;
-    conteggioEsercizi.totale++; conteggioEsercizi[gruppo]++;
-    extraNuovi.push({ id, nome, categoria: "Esercizi", sezione: "esercizi", gruppo, sottotitolo: [t.name ? tipo : null, sulla ? "sulla mappa" : livata ? "Monte Livata" : "dintorni"].filter(Boolean).join(" · "), scheda: true, centro: sulla ? ap.ic : null, osm: x.type + "/" + x.id });
-  }
-}
+// 6d. Gli esercenti privati (bar, ristoranti, negozi, alloggi, campeggi) non compaiono sulla mappa né negli elenchi:
+// restano solo i servizi pubblici e utili a tutti.
 
 // 6e. Comune: progetti finanziati (OpenCoesione, PNRR) e territorio e rischi (Protezione Civile, ISPRA IdroGEO, ISTAT)
 const oc = leggiSe("opencoesione-progetti.json");
@@ -749,7 +714,6 @@ for (const h of hotspot) {
 console.log("Sentieri:", nSentieri, "di cui sulla mappa", nSentieriMappa, "· Parco sulla mappa:", parcoSullaMappa);
 console.log("Natura sulla mappa:", nNaturaMappa, "· acqua", acqua.length, "· belvedere/grotte/rifugi", panorami.length, "· cime", cime.length, "· specie", nSpecie, "foto", nFotoInat);
 console.log("Servizi pratici sulla mappa:", nPraticiMappa, Object.fromEntries(Object.entries(sezioniPratiche).map(([k, v]) => [k, v.length])));
-console.log("Esercizi:", JSON.stringify(conteggioEsercizi));
 console.log("Progetti: OpenCoesione", nOc, "PNRR", nPnrr, "· collegati ai luoghi:", Object.fromEntries(Object.entries(progettiLuogo).map(([k, v]) => [k, v.length])));
 console.log("Territorio e rischi:", blocchiRischi.length, "blocchi; popolazione", popolazione.length, "anni");
 
@@ -757,7 +721,7 @@ mkdirSync(path.dirname(OUT), { recursive: true });
 const testo = JSON.stringify({
   generato: OGGI,
   fonte: "© contributori OpenStreetMap (ODbL), snapshot " + tsOsm.slice(0, 10) + "; altezze Regione Lazio DBGT/CTR (CC BY 4.0); Wikidata (CC0); Wikimedia Commons (licenza per file); ICCD; ISPRA; INGV; Ministero della Salute, MIM, MIMIT (IODL 2.0); livata.it; iNaturalist (licenza per foto); OpenCoesione e Italia Domani (CC BY 4.0); ISPRA IdroGEO e ISTAT (CC BY 4.0); Protezione Civile.",
-  hotspot, schede, terremoti, extra: [livata, ...extraNuovi.filter((e) => e.sezione === "natura"), ...extraNuovi.filter((e) => e.sezione === "sentieri"), ...extraNuovi.filter((e) => e.sezione === "servizi"), serviziComune, ...extraNuovi.filter((e) => e.sezione === "esercizi"), ...extraNuovi.filter((e) => e.sezione === "comune")],
+  hotspot, schede, terremoti, extra: [livata, ...extraNuovi.filter((e) => e.sezione === "natura"), ...extraNuovi.filter((e) => e.sezione === "sentieri"), ...extraNuovi.filter((e) => e.sezione === "servizi"), serviziComune, ...extraNuovi.filter((e) => e.sezione === "comune")],
 });
 writeFileSync(OUT, testo);
 console.log("info.json", (testo.length / 1024).toFixed(1), "KB;", hotspot.length, "aree sensibili");

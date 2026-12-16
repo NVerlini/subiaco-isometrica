@@ -23,15 +23,15 @@ Dall'elenco «Luoghi» si raggiungono anche due schede senza mappa: **Monte Liva
 
 ## Simboli sulla mappa
 
-Ogni edificio o luogo segnalato ha un piccolo cartello statico color carta, con contorno marrone sottile e un pittogramma, ancorato sul tetto (definizioni in `web/src/simboli.mjs`, legenda in fondo al pannello «Luoghi»). Non sono puntini e non si animano. Nella vista d'insieme (zoom iniziale circa 4,6) non compare nessun simbolo, nessun sentiero tratteggiato e nessun confine del Parco: la mappa resta pulita. Avvicinando, simboli e sentieri compaiono a scaglioni alle soglie della tabella, senza animazioni. A ogni zoom due simboli non si toccano mai: se due cartelli si sovrapporrebbero resta solo quello con priorità più alta (prima chiese, monasteri, ospedale, municipio e servizi essenziali, poi luoghi, servizi e infine esercizi); i luoghi nascosti restano raggiungibili dall'elenco «Luoghi» e passando sull'edificio. Il cartello fa parte dell'area sensibile: passandoci sopra compare il nome, con un clic si apre la scheda.
+Ogni edificio o luogo segnalato ha un piccolo cartello statico color carta, con contorno marrone sottile e un pittogramma, ancorato sul tetto (definizioni in `web/src/simboli.mjs`, legenda in fondo al pannello «Luoghi»). Non sono puntini e non si animano. Nella vista d'insieme (zoom iniziale circa 4,6) non compare nessun simbolo, nessun sentiero tratteggiato e nessun confine del Parco: la mappa resta pulita. Ci sono solo tre etichette di nome sempre visibili, a ogni zoom: «Sacro Speco», «Santa Scolastica» e «Monte Livata» (vedi sotto). Avvicinando, simboli e sentieri compaiono a scaglioni alle soglie della tabella, senza animazioni. A ogni zoom due simboli non si toccano mai: se due cartelli si sovrapporrebbero resta solo quello con priorità più alta (prima chiese, monasteri, ospedale, municipio e servizi essenziali, poi luoghi, servizi e infine fontanelle e parcheggi); i luoghi nascosti restano raggiungibili dall'elenco «Luoghi» e passando sull'edificio. Il cartello fa parte dell'area sensibile: passandoci sopra compare il nome, con un clic si apre la scheda.
 
 | Livello | Quando compare | Simboli |
 | --- | --- | --- |
 | Luoghi | da zoom 6,3 (insieme ai sentieri) | chiesa (croce), monastero, Rocca, ponte, museo, teatro, municipio, opifici, ospedale (H), cima |
 | Servizi | da zoom 6,9 | farmacia (croce verde), scuola, posta, banca, carburante, bus, vigili del fuoco, forze dell'ordine, bagni, ricarica, defibrillatore, belvedere, grotta, rifugio |
-| Dettaglio | da zoom 7,5 | ristoranti, bar e caffè, negozi, alloggi, campeggi, fontanelle e sorgenti, parcheggi |
+| Dettaglio | da zoom 7,5 | fontanelle e sorgenti, parcheggi |
 
-Al 16 dicembre 2026 le aree sensibili sono 107: 89 con simbolo, 17 tratti di sentiero e il confine del Parco.
+Al 16 dicembre 2026 le aree sensibili sono 81: 63 con simbolo, 17 tratti di sentiero e il confine del Parco. Gli esercenti privati (bar, ristoranti, negozi, alloggi, campeggi) non compaiono sulla mappa né negli elenchi e nelle schede: restano i servizi pubblici e utili a tutti.
 
 ## Sentieri, cammini e Parco
 
@@ -52,9 +52,14 @@ Fonte: relazioni OpenStreetMap `route=hiking|foot|mtb` nel riquadro 41,86–41,9
 
 OpenStreetMap, riquadro dell'area dipinta più Monte Livata: 40 parcheggi, 4 bagni pubblici, 1 colonnina di ricarica; 18 sono sulla mappa con il loro simbolo. Nessun defibrillatore è mappato in OSM: la scheda lo dice e invita ad aggiungerlo. Nella scheda: gestore, accesso, pagamento, posti, accessibilità, prese e orari, solo se taggati.
 
-## Mangiare, dormire, negozi
+## Etichette di nome sempre visibili
 
-OpenStreetMap, stesso riquadro: **56 esercizi** (35 tra ristoranti, bar, caffè e gelaterie; 5 alloggi e campeggi; 16 negozi). 26 sono nell'area dipinta e hanno simbolo e area sensibile, 4 sono a Monte Livata, 26 nei dintorni. Nella scheda solo i dati taggati (tipo, cucina, indirizzo, orari, telefono, sito) e l'invito: «Sei un esercente? Puoi aggiungere o correggere la tua attività su OpenStreetMap», con i link per modificare o lasciare una nota.
+Tre etichette statiche, color carta con contorno marrone come i simboli, restano visibili a ogni zoom, anche nella vista d'insieme: **Sacro Speco** (Monastero di San Benedetto), **Santa Scolastica** e **Monte Livata**. Sono solo scritte: non cambiano il passaggio del mouse, il tocco e le schede.
+
+- Santa Scolastica è al bordo inferiore dell'area dipinta; Sacro Speco è poco fuori, più a valle. Le loro etichette stanno vicino al monastero o al punto del bordo dipinto nella sua direzione.
+- Monte Livata non è dipinta sulla mappa: l'etichetta sta sul bordo orientale dell'area dipinta, verso est.
+- Sacro Speco, Santa Scolastica e Monte Livata hanno una piccola freccia verso il luogo vero quando questo è fuori dall'area dipinta.
+- Se il punto esce dallo schermo (zoom ravvicinato), le etichette si raccolgono in basso a sinistra, sopra i comandi, in uno spazio libero da simboli e pulsanti.
 
 ## Il Comune
 
@@ -102,5 +107,4 @@ Verificate il 15 dicembre 2026 (immagini aggiornate in giornata). Non esiste una
 - **Effetti simulati**: la pioggia animata è stata rimossa. Resta solo la tinta statica `#foschia` quando Open-Meteo segnala nebbia: da decidere se tenerla.
 - **Non inclusi**: inquinamento luminoso (Falchi et al. 2016, CC BY-NC 4.0, bassa priorità), Natura 2000 e perimetro regionale ufficiale del Parco (licenza senza versione: si usa il confine OSM), livelli PAI disegnati sulla mappa (solo i numeri ISPRA nella scheda), foto iNaturalist con licenza NC o ND.
 - **Sentieri**: i tratti che corrono sulle strade asfaltate si sovrappongono alla strada dipinta. Le relazioni senza nome mostrano «Sentiero» più il numero. I gestori tagged come persone fisiche non vengono mostrati.
-- **Esercizi**: OSM ha pochi orari e telefoni; non sono stati aggiunti a mano. Un esercizio chiuso resta finché qualcuno non lo corregge su OSM.
 - **PNRR**: il CSV dice dove è localizzato un progetto e il suo stato dichiarato, non a che punto sono i lavori. Alcuni progetti (es. il Piano urbano integrato della Città metropolitana) coprono molti comuni.

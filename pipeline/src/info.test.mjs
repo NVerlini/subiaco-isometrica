@@ -12,7 +12,7 @@ import { trovaArea, percorsoArea, distanzaSegmento } from "../../web/src/info.mj
 import { LUOGHI } from "../../web/src/contenuti.mjs";
 import { PISTE_UFFICIALI, IMPIANTO, WEBCAM } from "../../scripts/dati-livata.mjs";
 import { ICONE, ICONA_LUOGO, iconaDaTag, zoomSimbolo, latoSimbolo, defsSimboli, simboliSenzaSovrapposizioni, prioritaSimbolo, ZOOM_SENTIERI } from "../../web/src/simboli.mjs";
-import { lunghezzaM, semplifica, trattiDentro, descriviSegnavia, tipoEsercizio, euro, linkEsercente } from "../../scripts/territorio.mjs";
+import { lunghezzaM, semplifica, trattiDentro, descriviSegnavia, euro } from "../../scripts/territorio.mjs";
 
 const leggi = (p) => readFileSync(path.join(ROOT, p), "utf8");
 const info = JSON.parse(leggi("web/public/dati/info.json"));
@@ -95,16 +95,14 @@ test("simboli: mappatura dai tag OSM e dai luoghi, livelli di zoom", () => {
   assert.equal(iconaDaTag({ emergency: "defibrillator" }), "defibrillatore");
   assert.equal(iconaDaTag({ natural: "spring" }), "fonte");
   assert.equal(iconaDaTag({ tourism: "viewpoint" }), "belvedere");
-  assert.equal(iconaDaTag({ amenity: "restaurant" }), "ristorante");
-  assert.equal(iconaDaTag({ amenity: "cafe" }), "bar");
-  assert.equal(iconaDaTag({ shop: "bakery" }), "negozio");
-  assert.equal(iconaDaTag({ tourism: "guest_house" }), "alloggio");
+  // Gli esercenti privati non hanno simbolo.
+  for (const t of [{ amenity: "restaurant" }, { amenity: "cafe" }, { shop: "bakery" }, { tourism: "guest_house" }, { tourism: "camp_site" }]) assert.equal(iconaDaTag(t), null, JSON.stringify(t));
   assert.equal(iconaDaTag({ building: "yes" }), null);
   assert.equal(ICONA_LUOGO["rocca-abbaziale"], "castello");
   assert.equal(ICONA_LUOGO["sant-andrea"], "chiesa");
   assert.equal(ICONA_LUOGO["santa-scolastica"], "monastero");
   assert.equal(ICONA_LUOGO["museo-carta"], "museo");
-  // Nella vista d'insieme nessun simbolo né sentiero; avvicinando compaiono prima i luoghi, poi servizi ed esercizi.
+  // Nella vista d'insieme nessun simbolo né sentiero; avvicinando compaiono prima i luoghi, poi servizi ed esercizi, poi fontanelle e parcheggi.
   assert.ok(zoomSimbolo("chiesa") >= 6 && ZOOM_SENTIERI >= 6);
   assert.ok(zoomSimbolo("chiesa") < zoomSimbolo("farmacia") && zoomSimbolo("farmacia") < zoomSimbolo("bar"));
   assert.ok(latoSimbolo(3) >= 13 && latoSimbolo(10) <= 22 && latoSimbolo(5) < latoSimbolo(8));
@@ -116,19 +114,19 @@ test("simboli: mappatura dai tag OSM e dai luoghi, livelli di zoom", () => {
 test("simboli: niente sovrapposizioni, precedenza a chiese e servizi essenziali", () => {
   assert.ok(prioritaSimbolo("chiesa") < prioritaSimbolo("farmacia"));
   assert.ok(prioritaSimbolo("farmacia") < prioritaSimbolo("castello"));
-  assert.ok(prioritaSimbolo("municipio") < prioritaSimbolo("bar"));
-  assert.ok(prioritaSimbolo("belvedere") < prioritaSimbolo("bar"));
+  assert.ok(prioritaSimbolo("municipio") < prioritaSimbolo("parcheggio"));
+  assert.ok(prioritaSimbolo("belvedere") < prioritaSimbolo("fonte"));
   const c = [
-    { id: "bar", icona: "bar", ordine: 0, x: 100, y: 100 },
+    { id: "bar", icona: "parcheggio", ordine: 0, x: 100, y: 100 },
     { id: "chiesa", icona: "chiesa", ordine: 5, x: 110, y: 104 },
-    { id: "lontano", icona: "negozio", ordine: 1, x: 300, y: 300 },
+    { id: "lontano", icona: "fonte", ordine: 1, x: 300, y: 300 },
     { id: "farmacia", icona: "farmacia", ordine: 2, x: 312, y: 300 },
   ];
   const v = simboliSenzaSovrapposizioni(c, 20);
   assert.deepEqual([...v].sort(), ["chiesa", "farmacia"]);
   // Nessuna coppia tenuta si tocca, anche con molti simboli vicini.
   const molti = [];
-  for (let i = 0; i < 60; i++) molti.push({ id: "s" + i, icona: i % 3 ? "bar" : "chiesa", ordine: i, x: (i * 37) % 200, y: (i * 53) % 200 });
+  for (let i = 0; i < 60; i++) molti.push({ id: "s" + i, icona: i % 3 ? "fonte" : "chiesa", ordine: i, x: (i * 37) % 200, y: (i * 53) % 200 });
   const t = molti.filter((m) => simboliSenzaSovrapposizioni(molti, 18).has(m.id));
   for (const a of t) for (const b of t) if (a !== b) assert.ok(Math.abs(a.x - b.x) >= 21 || Math.abs(a.y - b.y) >= 21);
   assert.ok(t.length > 0);
@@ -153,11 +151,7 @@ test("funzioni dei nuovi dati: lunghezze, linee, segnavia, etichette, importi", 
   assert.deepEqual(trattiDentro([[0, 0], [1, 0], [2, 0], [3, 0]], (p) => p[0] === 1 || p[0] === 2), [[[0, 0], [1, 0], [2, 0], [3, 0]]]);
   assert.equal(descriviSegnavia("red:red:white_stripe:661B:black"), "bianco-rosso del CAI, numero 661B");
   assert.match(descriviSegnavia("green:white:green_corner:CNP:black"), /CNP/);
-  assert.equal(tipoEsercizio({ amenity: "restaurant" }), "Ristorante");
-  assert.equal(tipoEsercizio({ tourism: "guest_house", guest_house: "bed_and_breakfast" }), "B&B");
-  assert.equal(tipoEsercizio({ shop: "tobacco" }), "Tabaccheria");
   assert.equal(euro("1160761,50"), "1.160.762 €");
-  assert.match(linkEsercente("node", 1, 41.9, 13.1)[0].u, /openstreetmap\.org\/edit\?node=1$/);
 });
 
 const extra = Object.fromEntries(info.extra.map((e) => [e.id, e]));
@@ -197,18 +191,15 @@ test("natura: punti d'acqua senza promesse di potabilità, cime con quota, speci
   assert.ok(!/NC|ND/.test(sp.foto.map((f) => f.licenza).join()));
 });
 
-test("servizi pratici ed esercizi: dati solo se taggati, invito all'esercente", () => {
+test("servizi pratici presenti, esercenti privati assenti da mappa, elenchi e schede", () => {
   assert.ok(extra["servizi-pratici"]);
   assert.match(JSON.stringify(extra["servizi-pratici"]), /Parcheggio/);
-  const es = info.extra.filter((e) => e.sezione === "esercizi");
-  assert.ok(es.length >= 30);
-  for (const e of es) {
-    const sc = info.schede[e.id];
-    const testo = JSON.stringify(sc);
-    assert.match(testo, /Sei un esercente\?/);
-    assert.match(testo, /openstreetmap\.org\/edit\?/);
-  }
-  assert.ok(info.hotspot.some((h) => h.categoria === "Esercizi"));
+  assert.equal(info.extra.filter((e) => e.sezione === "esercizi" || e.categoria === "Esercizi").length, 0);
+  assert.equal(info.hotspot.filter((h) => h.categoria === "Esercizi" || String(h.id).startsWith("es-")).length, 0);
+  assert.equal(Object.keys(info.schede).filter((k) => k.startsWith("es-")).length, 0);
+  assert.ok(!/Sei un esercente/.test(JSON.stringify(info)));
+  for (const ic of ["ristorante", "bar", "negozio", "alloggio", "campeggio"]) assert.ok(!(ic in ICONE), ic);
+  for (const h of info.hotspot) if (h.icona) assert.ok(h.icona in ICONE, h.id + " " + h.icona);
 });
 
 test("Comune: progetti «finanziati» con CUP e territorio e rischi con fonti datate", () => {
@@ -231,3 +222,14 @@ test("Comune: progetti «finanziati» con CUP e territorio e rischi con fonti da
   for (const e of info.extra) for (const f of fontiDi(e)) assert.match(f.u, /^https?:\/\//, e.id);
 });
 
+
+test("etichette di nome fisse: Sacro Speco, Santa Scolastica e Monte Livata, a ogni zoom", () => {
+  const html = leggi("web/public/index.html");
+  assert.match(html, /id="nomi-fissi"/);
+  const client = leggi("web/src/client.mjs");
+  for (const t of ["Sacro Speco", "Santa Scolastica", "Monte Livata"]) assert.ok(client.includes('testo: "' + t + '"'), t);
+  assert.match(client, /disegnaNomiFissi\(\)/);
+  const css = leggi("web/public/stile.css");
+  assert.match(css, /#nomi-fissi \{[^}]*pointer-events: none/);
+  assert.ok(!/#nomi-fissi[^}]*animation/.test(css));
+});

@@ -173,7 +173,7 @@ function disegnaGiro() {
 
 function disegna() {
   document.body.classList.toggle("lontano", sv.zoom < 5.6);
-  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaSentieri(); disegnaSimboli(); disegnaEvidenza();
+  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaSentieri(); disegnaSimboli(); disegnaEvidenza(); disegnaNomiFissi();
 }
 
 /* Simboli statici sugli edifici e tracciati tratteggiati di sentieri e Parco: nessuna animazione. */
@@ -190,6 +190,114 @@ function preparaSimboli() {
 }
 /** Id dei simboli disegnati nell'ultimo fotogramma (dopo il filtro anti-sovrapposizione). */
 let simboliVisibili = new Set();
+/* Etichette di nome sempre visibili, a ogni zoom e anche nella vista d'insieme: «Sacro Speco», «Santa Scolastica»,
+ * «Monte Livata». Sacro Speco e Monte Livata sono fuori dall'area dipinta: l'etichetta sta sul bordo dipinto
+ * nella loro direzione, con una piccola freccia. Se il punto esce dallo schermo le etichette si raccolgono in basso a sinistra, sopra i comandi. */
+const nomiFissiEl = $("#nomi-fissi");
+const NOMI_FISSI = [
+  { id: "sacro-speco", testo: "Sacro Speco" },
+  { id: "santa-scolastica", testo: "Santa Scolastica" },
+  { id: "monte-livata", testo: "Monte Livata" },
+];
+let puntiNomiFissi = [];
+function preparaNomiFissi() {
+  if (!nomiFissiEl) return;
+  nomiFissiEl.replaceChildren();
+  const regione = regioneVista(sv.world);
+  puntiNomiFissi = [];
+  for (const n of NOMI_FISSI) {
+    let ancora = null; let vero = null;
+    if (n.id === "monte-livata") {
+      const m = METEO.find((v) => v.id === "monte-livata");
+      if (!m || !sv.area) continue;
+      const p = pixelLuogo(regione, { ...m, quotaOrtometrica: 1350 });
+      const rocca = sv.luoghi.find((l) => l.id === "rocca-abbaziale") ?? { x: 0, y: -1535 };
+      const a = ancoraLuogo([p.x, p.y], [rocca.x, rocca.y], sv.area.anello, MARGINE_BORDO, nelPoligono, distanzaAnello);
+      ancora = a ? [a.x, a.y] : [p.x, p.y]; vero = [p.x, p.y];
+    } else {
+      const l = sv.luoghi.find((v) => v.id === n.id);
+      if (!l) continue;
+      ancora = [l.x, l.y]; vero = l.vero ? [l.vero.x, l.vero.y] : null;
+    }
+    const el = document.createElement("span");
+    el.className = "nome-fisso"; el.dataset.id = n.id;
+    const t = document.createElement("span"); t.textContent = n.testo; el.appendChild(t);
+    if (vero) { const f = document.createElement("span"); f.className = "freccia"; f.setAttribute("aria-hidden", "true"); f.textContent = "➤"; el.appendChild(f); }
+    nomiFissiEl.appendChild(el);
+    puntiNomiFissi.push({ ...n, ancora, vero, el });
+  }
+}
+function rettangoloLibero(el, margine = 4) {
+  if (!el || el.hidden || getComputedStyle(el).display === "none") return null;
+  const r = el.getBoundingClientRect(); const v = vista.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  return { x0: r.left - v.left - margine, y0: r.top - v.top - margine, x1: r.right - v.left + margine, y1: r.bottom - v.top + margine };
+}
+function disegnaNomiFissi() {
+  if (!puntiNomiFissi.length) return;
+  const w = vista.clientWidth; const h = vista.clientHeight;
+  // Zone occupate dai comandi e dai simboli visibili: le etichette non ci finiscono sopra.
+  const ostacoli = ["#testata", "#meteo", "#selettore-luce", "#zoom", "#azioni-basso", "#crediti", "#fase", "#luoghi", "#scheda", "#timbri"]
+    .map((s) => rettangoloLibero($(s))).filter(Boolean);
+  for (const u of simboliSvg.querySelectorAll("use")) if (u.getAttribute("display") !== "none") { const r = rettangoloLibero(u, 3); if (r) ostacoli.push(r); }
+  const alto = Math.max(6, ...ostacoli.filter((o) => o.y0 < h * 0.3 && o.x0 < w * 0.6 && o.y1 < h * 0.4).map((o) => o.y1)) + 2;
+  const basso = Math.min(h - 6, ...ostacoli.filter((o) => o.y1 > h * 0.8 && o.y0 > h * 0.6 && o.x0 < w * 0.6).map((o) => o.y0)) - 2;
+  const messi = [];
+  const tocca = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const liberi = (r) => ![...ostacoli, ...messi].some((o) => tocca(r, o));
+  const fuoriSchermo = [];
+  for (const n of puntiNomiFissi) {
+    const el = n.el;
+    const lw = el.offsetWidth; const lh = el.offsetHeight;
+    const [ax, ay] = schermo(n.ancora[0], n.ancora[1]);
+    n.pos = null;
+    if (ax >= 0 && ax <= w && ay >= 0 && ay <= h) {
+      // Vicino al punto: a sinistra per Santa Scolastica e Monte Livata, a destra per Sacro Speco.
+      const su = Math.max(4, Math.round(640 * scala()));
+      const cand = n.id === "monte-livata" ? [[ax - lw - 10, ay - lh - 8], [ax - lw - 10, ay + 8], [ax - lw - 10, ay - lh / 2]] : n.id === "sacro-speco"
+        ? [[ax + 10, ay - lh - su], [ax + 10, ay - lh - su * 0.7], [ax + 10, ay - lh - su * 0.4], [ax + 10, ay - lh - 6], [ax + 10, ay + 8]]
+        : [[ax - lw - 12, ay - lh - su], [ax - lw - 12, ay - lh - su * 0.7], [ax - lw - 12, ay - lh - su * 0.4], [ax - lw - 12, ay - lh - 6], [ax - lw / 2, ay - lh - su], [ax + 12, ay - lh - su * 0.7]];
+      for (const [cx0, cy0] of cand) {
+        const x = Math.max(6, Math.min(w - lw - 6, cx0)); const y = Math.max(alto, Math.min(basso - lh, cy0));
+        const r = { x0: x, y0: y, x1: x + lw, y1: y + lh };
+        if (liberi(r)) { n.pos = { x, y, r }; break; }
+      }
+      if (!n.pos) { const [cx0, cy0] = cand[0]; const x = Math.max(6, Math.min(w - lw - 6, cx0)); const y = Math.max(alto, Math.min(basso - lh, cy0)); n.pos = { x, y, r: { x0: x, y0: y, x1: x + lw, y1: y + lh } }; }
+      messi.push(n.pos.r);
+    } else fuoriSchermo.push(n);
+  }
+  if (fuoriSchermo.length) {
+    // Punti fuori dallo schermo: le etichette si raccolgono in basso a sinistra, sopra i comandi, in uno spazio libero.
+    const misure = fuoriSchermo.map((n) => [n.el.offsetWidth, n.el.offsetHeight]);
+    const riga = w >= 600;
+    const gw = riga ? misure.reduce((a, m) => a + m[0], 0) + 6 * (misure.length - 1) : Math.max(...misure.map((m) => m[0]));
+    const gh = riga ? Math.max(...misure.map((m) => m[1])) : misure.reduce((a, m) => a + m[1], 0) + 4 * (misure.length - 1);
+    let scelto = null;
+    const prova = (x, y) => { const r = { x0: x, y0: y, x1: x + gw, y1: y + gh }; return liberi(r) ? { x, y } : null; };
+    for (let y = basso - gh; y >= alto && !scelto; y -= 6) {
+      for (let x = 8; x + gw <= w - 8 && !scelto; x += 8) scelto = prova(x, y);
+    }
+    if (!scelto) scelto = { x: 8, y: basso - gh };
+    let px = scelto.x; let py = scelto.y;
+    for (let k = 0; k < fuoriSchermo.length; k++) {
+      const n = fuoriSchermo[k]; const [lw, lh] = misure[k];
+      n.pos = { x: px, y: riga ? py + gh - lh : py, r: null };
+      if (riga) px += lw + 6; else py += lh + 4;
+    }
+  }
+  for (const n of puntiNomiFissi) {
+    if (!n.pos) continue;
+    const { x, y } = n.pos; const el = n.el;
+    el.style.transform = "translate(" + x.toFixed(0) + "px, " + y.toFixed(0) + "px)";
+    const f = el.querySelector(".freccia");
+    if (f && n.vero) {
+      const [vx, vy] = schermo(n.vero[0], n.vero[1]);
+      f.style.display = "inline-block";
+      f.style.transform = "rotate(" + Math.atan2(vy - (y + el.offsetHeight / 2), vx - (x + el.offsetWidth / 2)).toFixed(3) + "rad)";
+    }
+  }
+}
+
 function disegnaSimboli() {
   if (!sv.info) return;
   const l = latoSimbolo(sv.zoom);
@@ -242,7 +350,7 @@ function preparaLegenda() {
   box.innerHTML = "<ul>" + righe.join("") +
     '<li><svg class="simbolo" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 10h18" stroke="#835844" stroke-width="1.6" stroke-dasharray="4 4" fill="none"/></svg><span>Sentiero o cammino</span></li>' +
     '<li><svg class="simbolo" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 10h18" stroke="#5d7263" stroke-width="1.8" stroke-dasharray="1 6" stroke-linecap="round" fill="none"/></svg><span>Confine del Parco dei Monti Simbruini</span></li></ul>' +
-    "<p>Nella vista d'insieme la mappa è senza simboli e senza sentieri. Avvicinando compaiono prima i simboli dei luoghi e i sentieri, poi quelli dei servizi e infine quelli di bar, negozi, alloggi, fontanelle e parcheggi. Dove due simboli si toccherebbero ne resta uno solo, dando la precedenza a chiese e servizi essenziali; gli altri luoghi restano raggiungibili da questo elenco.</p>";
+    "<p>Nella vista d'insieme la mappa è senza simboli e senza sentieri. Avvicinando compaiono prima i simboli dei luoghi e i sentieri, poi quelli dei servizi e infine quelli di fontanelle e parcheggi. Dove due simboli si toccherebbero ne resta uno solo, dando la precedenza a chiese e servizi essenziali; gli altri luoghi restano raggiungibili da questo elenco.</p>";
   const nomi = Object.values(ICONE).map((v) => v.nome);
   box.querySelectorAll("li span").forEach((s, i) => { if (i < nomi.length) s.textContent = nomi[i]; });
 }
@@ -337,7 +445,7 @@ function voceExtra(e) {
   });
   return voce;
 }
-const SEZIONI = [["natura", "Natura e montagna"], ["sentieri", "Sentieri e cammini"], ["servizi", "Servizi"], ["esercizi", "Mangiare, dormire, negozi"], ["comune", "Il Comune"]];
+const SEZIONI = [["natura", "Natura e montagna"], ["sentieri", "Sentieri e cammini"], ["servizi", "Servizi"], ["comune", "Il Comune"]];
 etichetta.addEventListener("click", (ev) => { ev.stopPropagation(); const id = etichetta.dataset.id; nascondiEtichetta(); apriInfo(id); });
 etichetta.addEventListener("pointerdown", (ev) => ev.stopPropagation());
 vista.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && !puntatori.size) nascondiEtichetta(); });
@@ -431,15 +539,6 @@ function preparaElenco() {
       const sum = document.createElement("summary");
       sum.textContent = titolo + " (" + voci.length + ")";
       det.appendChild(sum);
-      if (id === "esercizi") {
-        const p = document.createElement("p");
-        p.className = "nota-sezione";
-        p.append("Sei un esercente? Puoi aggiungere o correggere la tua attività su ");
-        const a = document.createElement("a");
-        a.href = "https://www.openstreetmap.org/note/new#map=16/41.92609/13.09482"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "OpenStreetMap";
-        p.append(a, ", gratis.");
-        det.appendChild(p);
-      }
       for (const e of voci) det.appendChild(voceExtra(e));
       elencoEl.appendChild(det);
     }
@@ -815,7 +914,7 @@ try {
   caricaMeteo();
   json("dati/info.json").then((i) => {
     sv.info = i; sv.perId = new Map(i.hotspot.map((h) => [h.id, h]));
-    preparaSimboli(); preparaLegenda(); preparaElenco(); disegna();
+    preparaSimboli(); preparaNomiFissi(); preparaLegenda(); preparaElenco(); disegna();
   }).catch((e) => console.warn(e));
   json("dati/oggi.json").then((o) => { sv.oggi = o; }).catch(() => {});
   window.vistaStato = sv;
