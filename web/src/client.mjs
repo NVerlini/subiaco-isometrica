@@ -15,6 +15,7 @@ import {
 } from "./contenuti.mjs";
 import { distanzaAnello, nelPoligono } from "../../pipeline/src/geo.mjs";
 import { disegnaDati, percorsoArea, trovaArea } from "./info.mjs";
+import { ICONE, defsSimboli, latoSimbolo, zoomSimbolo, svgSimbolo } from "./simboli.mjs";
 
 const AVIF_1PX = "data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAFwAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAfbWRhdBIACgc4AAYQENBpMgoYAAAAQAX172To";
 const $ = (s) => document.querySelector(s);
@@ -31,6 +32,9 @@ const stato = $("#stato");
 const cornice = $("#cornice");
 const luciNotte = $("#luci-notte");
 const evidenza = $("#evidenza path");
+const evidenzaLinea = $("#evidenza path.linea");
+const simboliSvg = $("#simboli");
+const sentieriSvg = $("#sentieri");
 const etichetta = $("#etichetta");
 const tracciato = $("#tracciato");
 const pannelloTimbri = $("#timbri");
@@ -169,7 +173,66 @@ function disegnaGiro() {
 
 function disegna() {
   document.body.classList.toggle("lontano", sv.zoom < 5.6);
-  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaEvidenza();
+  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaSentieri(); disegnaSimboli(); disegnaEvidenza();
+}
+
+/* Simboli statici sugli edifici e tracciati tratteggiati di sentieri e Parco: nessuna animazione. */
+const NS_SVG = "http://www.w3.org/2000/svg";
+function preparaSimboli() {
+  simboliSvg.innerHTML = "<defs>" + defsSimboli() + "</defs>";
+  for (const h of sv.info?.hotspot ?? []) {
+    if (!h.icona || !h.ic || !ICONE[h.icona]) continue;
+    const u = document.createElementNS(NS_SVG, "use");
+    u.setAttribute("href", "#si-" + h.icona);
+    u.dataset.id = h.id;
+    simboliSvg.appendChild(u);
+  }
+}
+function disegnaSimboli() {
+  if (!sv.info) return;
+  const l = latoSimbolo(sv.zoom);
+  const w = vista.clientWidth; const hh = vista.clientHeight;
+  for (const u of simboliSvg.querySelectorAll("use")) {
+    const h = sv.perId.get(u.dataset.id);
+    const [x, y] = schermo(h.ic[0], h.ic[1]);
+    if (sv.zoom < zoomSimbolo(h.icona) || x < -l || y < -l || x > w + l || y > hh + l) { u.setAttribute("display", "none"); continue; }
+    u.removeAttribute("display");
+    u.setAttribute("x", (x - l / 2).toFixed(1)); u.setAttribute("y", (y - l / 2).toFixed(1));
+    u.setAttribute("width", String(l)); u.setAttribute("height", String(l));
+  }
+}
+function disegnaSentieri() {
+  if (!sv.info) return;
+  const tracce = sv.info.hotspot.filter((h) => h.linee && !h.parco).map((h) => percorsoArea(h, schermo)).join(" ");
+  const parco = sv.info.hotspot.filter((h) => h.parco).map((h) => percorsoArea(h, schermo)).join(" ");
+  sentieriSvg.querySelector(".tracce").setAttribute("d", tracce);
+  sentieriSvg.querySelector(".parco").setAttribute("d", parco);
+}
+/** Simbolo sotto il puntatore (i simboli fanno parte dell'area sensibile). */
+function simboloDa(ev, toccoPx) {
+  if (!sv.info) return null;
+  const rect = vista.getBoundingClientRect();
+  const mx = ev.clientX - rect.left; const my = ev.clientY - rect.top;
+  const r = latoSimbolo(sv.zoom) / 2 + toccoPx / 2;
+  let migliore = null; let dMin = Infinity;
+  for (const h of sv.info.hotspot) {
+    if (!h.icona || !h.ic || sv.zoom < zoomSimbolo(h.icona)) continue;
+    const [x, y] = schermo(h.ic[0], h.ic[1]);
+    const d = Math.max(Math.abs(mx - x), Math.abs(my - y));
+    if (d <= r && d < dMin) { dMin = d; migliore = h; }
+  }
+  return migliore;
+}
+function preparaLegenda() {
+  const box = $("#legenda .voci-legenda");
+  if (!box || box.childElementCount) return;
+  const righe = Object.entries(ICONE).map(([k]) => "<li>" + svgSimbolo(k, 18) + "<span></span></li>");
+  box.innerHTML = "<ul>" + righe.join("") +
+    '<li><svg class="simbolo" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 10h18" stroke="#8c3b2c" stroke-width="2" stroke-dasharray="5 4" fill="none"/></svg><span>Sentiero o cammino</span></li>' +
+    '<li><svg class="simbolo" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 10h18" stroke="#2f4a3a" stroke-width="2.4" stroke-dasharray="1 6" stroke-linecap="round" fill="none"/></svg><span>Confine del Parco dei Monti Simbruini</span></li></ul>' +
+    "<p>I simboli dei servizi compaiono avvicinando la mappa; quelli di bar, negozi, alloggi, fontanelle e parcheggi ancora più da vicino.</p>";
+  const nomi = Object.values(ICONE).map((v) => v.nome);
+  box.querySelectorAll("li span").forEach((s, i) => { if (i < nomi.length) s.textContent = nomi[i]; });
 }
 
 /* Informazioni sui luoghi: passaggio del mouse, tocco, scheda */
@@ -179,12 +242,15 @@ function cooArte(ev) {
 }
 function areaDa(ev, toccoPx) {
   if (!sv.info) return null;
+  const s = simboloDa(ev, toccoPx);
+  if (s) return s;
   const [x, y] = cooArte(ev);
   return trovaArea(sv.info.hotspot, x, y, toccoPx / scala());
 }
 function disegnaEvidenza() {
   const aree = [sv.aperto, sv.caldo].filter(Boolean).map((id) => sv.info?.hotspot.find((h) => h.id === id)).filter(Boolean);
-  evidenza.setAttribute("d", aree.map((a) => percorsoArea(a, schermo)).join(" "));
+  evidenza.setAttribute("d", aree.filter((a) => !a.linee && !a.linea).map((a) => percorsoArea(a, schermo)).join(" "));
+  evidenzaLinea.setAttribute("d", aree.filter((a) => a.linee || a.linea).map((a) => percorsoArea(a, schermo)).join(" "));
 }
 function mostraEtichetta(area, ev, tocco) {
   etichetta.replaceChildren();
@@ -228,9 +294,36 @@ function apriInfo(id) {
   if (l) { apriScheda(l); return; }
   const h = sv.info?.hotspot.find((x) => x.id === id);
   const s = sv.info?.schede[id];
+  const e = sv.info?.extra?.find((x) => x.id === id);
+  if (e && (!h || !s)) { apriExtra(e); return; }
   if (!h || !s) return;
-  apriScheda({ id, nome: h.nome, categoria: h.categoria, sottotitolo: h.sotto ?? "", racconto: s.descrizione ?? "", osm: s.osm, senzaTimbro: true });
+  apriScheda({ id, nome: h.nome, categoria: h.categoria, sottotitolo: e?.sottotitolo ?? h.sotto ?? "", racconto: e?.racconto ?? s.descrizione ?? "", osm: s.osm, senzaTimbro: true });
 }
+/** Scheda di una voce dell'elenco (dentro o fuori dall'area dipinta). */
+function apriExtra(e) {
+  const senzaNota = e.centro || ["comune", "servizi"].includes(e.sezione) || e.id.startsWith("natura-");
+  const nota = senzaNota ? "" : NOTA_DINTORNI;
+  if (e.scheda) {
+    const s = sv.info?.schede?.[e.id];
+    apriScheda({ id: e.id, nome: e.nome, categoria: e.categoria, sottotitolo: e.sottotitolo ?? "", racconto: e.racconto ?? s?.descrizione ?? "", osm: e.osm ?? s?.osm, senzaTimbro: true, nota });
+  } else {
+    apriScheda({ ...e, senzaTimbro: true, dati: e.dati ?? e, nota });
+  }
+}
+function voceExtra(e) {
+  const voce = document.createElement("button");
+  voce.type = "button"; voce.dataset.id = e.id;
+  voce.innerHTML = "<span></span><small></small>";
+  voce.querySelector("span").textContent = e.nome;
+  voce.querySelector("small").textContent = e.sottotitolo ?? "";
+  voce.addEventListener("click", () => {
+    mostraLuoghi(false);
+    if (e.centro) { centraSu(e.centro[0], e.centro[1], Math.max(sv.zoom, e.sezione === "sentieri" || e.id === "parco-simbruini" ? 6 : 7)); apriInfo(e.id); }
+    else apriExtra(e);
+  });
+  return voce;
+}
+const SEZIONI = [["natura", "Natura e montagna"], ["sentieri", "Sentieri e cammini"], ["servizi", "Servizi"], ["esercizi", "Mangiare, dormire, negozi"], ["comune", "Il Comune"]];
 etichetta.addEventListener("click", (ev) => { ev.stopPropagation(); const id = etichetta.dataset.id; nascondiEtichetta(); apriInfo(id); });
 etichetta.addEventListener("pointerdown", (ev) => ev.stopPropagation());
 vista.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && !puntatori.size) nascondiEtichetta(); });
@@ -313,14 +406,29 @@ function preparaElenco() {
     elencoEl.appendChild(voce);
   }
   const extra = filtraLuoghi(sv.info?.extra ?? [], $("#cerca").value, sv.categoria);
-  for (const e of extra) {
-    const voce = document.createElement("button");
-    voce.type = "button"; voce.dataset.id = e.id;
-    voce.innerHTML = "<span></span><small></small>";
-    voce.querySelector("span").textContent = e.nome;
-    voce.querySelector("small").textContent = e.sottotitolo;
-    voce.addEventListener("click", () => { mostraLuoghi(false); apriScheda({ ...e, senzaTimbro: true, dati: e, nota: NOTA_DINTORNI }); });
-    elencoEl.appendChild(voce);
+  const raggruppa = !$("#cerca").value.trim() && !sv.categoria;
+  if (!raggruppa) for (const e of extra) elencoEl.appendChild(voceExtra(e));
+  else {
+    for (const [id, titolo] of SEZIONI) {
+      const voci = extra.filter((e) => (e.sezione ?? "natura") === id);
+      if (!voci.length) continue;
+      const det = document.createElement("details");
+      det.className = "sezione"; det.dataset.sezione = id;
+      const sum = document.createElement("summary");
+      sum.textContent = titolo + " (" + voci.length + ")";
+      det.appendChild(sum);
+      if (id === "esercizi") {
+        const p = document.createElement("p");
+        p.className = "nota-sezione";
+        p.append("Sei un esercente? Puoi aggiungere o correggere la tua attività su ");
+        const a = document.createElement("a");
+        a.href = "https://www.openstreetmap.org/note/new#map=16/41.92609/13.09482"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "OpenStreetMap";
+        p.append(a, ", gratis.");
+        det.appendChild(p);
+      }
+      for (const e of voci) det.appendChild(voceExtra(e));
+      elencoEl.appendChild(det);
+    }
   }
   if (!lista.length && !extra.length) elencoEl.innerHTML = '<p style="font-size:13px;padding:6px 8px;margin:0">Nessun luogo trovato.</p>';
 }
@@ -353,7 +461,7 @@ function apriScheda(luogo) {
   cur.textContent = luogo.curiosita ? "Lo sapevi? " + luogo.curiosita : "";
   scheda.querySelector(".timbro").hidden = Boolean(luogo.senzaTimbro);
   if (!luogo.senzaTimbro) aggiornaRiquadroTimbro(luogo);
-  disegnaDati(scheda.querySelector(".dati-aperti"), luogo.dati ?? sv.info?.schede?.[luogo.id], { terremoti: sv.info?.terremoti, oggi: sv.oggi });
+  disegnaDati(scheda.querySelector(".dati-aperti"), luogo.dati ?? sv.info?.schede?.[luogo.id], { terremoti: sv.info?.terremoti, oggi: sv.oggi, apri: (id) => apriInfo(id) });
   scheda.scrollTop = 0;
   const fonte = scheda.querySelector(".fonte-scheda a");
   fonte.href = luogo.fonte ?? "https://www.openstreetmap.org/";
@@ -691,7 +799,10 @@ try {
   stato.hidden = true;
   applicaLuce();
   caricaMeteo();
-  json("dati/info.json").then((i) => { sv.info = i; preparaElenco(); disegnaEvidenza(); }).catch(() => {});
+  json("dati/info.json").then((i) => {
+    sv.info = i; sv.perId = new Map(i.hotspot.map((h) => [h.id, h]));
+    preparaSimboli(); preparaLegenda(); preparaElenco(); disegna();
+  }).catch((e) => console.warn(e));
   json("dati/oggi.json").then((o) => { sv.oggi = o; }).catch(() => {});
   window.vistaStato = sv;
   window.vistaPronta = true;

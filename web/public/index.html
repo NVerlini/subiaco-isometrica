@@ -28,12 +28,14 @@
   <main id="vista" aria-label="Mappa isometrica di Subiaco">
     <p id="stato">Caricamento della mappa…</p>
     <div id="tessere"></div>
+    <svg id="sentieri" aria-hidden="true"><path class="parco"></path><path class="tracce"></path></svg>
     <div id="luce" aria-hidden="true"></div>
     <img id="luci-notte" alt="" aria-hidden="true" draggable="false">
     <img id="cornice" alt="" aria-hidden="true" draggable="false">
     <div id="foschia" aria-hidden="true"></div>
     <svg id="tracciato" aria-hidden="true"></svg>
-    <svg id="evidenza" aria-hidden="true"><path></path></svg>
+    <svg id="evidenza" aria-hidden="true"><path></path><path class="linea"></path></svg>
+    <svg id="simboli" aria-hidden="true"></svg>
     <div id="pin"></div>
     <button type="button" id="etichetta" hidden></button>
   </main>
@@ -50,6 +52,7 @@
     <input id="cerca" type="search" placeholder="Cerca un luogo…" aria-label="Cerca un luogo" autocomplete="off">
     <div id="categorie" role="group" aria-label="Categorie"></div>
     <div id="elenco"></div>
+    <details id="legenda"><summary>Legenda dei simboli</summary><div class="voci-legenda"></div></details>
   </nav>
 
   <section id="meteo" class="pannello" aria-label="Meteo">
