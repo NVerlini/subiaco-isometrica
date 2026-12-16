@@ -25,6 +25,8 @@ import { interrogaOverpass, userAgent } from "../pipeline/src/overpass.mjs";
 import pipeline from "../config/pipeline.json" with { type: "json" };
 import { LUOGHI } from "../web/src/contenuti.mjs";
 import { WEBCAM, PISTE_UFFICIALI, IMPIANTO, LIVATA_TESTO, ICCD } from "./dati-livata.mjs";
+import { ICONA_LUOGO, iconaDaTag } from "../web/src/simboli.mjs";
+import { lunghezzaM, semplifica, trattiDentro, descriviSegnavia, SCALA_CAI, tipoEsercizio, gruppoEsercizio, euro, linkEsercente, LICENZE_FOTO, URL_LICENZA } from "./territorio.mjs";
 
 const AGGIORNA = process.argv.includes("--aggiorna");
 const DIR = path.join(RAW, "dintorni");
@@ -104,7 +106,7 @@ const edifici = scena.edifici.map((e) => {
   const h = Math.max(e.altezzaVisibileM ?? 0, e.altezzaM ?? 0, ...(e.parti ?? []).map((x) => x.altezzaM ?? 0));
   const terra = anello.map(([lon, lat]) => proietta(lon, lat, suolo));
   const tetto = anello.map(([lon, lat]) => proietta(lon, lat, suolo + h));
-  return { id: e.id, nome: e.nome, anello, h, poly: involucro([...terra, ...tetto]).map(arr), terra: terra.map(arr) };
+  return { id: e.id, nome: e.nome, anello, h, suolo, poly: involucro([...terra, ...tetto]).map(arr), terra: terra.map(arr) };
 });
 const perId = new Map(edifici.map((e) => [e.id, e]));
 function edificioA(lat, lon, id) {
@@ -294,8 +296,8 @@ for (const el of servizi.elements) {
     fonti.push(FONTE_MIMIT);
   }
   const h = e && e.id
-    ? { id, nome: nome ?? tipo, categoria: "Servizi", sotto: tipo, poly: e.poly }
-    : { id, nome: nome ?? tipo, categoria: "Servizi", sotto: tipo, poly: cerchio(c.lon, c.lat, chiave === "bus_stop" ? 4 : 7) };
+    ? { id, nome: nome ?? tipo, categoria: "Servizi", sotto: tipo, poly: e.poly, icona: iconaDaTag(t) }
+    : { id, nome: nome ?? tipo, categoria: "Servizi", sotto: tipo, poly: cerchio(c.lon, c.lat, chiave === "bus_stop" ? 4 : 7), icona: iconaDaTag(t) };
   if (chiave === "bus_stop" && !nome) h.nome = "Fermata autobus";
   aggiungi(h, { osm: idOsm, descrizione: null, righe, foto: [], blocchi, fonti });
 }
@@ -331,7 +333,7 @@ const vicine = cimeOsm.filter((n) => Math.hypot((n.lat - 41.93978) * 111, (n.lon
   .map((n) => ({ testo: n.tags.name + " · " + Number(n.tags.ele).toLocaleString("it-IT") + " m (OSM)" + (Math.abs(Math.round(quota(n.lat, n.lon)) - Number(n.tags.ele)) > 30 ? " · DEM " + Math.round(quota(n.lat, n.lon)) + " m" : "") }));
 const geoLivata = geoBlocco(41.94735, 13.1875);
 const livata = {
-  id: "monte-livata", nome: "Monte Livata e Monna dell'Orso", categoria: "Natura", sottotitolo: "Comprensorio sciistico · fuori dall'area dipinta",
+  id: "monte-livata", nome: "Monte Livata e Monna dell'Orso", categoria: "Natura", sezione: "natura", sottotitolo: "Comprensorio sciistico · fuori dall'area dipinta",
   racconto: LIVATA_TESTO,
   osm: "node/8220499068",
   blocchi: [
@@ -362,7 +364,7 @@ const ospedale = puntoOsm("hospital")[0];
 const pompieri = puntoOsm("fire_station")[0];
 const indirizzoDi = (e) => [e?.tags?.["addr:street"], e?.tags?.["addr:housenumber"]].filter(Boolean).join(" ");
 const serviziComune = {
-  id: "servizi-subiaco", nome: "Servizi essenziali di Subiaco", categoria: "Borgo", sottotitolo: "Emergenze, sanità, scuole · dati ufficiali e OSM",
+  id: "servizi-subiaco", nome: "Servizi essenziali di Subiaco", categoria: "Comune", sezione: "comune", sottotitolo: "Emergenze, sanità, scuole · dati ufficiali e OSM",
   racconto: "Un riepilogo da fonti aperte. Dove OpenStreetMap non ha il dato lo diciamo, invece di indovinarlo.",
   blocchi: [
     { titolo: "Emergenze", righe: [
@@ -378,11 +380,380 @@ const serviziComune = {
   fonti: [FONTE_OSM, FONTE_SALUTE, FONTE_MIM, FONTE_MIMIT],
 };
 
+// --- 6. Nuovi dati aperti: sentieri e Parco, natura, servizi pratici, esercizi, Comune ---
+// Ogni blocco compare solo se il suo snapshot esiste (scripts/dati-territorio.mjs); mai dati inventati.
+const leggiSe = (nome) => (existsSync(path.join(DIR, nome)) ? leggi(nome) : null);
+const urlOsm = (tipo, id) => "https://www.openstreetmap.org/" + tipo + "/" + id;
+const numero = (n) => Number(n).toLocaleString("it-IT");
+const dataIt = (iso) => String(iso).slice(0, 10).split("-").reverse().join("/");
+const extraNuovi = [];
+const dentroVisibile = (p) => nelPoligono(p, area) && alfa(p[0], p[1]) < 160;
+const visibile = (poly) => inArea(poly) && copertura(poly) <= 0.6;
+const cerchioH = (lon, lat, metri, h) => {
+  const [e, n] = quadro.piano(lon, lat);
+  return Array.from({ length: 10 }, (_, i) => {
+    const a = (i / 10) * Math.PI * 2;
+    return arr(quadro.pixel(e + Math.cos(a) * metri, n + Math.sin(a) * metri, quadro.suOrtometrico(e, n, h)));
+  });
+};
+/** Area sensibile di un punto OSM: cerchietto sul tetto dell'edificio che lo contiene, altrimenti a terra. */
+function areaPunto(lat, lon, idOsm, metri = 5) {
+  const e = edificioA(lat, lon, idOsm);
+  const q = quota(lat, lon);
+  const h = e ? (e.suolo ?? q) + e.h : q;
+  return { poly: cerchioH(lon, lat, metri, h), ic: arr(proietta(lon, lat, h)) };
+}
+const centroLinee = (linee) => { const t = linee.flat(); return [Math.round(t.reduce((s, p) => s + p[0], 0) / t.length), Math.round(t.reduce((s, p) => s + p[1], 0) / t.length)]; };
+const quotaTesto = (t, lat, lon) => (t.ele ? numero(Number(t.ele)) + " m (OSM)" : Number.isFinite(quota(lat, lon)) ? "circa " + numero(Math.round(quota(lat, lon))) + " m (DEM Copernicus)" : null);
+
+// 6a. Sentieri e cammini (relazioni OSM route=hiking/foot/mtb) e Parco dei Monti Simbruini
+const DIR_REL = path.join(DIR, "osm-rel");
+const geometriaRel = (id) => {
+  const file = path.join(DIR_REL, id + ".json");
+  if (!existsSync(file)) return null;
+  const full = JSON.parse(readFileSync(file, "utf8"));
+  const nodiR = new Map(full.elements.filter((x) => x.type === "node").map((x) => [x.id, [x.lon, x.lat]]));
+  const vie = new Map(full.elements.filter((x) => x.type === "way").map((x) => [x.id, x]));
+  const rel = full.elements.find((x) => x.type === "relation" && x.id === id);
+  if (!rel) return null;
+  return { rel, linee: rel.members.filter((m) => m.type === "way" && vie.has(m.ref)).map((m) => vie.get(m.ref).nodes.map((n) => nodiR.get(n)).filter(Boolean)) };
+};
+const trattiVisibili = (linee) => {
+  const out = [];
+  for (const l of linee) for (const tr of trattiDentro(l.map(([lon, lat]) => proietta(lon, lat)), dentroVisibile)) out.push(semplifica(tr, 5).map(arr));
+  return out.filter((t) => t.length >= 2);
+};
+const lunghezzaPx = (linee) => linee.reduce((s, l) => s + l.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0), 0);
+const RETE = { iwn: "internazionale", nwn: "nazionale", rwn: "regionale", lwn: "locale" };
+const GESTORE_ENTE = /parco|cai|ente|associa|regione|comune|club|federa|sez\.|pnr|european|ramblers/i;
+const FONTE_OSM_ROTTE = { t: "© contributori OpenStreetMap (ODbL), relazioni dei percorsi, snapshot " + dataIt(new Date().toISOString()), u: "https://www.openstreetmap.org/copyright" };
+const elencoSentieri = leggiSe("osm-sentieri.json");
+let nSentieri = 0; let nSentieriMappa = 0;
+if (elencoSentieri) {
+  FONTE_OSM_ROTTE.t = "© contributori OpenStreetMap (ODbL), relazioni dei percorsi, snapshot " + dataIt(elencoSentieri.osm3s?.timestamp_osm_base ?? OGGI);
+  const rel = elencoSentieri.elements.filter((x) => x.type === "relation").sort((a, b) => a.id - b.id);
+  const base = (t) => t.name ?? (t.ref ? (t.route === "mtb" ? "Percorso MTB " : "Sentiero ") + t.ref : "Percorso senza nome");
+  const quanti = {}; for (const r of rel) quanti[base(r.tags)] = (quanti[base(r.tags)] ?? 0) + 1;
+  const visti = {};
+  for (const r of rel) {
+    const t = r.tags;
+    const g = geometriaRel(r.id);
+    if (!g) { scartati.push("relation/" + r.id + ": geometria non scaricata"); continue; }
+    let nome = base(t);
+    if (quanti[nome] > 1) { visti[nome] = (visti[nome] ?? 0) + 1; nome += " · tratto " + visti[nome]; }
+    const metri = g.linee.reduce((s, l) => s + lunghezzaM(l), 0);
+    const km = metri >= 1000 ? (metri / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(metri / 10) * 10 + " m";
+    const tipo = t.route === "mtb" ? "Percorso in mountain bike" : "Sentiero escursionistico";
+    const righe = [
+      ["Tipo", tipo],
+      t.ref ? ["Numero o sigla", t.ref] : null,
+      t["osmc:symbol"] ? ["Segnavia", descriviSegnavia(t["osmc:symbol"])] : null,
+      t.from ? ["Da", t.from] : null,
+      t.to ? ["A", t.to] : null,
+      t.cai_scale ? ["Difficoltà CAI", SCALA_CAI[t.cai_scale] ?? t.cai_scale] : null,
+      ["Lunghezza", "circa " + km + " (calcolata dalla geometria OSM)"],
+      t.distance ? ["Lunghezza dichiarata", String(t.distance).replace(".", ",") + (/[a-z]/i.test(t.distance) ? "" : " km") + " (tag OSM)"] : null,
+      t.ascent ? ["Dislivello in salita", t.ascent + " m (tag OSM)"] : null,
+      t.descent ? ["Dislivello in discesa", t.descent + " m (tag OSM)"] : null,
+      t["duration:forward"] || t.duration ? ["Durata indicata", (t["duration:forward"] ?? t.duration) + " h (tag OSM)"] : null,
+      t.network && RETE[t.network] ? ["Rete", RETE[t.network]] : null,
+      t.operator && GESTORE_ENTE.test(t.operator) ? ["Gestore", t.operator] : null,
+    ].filter(Boolean);
+    const blocchi = [];
+    if (t.description) blocchi.push({ titolo: "Descrizione (OpenStreetMap)", testo: t.description });
+    blocchi.push({ titolo: "Prima di partire", testo: "Tracciato e segnavia vengono da OpenStreetMap: controlla sempre meteo, stato dei sentieri e avvisi del Parco o del CAI.", link: { t: "Apri il percorso su OpenStreetMap", u: urlOsm("relation", r.id) } });
+    const fonti = [FONTE_OSM_ROTTE];
+    if (t.website && /^https?:\/\//.test(t.website)) fonti.push({ t: "Sito del percorso", u: t.website });
+    const id = "sentiero-" + r.id;
+    schede[id] = { osm: "relation/" + r.id, descrizione: null, righe, foto: [], blocchi, fonti };
+    const tratti = trattiVisibili(g.linee);
+    const sullaMappa = tratti.length && lunghezzaPx(tratti) > 80;
+    if (sullaMappa) { hotspot.push({ id, nome, categoria: "Sentieri", sotto: tipo + (t.ref ? " " + t.ref : ""), linee: tratti, w: 34, sentiero: true }); nSentieriMappa++; }
+    extraNuovi.push({ id, nome, categoria: "Sentieri", sezione: "sentieri", sottotitolo: [t.route === "mtb" ? "MTB" : "Sentiero", t.ref, km, sullaMappa ? "sulla mappa" : null].filter(Boolean).join(" · "), scheda: true, centro: sullaMappa ? centroLinee(tratti) : null, osm: "relation/" + r.id });
+    nSentieri++;
+  }
+}
+let parcoSullaMappa = false;
+const gParco = geometriaRel(17278735);
+if (gParco) {
+  const t = gParco.rel.tags;
+  const tratti = trattiVisibili(gParco.linee);
+  parcoSullaMappa = tratti.length > 0 && lunghezzaPx(tratti) > 80;
+  const scheda = {
+    osm: "relation/17278735", descrizione: null, foto: [],
+    righe: [
+      ["Nome", t.name],
+      t["ref:EUAP"] ? ["Codice EUAP", t["ref:EUAP"]] : null,
+      t.start_date ? ["Istituito", dataIt(t.start_date)] : null,
+      t.related_law ? ["Leggi", t.related_law] : null,
+      t.website ? ["Sito", t.website] : null,
+    ].filter(Boolean),
+    blocchi: [{ titolo: "Il confine sulla mappa", testo: "Il bordo tratteggiato è il perimetro del Parco in OpenStreetMap" + (parcoSullaMappa ? "" : " e non attraversa l'area dipinta") + ". Il perimetro ufficiale (EUAP0186) è pubblicato dalla Regione Lazio: comprende Sacro Speco, Monte Livata e Campo dell'Osso.", link: { t: "Apri il Parco su OpenStreetMap", u: urlOsm("relation", 17278735) } }],
+    fonti: [FONTE_OSM, t.wikidata ? fonteWd(t.wikidata) : null, t.website ? { t: "Sito del Parco", u: t.website } : null].filter(Boolean),
+  };
+  schede["parco-simbruini"] = scheda;
+  if (parcoSullaMappa) hotspot.push({ id: "parco-simbruini", nome: t.name, categoria: "Natura", sotto: "Confine del Parco (OSM)", linee: tratti, w: 34, sentiero: true, parco: true });
+  extraNuovi.push({ id: "parco-simbruini", nome: "Parco naturale regionale dei Monti Simbruini", categoria: "Natura", sezione: "natura", sottotitolo: "Area protetta · " + (t["ref:EUAP"] ?? "") + (parcoSullaMappa ? " · confine sulla mappa" : ""), scheda: true, centro: parcoSullaMappa ? centroLinee(tratti) : null, osm: "relation/17278735" });
+}
+
+// 6b. Natura: acqua, belvedere, grotte, rifugi, cime (OSM) e specie osservate (iNaturalist)
+const nat = leggiSe("osm-natura.json");
+const tipoNatura = (t) => (t.natural === "spring" ? "Sorgente" : t.amenity === "drinking_water" ? "Fontanella" : t.amenity === "fountain" ? "Fontana"
+  : t.man_made === "water_tap" ? "Rubinetto pubblico" : t.tourism === "viewpoint" ? "Belvedere" : t.natural === "cave_entrance" ? "Grotta"
+  : t.tourism === "alpine_hut" ? "Rifugio" : t.tourism === "wilderness_hut" ? "Bivacco" : t.amenity === "shelter" ? "Riparo"
+  : t.natural === "peak" ? "Cima" : t.natural === "saddle" ? "Valico" : null);
+const ICONA_NATURA = { Sorgente: "fonte", Fontanella: "fonte", Fontana: "fonte", "Rubinetto pubblico": "fonte", Belvedere: "belvedere", Grotta: "grotta", Rifugio: "rifugio", Bivacco: "rifugio", Riparo: "rifugio", Cima: "cima", Valico: "cima" };
+const NOTA_ACQUA = "Il punto viene da OpenStreetMap: la potabilità non è verificata, segui i cartelli sul posto.";
+const acqua = []; const panorami = []; const cime = [];
+let nNaturaMappa = 0;
+if (nat) {
+  for (const x of nat.elements) {
+    const t = x.tags ?? {}; const c = x.center ?? x;
+    const tipo = tipoNatura(t);
+    if (!tipo || c.lat == null) continue;
+    const id = "osm-" + x.type[0] + x.id;
+    const nome = t.name ?? tipo;
+    const qt = quotaTesto(t, c.lat, c.lon);
+    if (tipo === "Cima") { if (t.ele) cime.push({ ele: Number(t.ele), testo: nome + " · " + numero(Number(t.ele)) + " m (OSM)" + (Math.abs(Math.round(quota(c.lat, c.lon)) - Number(t.ele)) > 30 && Number.isFinite(quota(c.lat, c.lon)) ? " · DEM " + numero(Math.round(quota(c.lat, c.lon))) + " m" : ""), u: urlOsm(x.type, x.id) }); continue; }
+    const acquatico = ICONA_NATURA[tipo] === "fonte";
+    const righe = [["Tipo", tipo], t.name ? ["Nome", t.name] : null, qt ? ["Quota", qt] : null, t.description ? ["Descrizione (OSM)", t.description] : null, t.operator ? ["Gestore", t.operator] : null].filter(Boolean);
+    const scheda = { osm: x.type + "/" + x.id, descrizione: null, righe, foto: [], blocchi: acquatico ? [{ testo: NOTA_ACQUA }] : [], fonti: [FONTE_OSM] };
+    const ap = areaPunto(c.lat, c.lon, x.type + "/" + x.id, 5);
+    const sulla = visibile(ap.poly);
+    if (sulla) { hotspot.push({ id, nome, categoria: "Natura", sotto: tipo, poly: ap.poly, ic: ap.ic, icona: ICONA_NATURA[tipo] }); schede[id] = scheda; nNaturaMappa++; }
+    const voce = { testo: nome + (t.name ? " · " + tipo.toLowerCase() : "") + (qt ? " · " + qt : "") + (sulla ? " · sulla mappa" : ""), u: urlOsm(x.type, x.id) };
+    (acquatico ? acqua : panorami).push(voce);
+  }
+  cime.sort((a, b) => b.ele - a.ele);
+  if (cime.length) extraNuovi.push({ id: "natura-cime", nome: "Cime principali", categoria: "Natura", sezione: "natura", sottotitolo: cime.length + " cime con quota in OpenStreetMap",
+    racconto: "Le cime con nome e quota in OpenStreetMap tra Subiaco, Monte Livata e Campo dell'Osso. Dove il modello del terreno Copernicus differisce di oltre 30 m lo indichiamo.",
+    blocchi: [{ titolo: "Dalla più alta", voci: cime.map(({ testo, u }) => ({ testo, u })), fonte: FONTE_OSM }], fonti: [FONTE_OSM, { t: "Copernicus DEM GLO-30", u: "https://doi.org/10.5270/ESA-c5d3d65" }] });
+  if (acqua.length) extraNuovi.push({ id: "natura-acqua", nome: "Sorgenti e fontane", categoria: "Natura", sezione: "natura", sottotitolo: acqua.length + " punti d'acqua in OpenStreetMap",
+    racconto: "Sorgenti, fontane e fontanelle mappate in OpenStreetMap tra Subiaco e Monte Livata.", blocchi: [{ testo: NOTA_ACQUA, voci: acqua, fonte: FONTE_OSM }], fonti: [FONTE_OSM] });
+  if (panorami.length) extraNuovi.push({ id: "natura-panorami", nome: "Belvedere, grotte e rifugi", categoria: "Natura", sezione: "natura", sottotitolo: panorami.length + " luoghi in OpenStreetMap",
+    racconto: "Punti panoramici, grotte, rifugi e ripari mappati in OpenStreetMap.", blocchi: [{ voci: panorami, fonte: FONTE_OSM }], fonti: [FONTE_OSM] });
+}
+const specie = leggiSe("inat-specie.json");
+const osserv = leggiSe("inat-osservazioni.json");
+let nSpecie = 0; let nFotoInat = 0;
+if (specie?.results?.length) {
+  const URL_INAT = "https://www.inaturalist.org/observations?lat=41.92609&lng=13.09482&radius=8&quality_grade=research&view=species";
+  const FONTE_INAT = { t: "iNaturalist, osservazioni di qualità «ricerca» entro 8 km, scaricate il " + dataIt(specie.scaricato), u: URL_INAT };
+  const GRUPPI = { Plantae: "Piante", Amphibia: "Anfibi", Reptilia: "Rettili", Mammalia: "Mammiferi", Aves: "Uccelli", Insecta: "Insetti", Fungi: "Funghi", Arachnida: "Ragni e affini", Mollusca: "Molluschi", Actinopterygii: "Pesci" };
+  const perGruppo = {};
+  for (const r of specie.results) { const g = GRUPPI[r.taxon.iconic_taxon_name]; if (!g) continue; (perGruppo[g] ??= []).push(r); }
+  const blocchi = Object.entries(perGruppo).sort((a, b) => b[1].length - a[1].length).map(([g, l]) => ({
+    titolo: g, voci: l.slice(0, 8).map((r) => ({ testo: (r.taxon.preferred_common_name ? r.taxon.preferred_common_name.replace(/^./, (c) => c.toUpperCase()) + " (" + r.taxon.name + ")" : r.taxon.name) + " · " + r.count + " osservazion" + (r.count === 1 ? "e" : "i"), u: "https://www.inaturalist.org/taxa/" + r.taxon.id })),
+  }));
+  const foto = []; const taxaVisti = new Set();
+  for (const o of osserv?.risultati ?? []) {
+    const f = o.foto.find((x) => LICENZE_FOTO[x.licenza]);
+    if (!f || !o.taxon || taxaVisti.has(o.taxon.id)) continue;
+    taxaVisti.add(o.taxon.id);
+    foto.push({ thumb: f.url.replace("/square.", "/small."), pagina: o.uri, titolo: (o.taxon.comune ?? o.taxon.nome).replace(/^./, (c) => c.toUpperCase()), autore: o.nomeUtente || o.utente, licenza: LICENZE_FOTO[f.licenza], licenzaUrl: URL_LICENZA[f.licenza] });
+    if (foto.length >= 6) break;
+  }
+  nSpecie = specie.total_results; nFotoInat = foto.length;
+  extraNuovi.push({ id: "natura-specie", nome: "Natura: specie osservate", categoria: "Natura", sezione: "natura", sottotitolo: numero(specie.total_results) + " specie su iNaturalist entro 8 km",
+    racconto: "Piante e animali osservati davvero intorno a Subiaco e verificati dalla comunità di iNaturalist (qualità «ricerca»), entro 8 km dal centro. Per ogni gruppo le specie con più osservazioni.",
+    dati: { foto, blocchi: [...blocchi.map((b) => ({ ...b, fonte: undefined })), { testo: "Foto solo con licenza CC0, CC BY o CC BY-SA, con autore e licenza sotto ciascuna. I conteggi cambiano nel tempo: questo è lo snapshot del " + dataIt(specie.scaricato) + ".", fonte: FONTE_INAT }], fonti: [FONTE_INAT] } });
+}
+
+// 6c. Servizi pratici: parcheggi, bagni pubblici, ricarica, defibrillatori, bancomat (OSM)
+const prat = leggiSe("osm-pratici.json");
+const TIPO_PRATICO = (t) => (t.emergency === "defibrillator" ? "Defibrillatore" : { parking: "Parcheggio", toilets: "Bagni pubblici", charging_station: "Colonnina di ricarica", atm: "Bancomat", police: "Forze dell'ordine", clinic: "Ambulatorio", doctors: "Studio medico" }[t.amenity] ?? null);
+const sezioniPratiche = { Parcheggio: [], "Bagni pubblici": [], "Colonnina di ricarica": [], Defibrillatore: [], Bancomat: [], "Forze dell'ordine": [], Ambulatorio: [], "Studio medico": [] };
+let nPraticiMappa = 0;
+const idHotspot = new Set(hotspot.map((h) => h.id));
+if (prat) {
+  for (const x of prat.elements) {
+    const t = x.tags ?? {}; const c = x.center ?? x;
+    const tipo = TIPO_PRATICO(t);
+    if (!tipo || c.lat == null) continue;
+    if (idHotspot.has("srv-" + x.type[0] + x.id)) continue;
+    const id = "osm-" + x.type[0] + x.id;
+    const nome = t.name ?? tipo;
+    const prese = Object.keys(t).filter((k) => /^socket:[^:]+$/.test(k)).map((k) => k.slice(7).replace(/_/g, " ") + (t[k] && t[k] !== "yes" ? " ×" + t[k] : ""));
+    const righe = [
+      ["Tipo", tipo], t.name ? ["Nome", t.name] : null, t.operator ? ["Gestore", t.operator] : null,
+      t.access && t.access !== "yes" ? ["Accesso", { private: "privato", customers: "solo clienti", permissive: "consentito", destination: "solo a destinazione" }[t.access] ?? t.access] : null,
+      t.fee ? ["A pagamento", t.fee === "yes" ? "sì" : t.fee === "no" ? "no" : t.fee] : null,
+      t.capacity ? ["Posti", t.capacity] : null,
+      t["capacity:disabled"] ? ["Posti per disabili", t["capacity:disabled"] === "yes" ? "sì" : t["capacity:disabled"]] : null,
+      t.wheelchair ? ["Accessibile in sedia a rotelle", { yes: "sì", no: "no", limited: "in parte" }[t.wheelchair] ?? t.wheelchair] : null,
+      prese.length ? ["Prese", prese.join(", ")] : null,
+      t.opening_hours ? ["Orari (OSM)", t.opening_hours] : null,
+    ].filter(Boolean);
+    const scheda = { osm: x.type + "/" + x.id, descrizione: null, righe, foto: [], blocchi: [], fonti: [FONTE_OSM] };
+    const ap = areaPunto(c.lat, c.lon, x.type + "/" + x.id, tipo === "Parcheggio" ? 7 : 5);
+    const sulla = visibile(ap.poly);
+    if (sulla) { hotspot.push({ id, nome, categoria: "Servizi", sotto: tipo, poly: ap.poly, ic: ap.ic, icona: iconaDaTag(t) }); schede[id] = scheda; nPraticiMappa++; }
+    sezioniPratiche[tipo].push({ testo: nome + (t.name ? "" : "") + (t.fee === "yes" ? " · a pagamento" : t.fee === "no" ? " · gratuito" : "") + (t.capacity ? " · " + t.capacity + " posti" : "") + (sulla ? " · sulla mappa" : ""), u: urlOsm(x.type, x.id) });
+  }
+  const blocchiPratici = Object.entries(sezioniPratiche).filter(([, v]) => v.length).map(([k, v]) => ({ titolo: k + " (" + v.length + ")", voci: v }));
+  if (!sezioniPratiche.Defibrillatore.length) blocchiPratici.push({ titolo: "Defibrillatori", testo: "Nessun defibrillatore risulta mappato in OpenStreetMap nella zona (snapshot del " + dataIt(prat.osm3s?.timestamp_osm_base ?? OGGI) + "). Se ne conosci uno, puoi aggiungerlo su OpenStreetMap.", link: { t: "Aggiungi una nota su OpenStreetMap", u: "https://www.openstreetmap.org/note/new#map=16/41.92609/13.09482" } });
+  blocchiPratici.forEach((b) => { b.fonte = FONTE_OSM; });
+  extraNuovi.push({ id: "servizi-pratici", nome: "Servizi pratici", categoria: "Servizi", sezione: "servizi", sottotitolo: "Parcheggi, bagni pubblici, ricarica · OpenStreetMap",
+    racconto: "Parcheggi, bagni pubblici, colonnine di ricarica e altri servizi mappati in OpenStreetMap tra Subiaco e Monte Livata. Quelli nell'area dipinta hanno il loro simbolo sulla mappa.",
+    blocchi: blocchiPratici, fonti: [FONTE_OSM] });
+}
+
+// 6d. Esercizi: mangiare, dormire, negozi (OSM). Solo i dati taggati, con l'invito a correggerli.
+const es = leggiSe("osm-esercizi.json");
+const CUCINA = { italian: "italiana", pizza: "pizza", regional: "regionale", local: "locale", burger: "hamburger", coffee_shop: "caffetteria", ice_cream: "gelato", sandwich: "panini", kebab: "kebab", grill: "griglia", seafood: "pesce", steak_house: "carne", chinese: "cinese", japanese: "giapponese", sushi: "sushi", fish: "pesce" };
+const conteggioEsercizi = { totale: 0, mappa: 0, livata: 0, altrove: 0, mangiare: 0, dormire: 0, negozi: 0 };
+const ZONA_LIVATA = [41.94735, 13.1875];
+if (es) {
+  const ordinati = es.elements.filter((x) => (x.center ?? x).lat != null).sort((a, b) => (tipoEsercizio(a.tags) + (a.tags.name ?? "")).localeCompare(tipoEsercizio(b.tags) + (b.tags.name ?? ""), "it"));
+  for (const x of ordinati) {
+    const t = x.tags ?? {}; const c = x.center ?? x;
+    if (t.disused === "yes" || t["disused:shop"] || t["abandoned:shop"]) continue;
+    const tipo = tipoEsercizio(t);
+    const gruppo = gruppoEsercizio(t);
+    const id = "es-" + x.type[0] + x.id;
+    const nome = t.name ?? tipo;
+    const indirizzo = [t["addr:street"], t["addr:housenumber"]].filter(Boolean).join(" ");
+    const cucina = t.cuisine ? t.cuisine.split(";").map((s) => CUCINA[s.trim()] ?? s.trim().replace(/_/g, " ")).join(", ") : null;
+    const righe = [
+      ["Tipo", tipo], t.name ? ["Nome", t.name] : null, cucina ? ["Cucina (OSM)", cucina] : null,
+      t.stars ? ["Stelle (OSM)", t.stars] : null,
+      t["addr:street"] ? ["Indirizzo", indirizzo] : null,
+      t.opening_hours ? ["Orari (OSM)", t.opening_hours] : null,
+      t.phone || t["contact:phone"] ? ["Telefono", t.phone ?? t["contact:phone"]] : null,
+      t.website || t["contact:website"] ? ["Sito", t.website ?? t["contact:website"]] : null,
+    ].filter(Boolean);
+    const scheda = { osm: x.type + "/" + x.id, descrizione: null, righe, foto: [], fonti: [FONTE_OSM],
+      blocchi: [{ titolo: "Sei un esercente?", testo: "Puoi aggiungere o correggere la tua attività su OpenStreetMap: è gratis, e la mappa si aggiorna al prossimo snapshot dei dati.", links: linkEsercente(x.type, x.id, c.lat, c.lon) }] };
+    const ap = areaPunto(c.lat, c.lon, x.type + "/" + x.id, 4);
+    const sulla = visibile(ap.poly);
+    const livata = Math.hypot((c.lat - ZONA_LIVATA[0]) * 111, (c.lon - ZONA_LIVATA[1]) * 82.8) <= 3;
+    schede[id] = scheda;
+    if (sulla) { hotspot.push({ id, nome, categoria: "Esercizi", sotto: tipo, poly: ap.poly, ic: ap.ic, icona: iconaDaTag(t) ?? "negozio" }); conteggioEsercizi.mappa++; }
+    else if (livata) conteggioEsercizi.livata++;
+    else conteggioEsercizi.altrove++;
+    conteggioEsercizi.totale++; conteggioEsercizi[gruppo]++;
+    extraNuovi.push({ id, nome, categoria: "Esercizi", sezione: "esercizi", gruppo, sottotitolo: [t.name ? tipo : null, sulla ? "sulla mappa" : livata ? "Monte Livata" : "dintorni"].filter(Boolean).join(" · "), scheda: true, centro: sulla ? ap.ic : null, osm: x.type + "/" + x.id });
+  }
+}
+
+// 6e. Comune: progetti finanziati (OpenCoesione, PNRR) e territorio e rischi (Protezione Civile, ISPRA IdroGEO, ISTAT)
+const oc = leggiSe("opencoesione-progetti.json");
+const pnrr = leggiSe("pnrr-progetti-subiaco.json");
+const pnrrLoc = leggiSe("pnrr-subiaco.json");
+const capitalizza = (s) => String(s).trim().toLowerCase().replace(/^./, (c) => c.toUpperCase()).replace(/\s+/g, " ");
+const numeroOc = (v) => Number(String(v ?? 0).replace(",", "."));
+const progettiLuogo = {};
+const LUOGO_PROGETTO = [
+  ["teatro-narzio", /narzio/i], ["santa-maria-della-valle", /santa maria della valle/i], ["santa-scolastica", /santa scolastica/i],
+  ["san-francesco", /convento di san francesco|chiesa di san francesco/i], ["rocca-abbaziale", /rocca abbaziale|rocca dei borgia/i],
+];
+const collega = (testo, voce) => { for (const [id, re] of LUOGO_PROGETTO) if (re.test(testo)) (progettiLuogo[id] ??= []).push(voce); };
+const blocchiProgetti = [];
+const FONTE_OC = oc ? { t: "OpenCoesione, progetti nel comune di Subiaco (CC BY 4.0), scaricati il " + dataIt(oc.scaricato), u: "https://opencoesione.gov.it/it/territori/comuni/subiaco-comune/" } : null;
+const FONTE_PNRR = pnrr ? { t: "Italia Domani, open data PNRR: progetti e localizzazione (CC BY 4.0), estrazione del " + (pnrr.righe[0]?.["Data di Estrazione"] ?? ""), u: "https://www.italiadomani.gov.it/content/sogei-ng/it/it/catalogo-open-data.html" } : null;
+let nOc = 0; let nPnrr = 0;
+if (oc?.progetti?.length) {
+  const p = oc.progetti; nOc = p.length;
+  const tot = p.reduce((s, x) => s + numeroOc(x.oc_finanz_tot_pub_netto), 0);
+  const pag = p.reduce((s, x) => s + numeroOc(x.tot_pagamenti), 0);
+  const stati = {}; for (const x of p) stati[x.oc_stato_progetto] = (stati[x.oc_stato_progetto] ?? 0) + 1;
+  const temi = {}; for (const x of p) temi[x.oc_tema_sintetico] = (temi[x.oc_tema_sintetico] ?? 0) + 1;
+  blocchiProgetti.push({ titolo: "Fondi di coesione (OpenCoesione)", righe: [
+    ["Progetti", numero(p.length)], ["Finanziamento pubblico", euro(tot)], ["Pagamenti registrati", euro(pag)],
+    ["Stato dichiarato", Object.entries(stati).sort((a, b) => b[1] - a[1]).map(([k, v]) => k.toLowerCase() + " " + v).join(", ")],
+    ["Temi principali", Object.entries(temi).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k + " " + v).join(", ")],
+  ], fonte: FONTE_OC });
+  const grandi = [...p].sort((a, b) => numeroOc(b.oc_finanz_tot_pub_netto) - numeroOc(a.oc_finanz_tot_pub_netto)).slice(0, 15);
+  blocchiProgetti.push({ titolo: "I 15 progetti con il finanziamento più alto", voci: grandi.map((x) => {
+    const voce = { testo: capitalizza(x.oc_titolo_progetto) + " · finanziato " + euro(x.oc_finanz_tot_pub_netto) + " · stato dichiarato: " + x.oc_stato_progetto.toLowerCase() + " · CUP " + x.cup, u: x.url?.replace("/api/progetti/", "/progetti/").replace("?format=json", "") };
+    return voce;
+  }), fonte: FONTE_OC });
+  for (const x of p) collega(x.oc_titolo_progetto, { testo: capitalizza(x.oc_titolo_progetto) + " · finanziato " + euro(x.oc_finanz_tot_pub_netto) + " (OpenCoesione) · stato dichiarato: " + x.oc_stato_progetto.toLowerCase() + " · CUP " + x.cup, u: x.url?.replace("/api/progetti/", "/progetti/").replace("?format=json", "") });
+}
+if (pnrr?.righe?.length) {
+  nPnrr = pnrr.righe.length;
+  const perc = Object.fromEntries((pnrrLoc?.righe ?? []).map((r) => [r.CUP, r["Percentuale di Localizzazione"]]));
+  const titoloPnrr = (r) => { const s = String(r["Sintesi Progetto"] ?? "").split("*")[0]; return capitalizza(r["Descrizione Misura"]) + (s ? " — " + capitalizza(s).slice(0, 110) : ""); };
+  const voce = (r) => {
+    const pc = perc[r.CUP]; const parziale = pc && pc !== "100,00";
+    return { testo: titoloPnrr(r) + " · finanziato " + euro(r["Finanziamento PNRR"]) + " dal PNRR" + (r["Finanziamento Totale"] !== r["Finanziamento PNRR"] ? " (totale " + euro(r["Finanziamento Totale"]) + ")" : "") + " · stato dichiarato: " + String(r["Stato Avanzamento Progetto"]).toLowerCase() + " · attuatore: " + capitalizza(r["Soggetto Attuatore"]) + (parziale ? " · progetto su più comuni, quota di localizzazione " + pc + "%" : "") + " · CUP " + r.CUP };
+  };
+  const ord = [...pnrr.righe].sort((a, b) => numeroOc(b["Finanziamento PNRR"]) - numeroOc(a["Finanziamento PNRR"]));
+  const lavori = ord.filter((r) => /LAVORI/i.test(r["CUP Descrizione Natura"]));
+  const altri = ord.filter((r) => !/LAVORI/i.test(r["CUP Descrizione Natura"]));
+  const stati = {}; for (const r of pnrr.righe) { const k = String(r["Stato Avanzamento Progetto"]).toLowerCase(); stati[k] = (stati[k] ?? 0) + 1; }
+  blocchiProgetti.push({ titolo: "PNRR: progetti localizzati a Subiaco", righe: [["Progetti", numero(pnrr.righe.length)], ["Stato dichiarato", Object.entries(stati).map(([k, v]) => k + " " + v).join(", ")]],
+    testo: "Alcuni progetti hanno sedi in più comuni: l'importo indicato è quello dell'intero progetto.", fonte: FONTE_PNRR });
+  if (lavori.length) blocchiProgetti.push({ titolo: "PNRR: lavori pubblici (" + lavori.length + ")", voci: lavori.map(voce), fonte: FONTE_PNRR });
+  if (altri.length) blocchiProgetti.push({ titolo: "PNRR: servizi, digitale e altri interventi (" + altri.length + ")", voci: altri.map(voce), fonte: FONTE_PNRR });
+  for (const r of pnrr.righe) collega(r["Titolo Progetto"] + " " + r["Sintesi Progetto"], voce(r));
+}
+if (blocchiProgetti.length) {
+  extraNuovi.push({ id: "progetti-finanziati", nome: "Progetti finanziati", categoria: "Comune", sezione: "comune", sottotitolo: [nOc ? nOc + " OpenCoesione" : null, nPnrr ? nPnrr + " PNRR" : null].filter(Boolean).join(" · ") + " · fondi pubblici",
+    racconto: "Progetti finanziati con fondi pubblici e localizzati nel comune di Subiaco, come risultano dai dati aperti. Lo stato è quello dichiarato nelle fonti: «finanziato» non vuol dire che ci siano lavori in corso.",
+    blocchi: blocchiProgetti, fonti: [FONTE_OC, FONTE_PNRR].filter(Boolean) });
+  for (const [idL, voci] of Object.entries(progettiLuogo)) {
+    if (!schede[idL]) continue;
+    schede[idL].blocchi.push({ titolo: "Finanziamenti pubblici", testo: "Progetti finanziati che citano questo luogo nel titolo o nella sintesi; lo stato è quello dichiarato nelle fonti.", voci, apri: [{ t: "Tutti i progetti finanziati", id: "progetti-finanziati" }] });
+    for (const f of [FONTE_OC, FONTE_PNRR]) if (f && voci.some((v) => v.testo.includes(f === FONTE_OC ? "OpenCoesione" : "PNRR"))) schede[idL].fonti.push(f);
+  }
+}
+const sismica = leggiSe("sismica-subiaco.json");
+const idrogeo = leggiSe("idrogeo-subiaco.json");
+const istatXml = existsSync(path.join(DIR, "istat-popolazione.csv")) ? readFileSync(path.join(DIR, "istat-popolazione.csv"), "utf8") : null;
+const popolazione = istatXml ? [...istatXml.matchAll(/TIME_PERIOD" value="(\d{4})" \/><generic:ObsValue value="(\d+)"/g)].map((m) => [Number(m[1]), Number(m[2])]) : [];
+const blocchiRischi = [];
+if (sismica?.riga?.ZONA_SISMICA) blocchiRischi.push({ titolo: "Classificazione sismica", righe: [["Zona sismica", sismica.riga.ZONA_SISMICA]],
+  testo: "Zona 2: sismicità media, secondo la classificazione della Protezione Civile; nel Lazio la zona 2 è divisa nelle sottozone 2A e 2B. Dato aggiornato a maggio 2025.",
+  fonte: { t: "Dipartimento della Protezione Civile, classificazione sismica dei comuni (maggio 2025)", u: "https://rischi.protezionecivile.gov.it/it/sismico/attivita/classificazione-sismica/" } });
+blocchiRischi.push({ id: "terremoti" });
+if (idrogeo?.ar_kmq) {
+  const km2 = (v) => v.toFixed(2).replace(".", ",") + " km²";
+  const pc = (v) => v.toFixed(1).replace(".", ",") + "%";
+  blocchiRischi.push({ titolo: "Frane e alluvioni (indicatori ISPRA)", righe: [
+    ["Superficie del comune", km2(idrogeo.ar_kmq)],
+    ["Aree a pericolosità da frana elevata o molto elevata (P3+P4)", km2(idrogeo.ar_fr_p3p4) + " · " + pc(idrogeo.ar_frp3p4p) + " del territorio"],
+    ["Abitanti in queste aree", numero(idrogeo.popfr_p3p4) + " · " + pc(idrogeo.popfrp3p4p)],
+    ["Edifici in queste aree", numero(idrogeo.ed_fr_p3p4)],
+    ["Aree a pericolosità idraulica media (P2)", km2(idrogeo.ar_id_p2) + " · " + pc(idrogeo.aridp2_p) + " del territorio"],
+    ["Abitanti in aree a pericolosità idraulica media", numero(idrogeo.pop_idr_p2) + " · " + pc(idrogeo.popidp2_p)],
+    ["Beni culturali in aree a pericolosità idraulica media", numero(idrogeo.bbcc_id_p2)],
+  ], testo: "Indicatori statistici calcolati da ISPRA per l'intero comune (popolazione del censimento 2021): non dicono quanto sia a rischio un singolo edificio. Per il dettaglio consulta la piattaforma IdroGEO.",
+  link: { t: "Apri Subiaco su IdroGEO", u: "https://idrogeo.isprambiente.it/app/pir/c/58103" },
+  fonte: { t: "ISPRA, piattaforma IdroGEO, indicatori comunali (CC BY 4.0)", u: "https://idrogeo.isprambiente.it/" } });
+}
+if (popolazione.length) blocchiRischi.push({ titolo: "Popolazione residente al 1° gennaio", righe: popolazione.map(([a, v]) => [String(a), numero(v)]), fonte: { t: "ISTAT, popolazione residente (flusso 22_289, CC BY 4.0)", u: "https://esploradati.istat.it/databrowser/#/it/dw/categories/IT1,POP,1.0/POP_POPULATION/DCIS_POPRES1" } });
+blocchiRischi.push({ id: "oggi-allerta" });
+if (blocchiRischi.length > 2) extraNuovi.push({ id: "territorio-rischi", nome: "Territorio e rischi", categoria: "Comune", sezione: "comune", sottotitolo: "Zona sismica, frane e alluvioni, popolazione",
+  racconto: "Numeri ufficiali sul territorio di Subiaco, ciascuno con la sua fonte e la sua data.", blocchi: blocchiRischi,
+  fonti: blocchiRischi.filter((b) => b.fonte).map((b) => b.fonte) });
+if (schede.municipio) schede.municipio.blocchi.unshift({ titolo: "Il Comune in numeri", apri: [
+  extraNuovi.some((e) => e.id === "progetti-finanziati") ? { t: "Progetti finanziati", id: "progetti-finanziati" } : null,
+  extraNuovi.some((e) => e.id === "territorio-rischi") ? { t: "Territorio e rischi", id: "territorio-rischi" } : null,
+  { t: "Servizi essenziali", id: "servizi-subiaco" },
+].filter(Boolean) });
+
+// 6f. Simboli: ogni area sensibile (tranne i sentieri) ha un simbolo e un punto di ancoraggio sul tetto
+for (const h of hotspot) {
+  if (h.linee) continue;
+  h.icona ??= ICONA_LUOGO[h.id] ?? null;
+  if (!h.ic) {
+    if (h.linea) { const m = Math.floor(h.linea.length / 2); const a = h.linea[Math.max(0, m - 1)]; const b = h.linea[m]; h.ic = [Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2) - 30]; }
+    else { const xs = h.poly.map((p) => p[0]); const ys = h.poly.map((p) => p[1]); h.ic = [Math.round((Math.min(...xs) + Math.max(...xs)) / 2), Math.round(Math.min(...ys) + (Math.max(...ys) - Math.min(...ys)) * 0.3)]; }
+  }
+}
+console.log("Sentieri:", nSentieri, "di cui sulla mappa", nSentieriMappa, "· Parco sulla mappa:", parcoSullaMappa);
+console.log("Natura sulla mappa:", nNaturaMappa, "· acqua", acqua.length, "· belvedere/grotte/rifugi", panorami.length, "· cime", cime.length, "· specie", nSpecie, "foto", nFotoInat);
+console.log("Servizi pratici sulla mappa:", nPraticiMappa, Object.fromEntries(Object.entries(sezioniPratiche).map(([k, v]) => [k, v.length])));
+console.log("Esercizi:", JSON.stringify(conteggioEsercizi));
+console.log("Progetti: OpenCoesione", nOc, "PNRR", nPnrr, "· collegati ai luoghi:", Object.fromEntries(Object.entries(progettiLuogo).map(([k, v]) => [k, v.length])));
+console.log("Territorio e rischi:", blocchiRischi.length, "blocchi; popolazione", popolazione.length, "anni");
+
 mkdirSync(path.dirname(OUT), { recursive: true });
 const testo = JSON.stringify({
   generato: OGGI,
-  fonte: "© contributori OpenStreetMap (ODbL), snapshot " + tsOsm.slice(0, 10) + "; altezze Regione Lazio DBGT/CTR (CC BY 4.0); Wikidata (CC0); Wikimedia Commons (licenza per file); ICCD; ISPRA; INGV; Ministero della Salute, MIM, MIMIT (IODL 2.0); livata.it.",
-  hotspot, schede, terremoti, extra: [livata, serviziComune],
+  fonte: "© contributori OpenStreetMap (ODbL), snapshot " + tsOsm.slice(0, 10) + "; altezze Regione Lazio DBGT/CTR (CC BY 4.0); Wikidata (CC0); Wikimedia Commons (licenza per file); ICCD; ISPRA; INGV; Ministero della Salute, MIM, MIMIT (IODL 2.0); livata.it; iNaturalist (licenza per foto); OpenCoesione e Italia Domani (CC BY 4.0); ISPRA IdroGEO e ISTAT (CC BY 4.0); Protezione Civile.",
+  hotspot, schede, terremoti, extra: [livata, ...extraNuovi.filter((e) => e.sezione === "natura"), ...extraNuovi.filter((e) => e.sezione === "sentieri"), ...extraNuovi.filter((e) => e.sezione === "servizi"), serviziComune, ...extraNuovi.filter((e) => e.sezione === "esercizi"), ...extraNuovi.filter((e) => e.sezione === "comune")],
 });
 writeFileSync(OUT, testo);
 console.log("info.json", (testo.length / 1024).toFixed(1), "KB;", hotspot.length, "aree sensibili");
