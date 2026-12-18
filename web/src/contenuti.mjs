@@ -159,9 +159,9 @@ export const LUOGHI = [
 export const IN_ARRIVO = ["seggiovia-monna-dell-orso", "sci-fondo-campo-dell-osso"];
 
 /** Testo per i luoghi che la pittura attuale non copre ancora (i monasteri). */
-export const NOTA_FUORI_AREA = "L'area dipinta dei monasteri arriverà nella prossima fase: la mappa si centra sul bordo dipinto più vicino. Scheda e timbro GPS valgono già sul punto vero.";
+export const NOTA_FUORI_AREA = "Questo luogo è fuori dalla parte di mappa visibile.";
 
-export const NOTA_BORDO = "Il monastero è proprio al bordo dell'area dipinta, in parte sotto le nuvole. Scheda e timbro GPS valgono sul punto vero; la pittura completa dei monasteri arriverà nella prossima fase.";
+export const NOTA_BORDO = "Il monastero è al bordo della mappa, in parte sotto le nuvole.";
 
 /**
  * Punto d'appoggio per un luogo al bordo o fuori dall'area dipinta: si va dal luogo verso

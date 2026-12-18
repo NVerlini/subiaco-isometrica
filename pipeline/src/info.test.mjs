@@ -180,7 +180,7 @@ test("natura: punti d'acqua senza promesse di potabilità, cime con quota, speci
   const acqua = JSON.stringify(extra["natura-acqua"]);
   assert.match(acqua, /potabilità non è verificata/);
   assert.ok(!/acqua potabile|è potabile/i.test(acqua));
-  for (const v of extra["natura-cime"].blocchi[0].voci) assert.match(v.testo, / m \(OSM\)/);
+  for (const v of extra["natura-cime"].blocchi[0].voci) assert.match(v.testo, / \d[\d.,]* m/);
   const sp = extra["natura-specie"].dati;
   assert.ok(sp.blocchi.length >= 3);
   assert.ok(sp.foto.length >= 1);

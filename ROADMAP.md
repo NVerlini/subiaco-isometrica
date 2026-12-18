@@ -86,3 +86,10 @@ Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apr
 - [ ] Clip e screenshot della mappa (zoom, giorno/notte, neve su Monte Livata e Campo Felice)
 - [ ] Tag a @dom_gag_96 e possibili collaborazioni con enti locali
 - [ ] Ogni post va preparato come bozza e pubblicato solo dopo conferma
+
+
+## Monte Livata (ramo `monte-livata`)
+- Scala dedicata `0,5 m/px` sull'area `[41.936, 13.1435, 41.9545, 13.194]` (41 tile: abitato di Livata, Campo dell'Osso, seggiovia e piste di Monna dell'Orso).
+- Doppia piramide dipinta allineata al pixel (**senza neve** e **innevata**) con cornice a nuvole dedicata (`cornice-livata.webp`) e peso complessivo del sito entro il limite di 50 MB.
+- Viewer multi-regione (**Subiaco** ↔ **Monte Livata**) con selettore neve **Live (default) / Senza neve / Innevata** guidato dai dati reali Open-Meteo alle 3 quote (1.339 m, 1.547 m, 1.758 m) con fallback NASA GIBS.
+- Interattività zoom-gated: seggiovia attiva Monna dell'Orso (esclusi i 3 skilift dismessi Bandita), 7 piste da discesa + 1 collegamento, 19 sentieri escursionistici, 4 percorsi MTB, 4 cime con quote, servizi pubblici (zero esercenti privati), scheda dedicata per la pista di sci di fondo di Campo dell'Osso e link diretti alle webcam verificate.

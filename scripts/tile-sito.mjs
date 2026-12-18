@@ -15,6 +15,7 @@ import { ErrorePrevisto } from "../pipeline/src/overpass.mjs";
 export const LIMITE_BYTE = 50 * 1024 * 1024;
 export const REL_DIPINTE = path.join("tiles", "dipinte", "centro-storico");
 export const REL_VERSIONE = path.join("web", "tiles", "centro-storico");
+export const REGIONI_EXTRA = ["monte-livata-estate", "monte-livata-inverno"];
 
 export function elencoPngDipinte(dir) {
   if (!existsSync(dir)) return [];
@@ -130,4 +131,19 @@ export async function aggiornaDaData(opt = {}) {
   await aggiungiJpeg(dest);
   const byte = controllaLimite(bytePiramide(dest));
   return { dest, byte, dipinte: Boolean(world.dipinte) };
+}
+
+export function copiaRegioniExtra(root, out) {
+  let byteExtra = 0;
+  const copiate = [];
+  for (const id of REGIONI_EXTRA) {
+    const src = path.join(root, "web", "tiles", id);
+    if (!existsSync(path.join(src, "data", "world.json"))) continue;
+    const dest = path.join(out, "regioni", id);
+    mkdirSync(dest, { recursive: true });
+    copiaPiramide(src, dest);
+    byteExtra += bytePiramide(src);
+    copiate.push(id);
+  }
+  return { byteExtra, copiate };
 }

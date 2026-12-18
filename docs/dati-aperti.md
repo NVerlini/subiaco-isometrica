@@ -103,3 +103,12 @@ Verificate il 15 dicembre 2026 (immagini aggiornate in giornata). Non esiste una
 - **Non inclusi**: inquinamento luminoso (Falchi et al. 2016, CC BY-NC 4.0, bassa priorità), Natura 2000 e perimetro regionale ufficiale del Parco (licenza senza versione: si usa il confine OSM), livelli PAI disegnati sulla mappa (solo i numeri ISPRA nella scheda), foto iNaturalist con licenza NC o ND.
 - **Sentieri**: i tratti che corrono sulle strade asfaltate si sovrappongono alla strada dipinta. Le relazioni senza nome mostrano «Sentiero» più il numero. I gestori tagged come persone fisiche non vengono mostrati.
 - **PNRR**: il CSV dice dove è localizzato un progetto e il suo stato dichiarato, non a che punto sono i lavori. Alcuni progetti (es. il Piano urbano integrato della Città metropolitana) coprono molti comuni.
+
+
+### Monte Livata · Neve live e webcam verificate
+- **Open-Meteo (CC BY 4.0)**: letture live `temperature_2m`, `snow_depth`, `snowfall`, `freezing_level_height`, `wind_speed_10m` su 3 quote reali (Livata 1.339 m, Campo dell'Osso 1.547 m, Monna dell'Orso 1.758 m); fallback satellitare su NASA GIBS (`dati/oggi.json`).
+- **Webcam (solo link diretti, nessun embed di terzi)**:
+  - RAMSAT panoramica 4K (diretta + 2 viste): `https://ramsat.it/webcam-montelivata/`
+  - Meteo Lazio RM-175 Centro Visite: `https://www.meteoregionelazio.it/rete/webcam.php?id=RM-175`
+  - livata.it / Orzella Sport: `https://livata.it/`
+  - Vedetta Aniene (Subiaco): `https://vedetta.org/webcam/italia/lazio/roma/fiume-aniene/`

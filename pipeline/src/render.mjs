@@ -88,8 +88,8 @@ function bboxDi(opt, area) {
   return area.bbox;
 }
 
-function regioneCon(pipeline, heading) {
-  return { ...pipeline.regione, headingDeg: heading ?? pipeline.regione.headingDeg };
+function regioneCon(pipeline, heading, mpp) {
+  return { ...pipeline.regione, headingDeg: heading ?? pipeline.regione.headingDeg, mpp: mpp ?? pipeline.stile.mpp ?? STILE.mpp };
 }
 
 function tileArea(area, bbox, regione, meta) {
@@ -128,7 +128,7 @@ async function costruisciPagina() {
   return dist;
 }
 
-async function apriPagina(browser, dist, areaId, heading, ss = 1) {
+async function apriPagina(browser, dist, areaId, heading, ss = 2, mpp = STILE.mpp) {
   const pagina = await browser.newPage({ viewport: { width: 1100, height: 800 } });
   const groundDir = path.join(DERIVED, areaId, "ground");
   const sceneDir = path.join(DERIVED, areaId, "scene");
@@ -152,7 +152,7 @@ async function apriPagina(browser, dist, areaId, heading, ss = 1) {
   pagina.on("console", (msg) => {
     if (msg.type() === "error") console.error("  [console]", msg.text());
   });
-  await pagina.goto(`http://iso.local/?heading=${heading}&ss=${ss}`);
+  await pagina.goto(`http://iso.local/?heading=${heading}&ss=${ss}&mpp=${mpp}`);
   await pagina.waitForFunction(() => window.ready === true, null, { timeout: 120_000 });
   return pagina;
 }
@@ -229,10 +229,11 @@ async function anteprime(area, pipeline, meta, headings) {
   mkdirSync(dir, { recursive: true });
   const dist = await costruisciPagina();
   const browser = await lancia();
-  const pagina = await apriPagina(browser, dist, area.id, headings[0], 1);
+  const mppA = area.mpp ?? pipeline.stile.mpp ?? STILE.mpp;
+  const pagina = await apriPagina(browser, dist, area.id, headings[0], 1, mppA);
   const file = [];
   for (const heading of headings) {
-    const regione = regioneCon(pipeline, heading);
+    const regione = regioneCon(pipeline, heading, mppA);
     const quadro = inquadratura(area.bbox, regione, meta, scena);
     const t0 = Date.now();
     const r = await pagina.evaluate((spec) => window.renderQuadro(spec), { ...quadro, heading });
@@ -338,7 +339,8 @@ async function renderArea(area, pipeline, opt) {
     throw new ErrorePrevisto(`Heading congelato a ${pipeline.regione.headingDeg}°. Le tile non si rigenerano con un altro azimut.`);
   }
   const heading = headingRichiesto ?? pipeline.regione.headingDeg;
-  const regione = regioneCon(pipeline, heading);
+  const mpp = area.mpp ?? pipeline.stile.mpp ?? STILE.mpp;
+  const regione = regioneCon(pipeline, heading, mpp);
   const bbox = bboxDi(opt, area);
 
   if (opt.anteprima) {
@@ -361,7 +363,7 @@ async function renderArea(area, pipeline, opt) {
   if (daFare.length) {
     const dist = await costruisciPagina();
     const browser = await lancia();
-    const pagina = await apriPagina(browser, dist, area.id, heading, 2);
+    const pagina = await apriPagina(browser, dist, area.id, heading, 2, mpp);
     for (const [tx, ty] of daFare) {
       const inizio = Date.now();
       try {
@@ -421,7 +423,7 @@ async function renderArea(area, pipeline, opt) {
     headingDeg: heading,
     headingStato: pipeline.regione.headingStato,
     pitchDeg: STILE.pitchDeg,
-    mpp: STILE.mpp,
+    mpp,
     tile: STILE.tile,
     tileTotali: tenute.length,
     disegnateOra: daFare.length,
@@ -432,7 +434,7 @@ async function renderArea(area, pipeline, opt) {
     altezzeCampione: { tile: `${campione[0]}_${campione[1]}`, ...altezze },
     mosaico: anteprima,
     mosaicoPx: [foglio.w, foglio.h],
-    cameraProva: cameraTile(0, 0, heading).half,
+    cameraProva: cameraTile(0, 0, heading, 4500, mpp).half,
   };
   writeFileSync(path.join(renderDir, "report.json"), JSON.stringify(report, null, 2));
   console.log(`  ${tutte.length} tile, ${secondi} s, mosaico ${anteprima}`);

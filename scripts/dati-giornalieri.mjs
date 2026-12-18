@@ -13,6 +13,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { ROOT } from "../pipeline/src/config.mjs";
+import { FONTE_IMPIANTI_URL, estraiStatoImpianti } from "../pipeline/src/impianti-livata.mjs";
 
 const UA = "subiaco-isometrica/0.1 (https://github.com/NVerlini/subiaco-isometrica)";
 const REPO = "pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica";
@@ -23,7 +24,7 @@ async function get(url, tipo = "json") {
   if (url.startsWith("https://api.github.com/") && process.env.GITHUB_TOKEN) headers.Authorization = "Bearer " + process.env.GITHUB_TOKEN;
   const r = await fetch(url, { headers, signal: AbortSignal.timeout(90000) });
   if (!r.ok) throw new Error(url + " HTTP " + r.status);
-  return tipo === "json" ? r.json() : Buffer.from(await r.arrayBuffer());
+  return tipo === "json" ? r.json() : tipo === "text" ? r.text() : Buffer.from(await r.arrayBuffer());
 }
 
 async function allerta() {
@@ -106,8 +107,15 @@ async function neve() {
   throw new Error("nessuna tessera utile negli ultimi 8 giorni");
 }
 
+async function impianti() {
+  const html = await get(FONTE_IMPIANTI_URL, "text");
+  const dato = estraiStatoImpianti(html, new Date().toISOString());
+  if (!dato) throw new Error("stato impianti non presente nel bollettino");
+  return dato;
+}
+
 const esito = { generato: new Date().toISOString() };
-for (const [nome, fn] of [["allerta", allerta], ["neve", neve]]) {
+for (const [nome, fn] of [["allerta", allerta], ["neve", neve], ["impianti", impianti]]) {
   try { esito[nome] = await fn(); console.log(nome, "ok"); }
   catch (err) { esito[nome] = null; console.warn(nome, "non disponibile:", err.message); }
 }

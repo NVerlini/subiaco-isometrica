@@ -14,9 +14,10 @@ import { solidiPonte } from "../src/ponte.mjs";
 
 const params = new URLSearchParams(location.search);
 const SS = Math.max(1, Math.min(3, Number(params.get("ss") || 1)));
+const MPP = Number(params.get("mpp") || STILE.mpp);
 const pipeline = await (await fetch("/config/pipeline.json")).json();
 const regione = pipeline.regione;
-const quadro = creaQuadro(regione);
+const quadro = creaQuadro({ ...regione, mpp: MPP });
 const geoidM = regione.geoidM;
 const origineQuota = regione.heightBase - 100;
 const passoQuota = regione.codificaAltezze.passoCm / 100;
@@ -83,8 +84,10 @@ const terreno = new THREE.Mesh(
   new THREE.MeshBasicMaterial({ color: 0xffffff }),
 );
 scena.add(terreno);
-const textureSuolo = new THREE.CanvasTexture(document.createElement("canvas"));
+let textureSuolo = new THREE.CanvasTexture(document.createElement("canvas"));
 textureSuolo.colorSpace = THREE.SRGBColorSpace;
+textureSuolo.generateMipmaps = false;
+textureSuolo.minFilter = THREE.LinearFilter;
 terreno.material.map = textureSuolo;
 
 const oggetti = new THREE.Group();
@@ -148,8 +151,8 @@ function rettangoloVista(x0px, y0px, x1px, y1px, heading) {
   const { right: r, up: v, dir: d } = assiPieni(heading);
   const xs = [];
   const ys = [];
-  for (const sx of [x0px * STILE.mpp, x1px * STILE.mpp]) {
-    for (const sy of [y0px * STILE.mpp, y1px * STILE.mpp]) {
+  for (const sx of [x0px * MPP, x1px * MPP]) {
+    for (const sy of [y0px * MPP, y1px * MPP]) {
       for (const u of [uMin - 20, uMax + 90]) {
         const t = (u + v[2] * sy) / d[2];
         xs.push(r[0] * sx - v[0] * sy + d[0] * t);
@@ -211,7 +214,7 @@ function coloriParte(parte, edificio) {
 
 function costruisciSuolo(box) {
   const [x0, y0, x1, y1] = box;
-  const cv = textureSuolo.image;
+  const cv = document.createElement("canvas");
   const lato = Math.max(x1 - x0, y1 - y0);
   const scala = Math.min(1.1, 1400 / Math.max(1, lato));
   cv.width = Math.max(8, Math.ceil((x1 - x0) * scala));
@@ -263,6 +266,26 @@ function costruisciSuolo(box) {
     ctx.lineWidth = Math.max(2, 14 * scala);
     ctx.stroke();
   }
+  for (const pista of sceneDoc.piste ?? []) {
+    const pts = (pista.linea ?? []).map(([lon, lat]) => aPx(...quadro.piano(lon, lat)));
+    if (pts.length < 2) continue;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]);
+    ctx.strokeStyle = "#b8cc78";
+    ctx.lineWidth = Math.max(4, 24 * scala);
+    ctx.stroke();
+  }
+  for (const imp of sceneDoc.impianti ?? []) {
+    if (imp.stato !== "attivo" || !imp.geometria || imp.geometria.length < 2) continue;
+    const pts = imp.geometria.map(([lon, lat]) => aPx(...quadro.piano(lon, lat)));
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]);
+    ctx.strokeStyle = "#6c7278";
+    ctx.lineWidth = Math.max(2, 5 * scala);
+    ctx.stroke();
+  }
   for (const strada of sceneDoc.strade ?? []) {
     if (strada.landmark === "ponte-san-francesco") continue;
     const pts = (strada.linea ?? []).map(([lon, lat]) => aPx(...quadro.piano(lon, lat)));
@@ -275,7 +298,15 @@ function costruisciSuolo(box) {
     ctx.lineWidth = Math.max(1, (strada.larghezzaM ?? 4) * scala * 0.85);
     ctx.stroke();
   }
+  const vecchia = textureSuolo;
+  textureSuolo = new THREE.CanvasTexture(cv);
+  textureSuolo.colorSpace = THREE.SRGBColorSpace;
+  textureSuolo.generateMipmaps = false;
+  textureSuolo.minFilter = THREE.LinearFilter;
   textureSuolo.needsUpdate = true;
+  terreno.material.map = textureSuolo;
+  terreno.material.needsUpdate = true;
+  vecchia.dispose();
 
   const step = meta.passoM;
   const nx = Math.ceil((x1 - x0) / step) + 1;
@@ -487,7 +518,7 @@ async function renderTile(tx, ty, heading) {
   const box = rettangoloVista(x0, y0, x1, y1, hdg);
   costruisciOggetti(box);
   costruisciSuolo(box);
-  piazza(cameraTile(tx, ty, hdg));
+  piazza(cameraTile(tx, ty, hdg, 4500, MPP));
   renderer.setSize(STILE.tile * SS, STILE.tile * SS, false);
   renderer.setRenderTarget(null);
   renderer.setClearColor(CIELO, 1);
@@ -513,7 +544,7 @@ async function renderQuadro(spec) {
   const box = rettangoloVista(spec.x0, spec.y0, spec.x1, spec.y1, hdg);
   costruisciOggetti(box);
   costruisciSuolo(box);
-  piazza(cameraRettangolo(spec.x0, spec.y0, spec.x1, spec.y1, hdg));
+  piazza(cameraRettangolo(spec.x0, spec.y0, spec.x1, spec.y1, hdg, 4500, MPP));
   renderer.setSize(spec.w, spec.h, false);
   renderer.setRenderTarget(null);
   renderer.setClearColor(CIELO, 1);

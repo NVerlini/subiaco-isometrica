@@ -12,10 +12,12 @@ on:
   push:
     branches:
       - main
-  # Ricostruzione giornaliera per i dati del giorno (allerta DPC e neve NASA GIBS):
-  # 06:00 UTC per l'ultima tessera satellitare, 15:30 UTC dopo il bollettino pomeridiano.
+  # Aggiornamento automatico dei dati del giorno (allerta DPC, neve NASA GIBS e stato impianti Monte Livata):
+  # 06:00, 08:00, 11:00 e 15:30 UTC (07:00, 09:00, 12:00 e 16:30 ora solare italiana).
   schedule:
     - cron: "0 6 * * *"
+    - cron: "0 8 * * *"
+    - cron: "0 11 * * *"
     - cron: "30 15 * * *"
 
 permissions:

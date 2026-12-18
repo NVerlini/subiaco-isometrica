@@ -29,6 +29,7 @@
     <p id="stato">Caricamento della mappa…</p>
     <div id="tessere"></div>
     <svg id="sentieri" aria-hidden="true"><path class="parco"></path><path class="tracce"></path></svg>
+    <svg id="piste-svg" aria-hidden="true"></svg>
     <div id="luce" aria-hidden="true"></div>
     <img id="luci-notte" alt="" aria-hidden="true" draggable="false">
     <img id="cornice" alt="" aria-hidden="true" draggable="false">
@@ -42,6 +43,10 @@
 
   <header id="testata" class="pannello">
     <h1>Subiaco Isometrica</h1>
+    <div id="selettore-regione" role="tablist" aria-label="Mappa">
+      <button type="button" data-regione="subiaco" role="tab" aria-selected="true">Subiaco</button>
+      <button type="button" data-regione="monte-livata" role="tab" aria-selected="false">Monte Livata</button>
+    </div>
     <p id="fonte" class="fonte">Caricamento</p>
     <button type="button" id="apri-luoghi" aria-expanded="false" aria-controls="luoghi">Luoghi</button>
     <button type="button" id="apri-giro">Scopri Subiaco</button>
@@ -64,6 +69,12 @@
     <button type="button" data-luce="pomeriggio" role="radio">Pomeriggio</button>
     <button type="button" data-luce="notte" role="radio">Notte</button>
   </div>
+  <div id="selettore-neve" class="pannello" role="radiogroup" aria-label="Neve" hidden>
+    <button type="button" data-stagione="live" role="radio" aria-checked="true">Live</button>
+    <button type="button" data-stagione="estate" role="radio" aria-checked="false">Senza neve</button>
+    <button type="button" data-stagione="inverno" role="radio" aria-checked="false">Innevata</button>
+  </div>
+  <p id="stato-neve" class="pannello" hidden></p>
   <p id="fase" class="pannello fase" hidden></p>
 
   <div id="zoom" class="pannello" role="group" aria-label="Zoom">
@@ -155,6 +166,8 @@
     <a href="https://livata.it/">livata.it</a>
     <span>·</span>
     <a href="https://ramsat.it/webcam-montelivata/">RAMSAT</a>
+    <span>·</span>
+    <a href="https://www.meteoregionelazio.it/rete/webcam.php?id=RM-175">Meteo Lazio</a>
     <span>·</span>
     <a href="https://vedetta.org/webcam/italia/lazio/roma/fiume-aniene/">Vedetta</a>
     <span>·</span>

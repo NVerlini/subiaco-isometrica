@@ -146,7 +146,7 @@ export async function esportaArea(area, pipeline, opt = {}) {
   const ox = Math.floor(x0 / block) * block;
   const oy = Math.floor(y0 / block) * block;
   const { right, up } = assi(pipeline.regione.headingDeg);
-  const m = STILE.mpp;
+  const m = area.mpp ?? pipeline.stile.mpp ?? STILE.mpp;
   const world = {
     id: pipeline.regione.id,
     title: pipeline.regione.titolo,
@@ -164,7 +164,7 @@ export async function esportaArea(area, pipeline, opt = {}) {
     camera: {
       headingDeg: pipeline.regione.headingDeg,
       pitchDeg: pipeline.stile.pitchDeg,
-      mpp: pipeline.stile.mpp,
+      mpp: m,
       tile: pipeline.stile.tileArte,
       origin: pipeline.regione.origine,
     },

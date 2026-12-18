@@ -1,0 +1,12 @@
+{
+  "area": "monte-livata",
+  "secondi": 149.77,
+  "zoom": [
+    2,
+    8
+  ],
+  "tileNative": 164,
+  "tileRender": 41,
+  "world": "/workspace/subiaco-isometrica-repo/web/tiles/monte-livata-estate/data/world.json",
+  "cartella": "/workspace/subiaco-isometrica-repo/web/tiles/monte-livata-estate/tiles/photo"
+}

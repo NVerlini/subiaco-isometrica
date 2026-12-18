@@ -9,6 +9,11 @@
 
 /** Pittogrammi in un quadrato 20×20, centrati in (10, 10). Tratto marrone, senza riempimento salvo dove indicato. */
 export const ICONE = {
+  seggiovia: { nome: "Seggiovia attiva", livello: "luogo", g: '<path d="M4 6 L16 4 M10 5 V11 M7 11 H13 M8 11 V16 M12 11 V16"/>' },
+  fondo: { nome: "Sci di fondo", livello: "luogo", g: '<path d="M3 15 L16 11 M4 17.5 L17 13.5"/><circle cx="10" cy="6.5" r="1.4"/>' },
+  info: { nome: "Centro visite", livello: "servizio", g: '<circle cx="10" cy="5.5" r="1"/><path d="M10 9 V15"/>' },
+  parco: { nome: "Area pubblica / picnic", livello: "dettaglio", g: '<path d="M4 10 H16 M6 13.5 H14 M8 10 L6.5 16 M12 10 L13.5 16"/>' },
+  luogo: { nome: "Località montana", livello: "luogo", g: '<path d="M4 15 L10 6 L16 15 Z M8.5 15 V11.5 H11.5 V15"/>' },
   chiesa: { nome: "Chiesa", livello: "luogo", g: '<path d="M10 3.6V16.4M6 7.6h8"/>' },
   monastero: { nome: "Monastero o convento", livello: "luogo", g: '<path d="M10 3.2v6.6M7.4 5.6h5.2M5 16.4v-3.6a5 3.6 0 0 1 10 0v3.6M4 16.4h12"/>' },
   castello: { nome: "Rocca o castello", livello: "luogo", g: '<path d="M5.5 16.4V6.4h1.8v1.8h1.8V6.4h1.8v1.8h1.8V6.4h1.8v10M4.5 16.4h11M9 16.4v-3a1 1 0 0 1 2 0v3"/>' },

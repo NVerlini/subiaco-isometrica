@@ -123,7 +123,7 @@ async function groundArea(area, regione) {
   const poligoniAcqua = [];
   for (const el of ground.elements ?? []) {
     const tags = el.tags ?? {};
-    const eAcqua = tags.natural === "water" || tags.waterway || tags.water;
+    const eAcqua = tags.natural === "water" || tags.water || (tags.waterway && tags.waterway !== "ditch" && tags.waterway !== "drain");
     if (!eAcqua) continue;
     const anelli = anelliSuolo(el);
     if (anelli.length && (tags.natural === "water" || tags.waterway === "riverbank" || tags.water)) {
