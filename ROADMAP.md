@@ -45,7 +45,7 @@ Esito (17 novembre 2026, dettaglio in `docs/fase2-render.md`): heading congelato
 - [x] Classe faggeta (WorldCover / `leaf_type=broadleaved`, quota > 1000 m) pronta per Livata
 - [x] Pittura delle 79 tile del centro abitato
 - [x] Estensione dipinta verso est lungo l'Aniene: Santa Scolastica e Sacro Speco dentro la mappa (86 tile)
-- [ ] Monte Livata e sua variante invernale
+- [x] Monte Livata e sua variante invernale (doppia piramide dipinta a 0,5 m/px, 41 tile, live su `main`)
 
 Esito (18 novembre 2026, dettaglio in `docs/fase3-painting.md`): `npm run paint` legge il render e il pass a 3 cm, costruisce le maschere (edificio, strada, acqua, bosco, faggeta) e fonde le finestre. Senza chiave non c'è rete. Le anteprime in `docs/` sono il mock su una finestra di prova. Il Ponte San Francesco (way/232122864) è un arco singolo nella mesh: le tile già renderizzate non sono state ridisegnate. Restano segnalati, senza bloccare, i 68 edifici senza quota misurata e gli split way/1047734686 e way/1180637482.
 
@@ -65,6 +65,9 @@ Esito (18 novembre 2026, dettaglio in `docs/fase3-painting.md`): `npm run paint`
 - [x] Natura: sorgenti e fontane, belvedere, grotte, rifugi, cime con quota, specie osservate su iNaturalist
 - [x] Servizi pratici (parcheggi, bagni, ricarica) da OSM; gli esercenti privati (bar, ristoranti, negozi, alloggi, campeggi) non sono sulla mappa né negli elenchi
 - [x] Comune: progetti finanziati (OpenCoesione, PNRR) e «Territorio e rischi» (zona sismica, IdroGEO, ISTAT)
+- [x] Qualità dell'aria live (Open-Meteo · CAMS Europa: EAQI, PM2.5, PM10, NO₂, O₃) nel riquadro compatto di Subiaco e Monte Livata
+- [x] Stato apertura impianti di Monte Livata in diretta (aggiornamento automatico 4 volte al giorno) e link diretti alle webcam verificate
+- [ ] Sezione produttori agricoli e allevatori locali di Subiaco e dintorni (vendita diretta e mercati, inserimento su adesione)
 
 Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apre una pagina statica. Legge la piramide AVIF in `data/web` (dipinta se `world.json` lo dice, altrimenti il render) e, se non c'è, genera uno schema di circa 60 KB. I sei luoghi di `config/areas.json` sono pin con scheda in italiano; il pixel usa la stessa proiezione ENU della FASE 2, heading 315°, alla quota del suolo. Open-Meteo, senza chiave, copre Subiaco e Monte Livata; il filtro notte segue alba e tramonto. «Segnala un errore» apre un'issue GitHub già compilata, senza token. I crediti stanno nel piè di pagina. Il traffico non c'è. Le tile non sono nel repository.
 
@@ -72,7 +75,7 @@ Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apr
 - [x] Preparazione hosting: GitHub Pages (workflow `pages.yml`, piramide leggera nel repository). `vercel.json` e `npm run publish:tiles` restano per un eventuale R2, non sono il percorso in uso.
 - [x] Pages attivo: https://nverlini.github.io/subiaco-isometrica/
 - [x] Documentazione: ATTRIBUTION, crediti OSM / Regione Lazio DBGT / Copernicus / ESA WorldCover / Open-Meteo / Mondo Isometrico / isometricworld
-- [x] Bozza del post su X che tagga @dom_gag_96, solo in docs/fase5-pubblicazione.md. Non pubblicato.
+- [x] Post di lancio pubblicati su X (Subiaco + monasteri con tag a @dom_gag_96, e Monte Livata con clip video interattiva)
 - [x] Aggiornamenti OSM: workflow manuale (cron mensile commentato) che rilancia fetch e check e segnala le differenze, senza pubblicare
 
 ## FASE 6 – Estensioni ad altri comuni (dopo Subiaco)
@@ -88,7 +91,7 @@ Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apr
 - [ ] Ogni post va preparato come bozza e pubblicato solo dopo conferma
 
 
-## Monte Livata (ramo `monte-livata`)
+## Monte Livata (pubblicata su `main`)
 - Scala dedicata `0,5 m/px` sull'area `[41.936, 13.1435, 41.9545, 13.194]` (41 tile: abitato di Livata, Campo dell'Osso, seggiovia e piste di Monna dell'Orso).
 - Doppia piramide dipinta allineata al pixel (**senza neve** e **innevata**) con cornice a nuvole dedicata (`cornice-livata.webp`) e peso complessivo del sito entro il limite di 50 MB.
 - Viewer multi-regione (**Subiaco** ↔ **Monte Livata**) con selettore neve **Live (default) / Senza neve / Innevata** guidato dai dati reali Open-Meteo alle 3 quote (1.339 m, 1.547 m, 1.758 m) con fallback NASA GIBS.
