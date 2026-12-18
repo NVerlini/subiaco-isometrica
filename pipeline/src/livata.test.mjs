@@ -9,6 +9,7 @@ import {
 } from "../../web/src/vista.mjs";
 import { REGIONI_EXTRA } from "../../scripts/tile-sito.mjs";
 import { WEBCAM } from "../../scripts/dati-livata.mjs";
+import { estraiStatoImpianti, formattaStatoImpianti } from "./impianti-livata.mjs";
 
 test("mpp è configurabile per regione: centro-storico resta 0.25 e monte-livata usa 0.5", () => {
   const aree = leggiAree().aree;
@@ -83,4 +84,32 @@ test("Monte Livata: doppia piramide versionata, info-livata con seggiovia/piste/
   // Webcam verificate con Meteo Lazio RM-175 e senza embed
   assert.ok(WEBCAM.some((w) => w.url.includes("RM-175")));
   assert.ok(WEBCAM.every((w) => w.incorporabile === false));
+});
+
+test("stato impianti live: estrae Aperto/Chiuso reale da JSON-LD SkiResort e non inventa mai se assente", () => {
+  const htmlChiuso = '<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"SkiResort","name":"Monte Livata","additionalProperty":[{"@type":"PropertyValue","name":"Resort status","value":"Chiuso"},{"@type":"PropertyValue","name":"Last snow report update","value":"2026-02-21"},{"@type":"PropertyValue","name":"Base snow depth","value":0}]}</script></head></html>';
+  const c = estraiStatoImpianti(htmlChiuso, "2026-12-18T13:45:00.000Z");
+  assert.equal(c.stato, "chiuso");
+  assert.equal(c.etichetta, "Chiuso");
+  assert.equal(c.aggiornatoBollettino, "2026-02-21");
+  const fc = formattaStatoImpianti(c);
+  assert.equal(fc.disponibile, true);
+  assert.equal(fc.badge, "Impianti: Chiusi");
+  assert.equal(fc.classe, "badge-chiuso");
+  assert.match(fc.oraBreve, /^18\/12 14:45$/);
+
+  const htmlAperto = '<html><head><script type="application/ld+json">{"@type":"SkiResort","name":"Monte Livata","additionalProperty":[{"name":"Resort status","value":"Aperto"},{"name":"Open lifts","value":1},{"name":"Last snow report update","value":"2026-12-20"}]}</script></head></html>';
+  const a = estraiStatoImpianti(htmlAperto, "2026-12-20T08:00:00.000Z");
+  assert.equal(a.stato, "aperto");
+  assert.equal(a.impiantiAperti, 1);
+  const fa = formattaStatoImpianti(a);
+  assert.equal(fa.badge, "Impianti: Aperti (1)");
+  assert.equal(fa.classe, "badge-aperto");
+
+  // Nessuno stato esplicito -> null, mai inventato
+  assert.equal(estraiStatoImpianti("<html><body>Nessun dato</body></html>"), null);
+  assert.equal(estraiStatoImpianti('<html><script type="application/ld+json">{"@type":"SkiResort","additionalProperty":[{"name":"Resort status","value":"Sconosciuto"}]}</script></html>'), null);
+  const fNull = formattaStatoImpianti(null);
+  assert.equal(fNull.disponibile, false);
+  assert.equal(fNull.linkTesto, "Verifica su livata.it ↗");
 });

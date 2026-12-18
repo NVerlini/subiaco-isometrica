@@ -175,7 +175,7 @@ const geoBlocco = (lat, lon) => {
 
 const tsOsm = osm.osm3s?.timestamp_osm_base ?? "";
 const OGGI = new Date().toISOString().slice(0, 10);
-const FONTE_OSM = { t: "© contributori OpenStreetMap (ODbL), snapshot " + tsOsm.slice(0, 10), u: "https://www.openstreetmap.org/copyright" };
+const FONTE_OSM = { t: "© contributori OpenStreetMap (ODbL), dati del " + tsOsm.slice(0, 10), u: "https://www.openstreetmap.org/copyright" };
 const titolo = (s) => String(s).toLowerCase().replace(/(^|[\s'"(.-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 
 const hotspot = [];
@@ -336,10 +336,10 @@ for (const p of PISTE_UFFICIALI) {
 const cimeOsm = nodi.elements.filter((n) => n.tags?.natural === "peak" && n.tags.name && n.tags.ele);
 const vicine = cimeOsm.filter((n) => Math.hypot((n.lat - 41.93978) * 111, (n.lon - 13.14658) * 82) <= 9 && Number(n.tags.ele) >= 1500)
   .sort((a, b) => Number(b.tags.ele) - Number(a.tags.ele))
-  .map((n) => ({ testo: n.tags.name + " · " + Number(n.tags.ele).toLocaleString("it-IT") + " m (OSM)" + (Math.abs(Math.round(quota(n.lat, n.lon)) - Number(n.tags.ele)) > 30 ? " · DEM " + Math.round(quota(n.lat, n.lon)) + " m" : "") }));
+  .map((n) => ({ testo: n.tags.name + " · " + Number(n.tags.ele).toLocaleString("it-IT") + " m" + (Math.abs(Math.round(quota(n.lat, n.lon)) - Number(n.tags.ele)) > 30 ? " · modello del terreno " + Math.round(quota(n.lat, n.lon)) + " m" : "") }));
 const geoLivata = geoBlocco(41.94735, 13.1875);
 const livata = {
-  id: "monte-livata", nome: "Monte Livata e Monna dell'Orso", categoria: "Natura", sezione: "natura", sottotitolo: "Comprensorio sciistico · fuori dall'area dipinta",
+  id: "monte-livata", nome: "Monte Livata e Monna dell'Orso", categoria: "Natura", sezione: "natura", sottotitolo: "Comprensorio sciistico dei Monti Simbruini",
   racconto: LIVATA_TESTO,
   osm: "node/8220499068",
   blocchi: [
@@ -351,7 +351,7 @@ const livata = {
       fonte: { t: "livata.it, planimetria generale Monna dell'Orso", u: "https://livata.it/skimap.jpg" },
     },
     { titolo: "Punti di servizio alla base (planimetria)", voci: IMPIANTO.servizi.map((s) => ({ testo: s })), fonte: { t: "livata.it, planimetria generale", u: "https://livata.it/skimap.jpg" } },
-    { titolo: "Cime vicine", testo: "Quote OSM; DEM Copernicus indicato dove differisce di oltre 30 m.", voci: vicine, fonte: FONTE_OSM },
+    { titolo: "Cime vicine", testo: "Quote in metri sul livello del mare.", voci: vicine, fonte: FONTE_OSM },
     { titolo: "Webcam", webcam: WEBCAM.filter((w) => w.zona === "livata") },
     { id: "oggi-livata" },
     ...(geoLivata ? [geoLivata] : []),
@@ -371,13 +371,12 @@ const pompieri = puntoOsm("fire_station")[0];
 const indirizzoDi = (e) => [e?.tags?.["addr:street"], e?.tags?.["addr:housenumber"]].filter(Boolean).join(" ");
 const serviziComune = {
   id: "servizi-subiaco", nome: "Servizi essenziali di Subiaco", categoria: "Servizi", sezione: "servizi", sottotitolo: "Emergenze, sanità, scuole · dati ufficiali e OSM",
-  racconto: "Un riepilogo da fonti aperte. Dove OpenStreetMap non ha il dato lo diciamo, invece di indovinarlo.",
+  racconto: "Un riepilogo dei servizi essenziali di Subiaco da fonti aperte.",
   blocchi: [
     { titolo: "Emergenze", righe: [
       ["Numero unico di emergenza", "112"],
-      ospedale ? ["Ospedale", (ospedale.tags.name ?? "Ospedale") + " (OSM)"] : null,
-      pompieri ? ["Vigili del fuoco", (pompieri.tags.name ?? "Distaccamento") + (indirizzoDi(pompieri) ? ", " + indirizzoDi(pompieri) : "") + " (OSM)"] : null,
-      ["Carabinieri, polizia, guardia medica", "non risultano in OpenStreetMap nel comune: da verificare su fonti ufficiali"],
+      ospedale ? ["Ospedale", (ospedale.tags.name ?? "Ospedale")] : null,
+      pompieri ? ["Vigili del fuoco", (pompieri.tags.name ?? "Distaccamento") + (indirizzoDi(pompieri) ? ", " + indirizzoDi(pompieri) : "")] : null,
     ].filter(Boolean), fonte: FONTE_OSM },
     { titolo: "Farmacie (elenco ufficiale)", voci: salute.map((r) => ({ testo: titolo(r.descrizione_farmacia) + " · " + r.indirizzo })), fonte: FONTE_SALUTE },
     { titolo: "Scuole statali (elenco ufficiale)", voci: mim.map((r) => ({ testo: titolo(r.DENOMINAZIONESCUOLA) + " · " + titolo(r.DESCRIZIONETIPOLOGIAGRADOISTRUZIONESCUOLA) + " · " + titolo(r.INDIRIZZOSCUOLA) })), fonte: FONTE_MIM },
@@ -395,7 +394,7 @@ const dataIt = (iso) => String(iso).slice(0, 10).split("-").reverse().join("/");
 const extraNuovi = [];
 // Snapshot OSM dei nuovi punti (natura, servizi pratici): data dal file stesso.
 const tsNuovi = leggiSe("osm-natura.json")?.osm3s?.timestamp_osm_base ?? leggiSe("osm-pratici.json")?.osm3s?.timestamp_osm_base ?? null;
-const FONTE_OSM_N = tsNuovi ? { t: "© contributori OpenStreetMap (ODbL), snapshot " + dataIt(tsNuovi), u: "https://www.openstreetmap.org/copyright" } : FONTE_OSM;
+const FONTE_OSM_N = tsNuovi ? { t: "© contributori OpenStreetMap (ODbL), dati del " + dataIt(tsNuovi), u: "https://www.openstreetmap.org/copyright" } : FONTE_OSM;
 const dentroVisibile = (p) => nelPoligono(p, area) && alfa(p[0], p[1]) < 160;
 const visibile = (poly) => inArea(poly) && copertura(poly) <= 0.6;
 const cerchioH = (lon, lat, metri, h) => {
@@ -413,7 +412,7 @@ function areaPunto(lat, lon, idOsm, metri = 5) {
   return { poly: cerchioH(lon, lat, metri, h), ic: arr(proietta(lon, lat, h)) };
 }
 const centroLinee = (linee) => { const t = linee.flat(); return [Math.round(t.reduce((s, p) => s + p[0], 0) / t.length), Math.round(t.reduce((s, p) => s + p[1], 0) / t.length)]; };
-const quotaTesto = (t, lat, lon) => (t.ele ? numero(Number(t.ele)) + " m (OSM)" : Number.isFinite(quota(lat, lon)) ? "circa " + numero(Math.round(quota(lat, lon))) + " m (DEM Copernicus)" : null);
+const quotaTesto = (t, lat, lon) => (t.ele ? numero(Number(t.ele)) + " m" : Number.isFinite(quota(lat, lon)) ? "circa " + numero(Math.round(quota(lat, lon))) + " m" : null);
 
 // 6a. Sentieri e cammini (relazioni OSM route=hiking/foot/mtb) e Parco dei Monti Simbruini
 const DIR_REL = path.join(DIR, "osm-rel");
@@ -435,11 +434,11 @@ const trattiVisibili = (linee) => {
 const lunghezzaPx = (linee) => linee.reduce((s, l) => s + l.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0), 0);
 const RETE = { iwn: "internazionale", nwn: "nazionale", rwn: "regionale", lwn: "locale" };
 const GESTORE_ENTE = /parco|cai|ente|associa|regione|comune|club|federa|sez\.|pnr|european|ramblers/i;
-const FONTE_OSM_ROTTE = { t: "© contributori OpenStreetMap (ODbL), relazioni dei percorsi, snapshot " + dataIt(new Date().toISOString()), u: "https://www.openstreetmap.org/copyright" };
+const FONTE_OSM_ROTTE = { t: "© contributori OpenStreetMap (ODbL), relazioni dei percorsi, dati del " + dataIt(new Date().toISOString()), u: "https://www.openstreetmap.org/copyright" };
 const elencoSentieri = leggiSe("osm-sentieri.json");
 let nSentieri = 0; let nSentieriMappa = 0;
 if (elencoSentieri) {
-  FONTE_OSM_ROTTE.t = "© contributori OpenStreetMap (ODbL), relazioni dei percorsi, snapshot " + dataIt(elencoSentieri.osm3s?.timestamp_osm_base ?? OGGI);
+  FONTE_OSM_ROTTE.t = "© contributori OpenStreetMap (ODbL), relazioni dei percorsi, dati del " + dataIt(elencoSentieri.osm3s?.timestamp_osm_base ?? OGGI);
   const rel = elencoSentieri.elements.filter((x) => x.type === "relation").sort((a, b) => a.id - b.id);
   const base = (t) => t.name ?? (t.ref ? (t.route === "mtb" ? "Percorso MTB " : "Sentiero ") + t.ref : "Percorso senza nome");
   const quanti = {}; for (const r of rel) quanti[base(r.tags)] = (quanti[base(r.tags)] ?? 0) + 1;
@@ -460,11 +459,11 @@ if (elencoSentieri) {
       t.from ? ["Da", t.from] : null,
       t.to ? ["A", t.to] : null,
       t.cai_scale ? ["Difficoltà CAI", SCALA_CAI[t.cai_scale] ?? t.cai_scale] : null,
-      ["Lunghezza", "circa " + km + " (calcolata dalla geometria OSM)"],
-      t.distance ? ["Lunghezza dichiarata", String(t.distance).replace(".", ",") + (/[a-z]/i.test(t.distance) ? "" : " km") + " (tag OSM)"] : null,
-      t.ascent ? ["Dislivello in salita", t.ascent + " m (tag OSM)"] : null,
-      t.descent ? ["Dislivello in discesa", t.descent + " m (tag OSM)"] : null,
-      t["duration:forward"] || t.duration ? ["Durata indicata", (t["duration:forward"] ?? t.duration) + " h (tag OSM)"] : null,
+      ["Lunghezza", "circa " + km],
+      t.distance ? ["Lunghezza dichiarata", String(t.distance).replace(".", ",") + (/[a-z]/i.test(t.distance) ? "" : " km") + " (OpenStreetMap)"] : null,
+      t.ascent ? ["Dislivello in salita", t.ascent + " m (OpenStreetMap)"] : null,
+      t.descent ? ["Dislivello in discesa", t.descent + " m (OpenStreetMap)"] : null,
+      t["duration:forward"] || t.duration ? ["Durata indicata", (t["duration:forward"] ?? t.duration) + " h (OpenStreetMap)"] : null,
       t.network && RETE[t.network] ? ["Rete", RETE[t.network]] : null,
       t.operator && GESTORE_ENTE.test(t.operator) ? ["Gestore", t.operator] : null,
     ].filter(Boolean);
@@ -501,7 +500,7 @@ if (gParco) {
     fonti: [FONTE_OSM, t.wikidata ? fonteWd(t.wikidata) : null, t.website ? { t: "Sito del Parco", u: t.website } : null].filter(Boolean),
   };
   schede["parco-simbruini"] = scheda;
-  if (parcoSullaMappa) hotspot.push({ id: "parco-simbruini", nome: t.name, categoria: "Natura", sotto: "Confine del Parco (OSM)", linee: tratti, w: 34, sentiero: true, parco: true });
+  if (parcoSullaMappa) hotspot.push({ id: "parco-simbruini", nome: t.name, categoria: "Natura", sotto: "Confine del Parco", linee: tratti, w: 34, sentiero: true, parco: true });
   extraNuovi.push({ id: "parco-simbruini", nome: "Parco naturale regionale dei Monti Simbruini", categoria: "Natura", sezione: "natura", sottotitolo: "Area protetta · " + (t["ref:EUAP"] ?? "") + (parcoSullaMappa ? " · confine sulla mappa" : ""), scheda: true, centro: parcoSullaMappa ? centroLinee(tratti) : null, osm: "relation/17278735" });
 }
 
@@ -523,7 +522,7 @@ if (nat) {
     const id = "osm-" + x.type[0] + x.id;
     const nome = t.name ?? tipo;
     const qt = quotaTesto(t, c.lat, c.lon);
-    if (tipo === "Cima") { if (t.ele) cime.push({ ele: Number(t.ele), testo: nome + " · " + numero(Number(t.ele)) + " m (OSM)" + (Math.abs(Math.round(quota(c.lat, c.lon)) - Number(t.ele)) > 30 && Number.isFinite(quota(c.lat, c.lon)) ? " · DEM " + numero(Math.round(quota(c.lat, c.lon))) + " m" : ""), u: urlOsm(x.type, x.id) }); continue; }
+    if (tipo === "Cima") { if (t.ele) cime.push({ ele: Number(t.ele), testo: nome + " · " + numero(Number(t.ele)) + " m" + (Math.abs(Math.round(quota(c.lat, c.lon)) - Number(t.ele)) > 30 && Number.isFinite(quota(c.lat, c.lon)) ? " · modello del terreno " + numero(Math.round(quota(c.lat, c.lon))) + " m" : ""), u: urlOsm(x.type, x.id) }); continue; }
     const acquatico = ICONA_NATURA[tipo] === "fonte";
     const righe = [["Tipo", tipo], t.name ? ["Nome", t.name] : null, qt ? ["Quota", qt] : null, t.description ? ["Descrizione (OSM)", t.description] : null, t.operator ? ["Gestore", t.operator] : null].filter(Boolean);
     const scheda = { osm: x.type + "/" + x.id, descrizione: null, righe, foto: [], blocchi: acquatico ? [{ testo: NOTA_ACQUA }] : [], fonti: [FONTE_OSM_N] };
@@ -538,9 +537,9 @@ if (nat) {
     racconto: "Le cime con nome e quota in OpenStreetMap tra Subiaco, Monte Livata e Campo dell'Osso. Dove il modello del terreno Copernicus differisce di oltre 30 m lo indichiamo.",
     blocchi: [{ titolo: "Dalla più alta", voci: cime.map(({ testo, u }) => ({ testo, u })), fonte: FONTE_OSM_N }], fonti: [FONTE_OSM, { t: "Copernicus DEM GLO-30", u: "https://doi.org/10.5270/ESA-c5d3d65" }] });
   if (acqua.length) extraNuovi.push({ id: "natura-acqua", nome: "Sorgenti e fontane", categoria: "Natura", sezione: "natura", sottotitolo: acqua.length + " punti d'acqua in OpenStreetMap",
-    racconto: "Sorgenti, fontane e fontanelle mappate in OpenStreetMap tra Subiaco e Monte Livata.", blocchi: [{ testo: NOTA_ACQUA, voci: acqua, fonte: FONTE_OSM_N }], fonti: [FONTE_OSM_N] });
+    racconto: "Sorgenti, fontane e fontanelle tra Subiaco e Monte Livata.", blocchi: [{ testo: NOTA_ACQUA, voci: acqua, fonte: FONTE_OSM_N }], fonti: [FONTE_OSM_N] });
   if (panorami.length) extraNuovi.push({ id: "natura-panorami", nome: "Belvedere, grotte e rifugi", categoria: "Natura", sezione: "natura", sottotitolo: panorami.length + " luoghi in OpenStreetMap",
-    racconto: "Punti panoramici, grotte, rifugi e ripari mappati in OpenStreetMap.", blocchi: [{ voci: panorami, fonte: FONTE_OSM_N }], fonti: [FONTE_OSM_N] });
+    racconto: "Punti panoramici, grotte, rifugi e ripari tra Subiaco e i Monti Simbruini.", blocchi: [{ voci: panorami, fonte: FONTE_OSM_N }], fonti: [FONTE_OSM_N] });
 }
 const specie = leggiSe("inat-specie.json");
 const osserv = leggiSe("inat-osservazioni.json");
@@ -564,8 +563,8 @@ if (specie?.results?.length) {
   }
   nSpecie = specie.total_results; nFotoInat = foto.length;
   extraNuovi.push({ id: "natura-specie", nome: "Natura: specie osservate", categoria: "Natura", sezione: "natura", sottotitolo: numero(specie.total_results) + " specie su iNaturalist entro 8 km",
-    racconto: "Piante e animali osservati davvero intorno a Subiaco e verificati dalla comunità di iNaturalist (qualità «ricerca»), entro 8 km dal centro. Per ogni gruppo le specie con più osservazioni.",
-    dati: { foto, blocchi: [...blocchi.map((b) => ({ ...b, fonte: undefined })), { testo: "Foto solo con licenza CC0, CC BY o CC BY-SA, con autore e licenza sotto ciascuna. I conteggi cambiano nel tempo: questo è lo snapshot del " + dataIt(specie.scaricato) + ".", fonte: FONTE_INAT }], fonti: [FONTE_INAT] } });
+    racconto: "Piante e animali osservati intorno a Subiaco e segnalati dalla comunità di iNaturalist, entro 8 km dal centro. Per ogni gruppo le specie con più osservazioni.",
+    dati: { foto, blocchi: [...blocchi.map((b) => ({ ...b, fonte: undefined })), { testo: "Foto solo con licenza CC0, CC BY o CC BY-SA, con autore e licenza sotto ciascuna. I conteggi cambiano nel tempo: dati aggiornati al " + dataIt(specie.scaricato) + ".", fonte: FONTE_INAT }], fonti: [FONTE_INAT] } });
 }
 
 // 6c. Servizi pratici: parcheggi, bagni pubblici, ricarica, defibrillatori, bancomat (OSM)
@@ -600,10 +599,9 @@ if (prat) {
     sezioniPratiche[tipo].push({ testo: nome + (t.name ? "" : "") + (t.fee === "yes" ? " · a pagamento" : t.fee === "no" ? " · gratuito" : "") + (t.capacity ? " · " + t.capacity + " posti" : "") + (sulla ? " · sulla mappa" : ""), u: urlOsm(x.type, x.id) });
   }
   const blocchiPratici = Object.entries(sezioniPratiche).filter(([, v]) => v.length).map(([k, v]) => ({ titolo: k + " (" + v.length + ")", voci: v }));
-  if (!sezioniPratiche.Defibrillatore.length) blocchiPratici.push({ titolo: "Defibrillatori", testo: "Nessun defibrillatore risulta mappato in OpenStreetMap nella zona (snapshot del " + dataIt(prat.osm3s?.timestamp_osm_base ?? OGGI) + "). Se ne conosci uno, puoi aggiungerlo su OpenStreetMap.", link: { t: "Aggiungi una nota su OpenStreetMap", u: "https://www.openstreetmap.org/note/new#map=16/41.92609/13.09482" } });
   blocchiPratici.forEach((b) => { b.fonte = FONTE_OSM_N; });
   extraNuovi.push({ id: "servizi-pratici", nome: "Servizi pratici", categoria: "Servizi", sezione: "servizi", sottotitolo: "Parcheggi, bagni pubblici, ricarica · OpenStreetMap",
-    racconto: "Parcheggi, bagni pubblici, colonnine di ricarica e altri servizi mappati in OpenStreetMap tra Subiaco e Monte Livata. Quelli nell'area dipinta hanno il loro simbolo sulla mappa.",
+    racconto: "Parcheggi, bagni pubblici, colonnine di ricarica e altri servizi tra Subiaco e Monte Livata. Quelli sulla mappa hanno il loro simbolo.",
     blocchi: blocchiPratici, fonti: [FONTE_OSM_N] });
 }
 
@@ -726,7 +724,7 @@ console.log("Territorio e rischi:", blocchiRischi.length, "blocchi; popolazione"
 mkdirSync(path.dirname(OUT), { recursive: true });
 const testo = JSON.stringify({
   generato: OGGI,
-  fonte: "© contributori OpenStreetMap (ODbL), snapshot " + tsOsm.slice(0, 10) + "; altezze Regione Lazio DBGT/CTR (CC BY 4.0); Wikidata (CC0); Wikimedia Commons (licenza per file); ICCD; ISPRA; INGV; Ministero della Salute, MIM, MIMIT (IODL 2.0); livata.it; iNaturalist (licenza per foto); OpenCoesione e Italia Domani (CC BY 4.0); ISPRA IdroGEO e ISTAT (CC BY 4.0); Protezione Civile.",
+  fonte: "© contributori OpenStreetMap (ODbL), dati del " + tsOsm.slice(0, 10) + "; altezze Regione Lazio DBGT/CTR (CC BY 4.0); Wikidata (CC0); Wikimedia Commons (licenza per file); ICCD; ISPRA; INGV; Ministero della Salute, MIM, MIMIT (IODL 2.0); livata.it; iNaturalist (licenza per foto); OpenCoesione e Italia Domani (CC BY 4.0); ISPRA IdroGEO e ISTAT (CC BY 4.0); Protezione Civile.",
   hotspot, schede, terremoti, extra: [livata, ...extraNuovi.filter((e) => e.sezione === "natura"), ...extraNuovi.filter((e) => e.sezione === "sentieri"), ...extraNuovi.filter((e) => e.sezione === "servizi"), serviziComune, ...extraNuovi.filter((e) => e.sezione === "comune")],
 });
 writeFileSync(OUT, testo);

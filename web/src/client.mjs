@@ -56,7 +56,7 @@ let gesto = null;
 const scala = () => 2 ** (sv.zoom - ZOOM_NATIVO);
 const radiceTile = baseTile();
 const MARGINE_BORDO = 420;
-const NOTA_DINTORNI = "Fuori dall'area dipinta: la mappa copre il centro di Subiaco. Qui le informazioni, senza mappa.";
+const NOTA_DINTORNI = "Questo luogo è fuori dalla mappa dipinta di Subiaco.";
 const CHIAVE_TIMBRI = "subiaco-isometrica:timbri";
 const CHIAVE_LUCE = "subiaco-isometrica:luce";
 
@@ -672,7 +672,7 @@ function aggiornaBottoniNeve() {
     statoNeveEl.hidden = false;
     statoNeveEl.textContent = sv.stagione === "live"
       ? sv.neveLive.sintesi
-      : (eff === "inverno" ? "Vista manuale: innevata" : "Vista manuale: senza neve") + " (" + sv.neveLive.sintesi + ")";
+      : (eff === "inverno" ? "Vista innevata" : "Vista senza neve") + " · " + sv.neveLive.sintesi;
   } else {
     statoNeveEl.hidden = true;
   }
@@ -686,6 +686,24 @@ function disegnaMeteoLivata() {
   titolo.querySelector(".dove").textContent = "Monte Livata";
   titolo.querySelector(".quanto").textContent = sv.neveLive?.sintesi ?? "Live";
   meteo.appendChild(titolo);
+  const imp = formattaStatoImpianti(sv.oggi?.impianti);
+  const rImp = document.createElement("p");
+  rImp.className = "riga-impianti";
+  const sDove = document.createElement("span");
+  sDove.className = "dove";
+  const badge = document.createElement("span");
+  badge.className = "badge-impianti " + imp.classe;
+  badge.textContent = imp.badge;
+  sDove.append(badge);
+  const sQuanto = document.createElement("span");
+  sQuanto.className = "quanto";
+  if (imp.oraBreve) sQuanto.append(imp.oraBreve + " · ");
+  const aImp = document.createElement("a");
+  aImp.href = imp.linkUrl; aImp.target = "_blank"; aImp.rel = "noopener noreferrer";
+  aImp.textContent = imp.linkTesto;
+  sQuanto.append(aImp);
+  rImp.append(sDove, sQuanto);
+  meteo.appendChild(rImp);
   if (Array.isArray(sv.meteoLivata)) {
     for (const p of sv.meteoLivata) {
       const riga = document.createElement("p");
@@ -1038,7 +1056,7 @@ try {
     sv.info = i; sv.perId = new Map(i.hotspot.map((h) => [h.id, h]));
     preparaSimboli(); preparaLegenda(); preparaElenco(); disegna();
   }).catch((e) => console.warn(e));
-  json("dati/oggi.json").then((o) => { sv.oggi = o; }).catch(() => {});
+  json("dati/oggi.json").then((o) => { sv.oggi = o; if (sv.regione === "monte-livata") disegnaMeteoLivata(); }).catch(() => {});
   cacheRegioni[""] = { world, indice };
   window.cambiaRegione = cambiaRegione;
   window.cambiaStagioneLivata = cambiaStagioneLivata;

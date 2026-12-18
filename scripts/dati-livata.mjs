@@ -20,14 +20,13 @@ export const IMPIANTO = {
     ["Quota", "da circa 1.618 m a circa 1.758 m"],
     ["Inaugurazione", "2013"],
     ["Gestore", "C.E.S.A. S.r.l., Roma"],
-    ["Altri impianti", "nessuno skilift: la planimetria ufficiale mostra solo la seggiovia"],
   ],
-  nota: "Quote e anno da Wikipedia (voce Monte Livata); la pagina del gestore conferma l'impianto di risalita a Monna dell'Orso ma non riporta le quote. Lo stato di apertura va verificato sui canali di livata.it o del gestore.",
+  nota: "Quote e anno da Wikipedia (voce Monte Livata). Per orari e apertura consulta livata.it.",
   fonti: [],
   servizi: ["A · Biglietteria e noleggio", "B · Parcheggio", "C · Partenza seggiovia", "D · Arrivo seggiovia", "E · Bar e ristoro"],
 };
 
-export const LIVATA_TESTO = "Monte Livata, nel comune di Subiaco, è divisa in tre zone: la principale a 1.350 m, con la maggior parte di servizi e negozi, il Centro sportivo dell'Anello e la slittinovia; Campo dell'Osso a 1.550 m, base per la maggior parte delle escursioni, con il Family Park e la pista da fondo «Tricolore»; Monna dell'Orso a 1.650 m, sede della seggiovia e partenza della sterrata per la vetta di Monte Autore e per il principale punto panoramico. Non è dipinta sulla mappa: qui trovi le informazioni verificate.";
+export const LIVATA_TESTO = "Monte Livata, nel comune di Subiaco, è divisa in tre zone: la principale a 1.350 m, con la maggior parte di servizi e negozi, il Centro sportivo dell'Anello e la slittinovia; Campo dell'Osso a 1.550 m, base per la maggior parte delle escursioni, con il Family Park e la pista da fondo «Tricolore»; Monna dell'Orso a 1.650 m, sede della seggiovia e partenza della sterrata per la vetta di Monte Autore e per il principale punto panoramico. Per esplorarla sulla mappa dipinta scegli «Monte Livata» in alto.";
 
 /** Webcam verificate: nessun fornitore dichiara che l'incorporamento da siti terzi sia consentito, quindi solo link. */
 export const WEBCAM = [

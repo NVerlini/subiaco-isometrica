@@ -28,14 +28,14 @@ const POSTI = {
     lon: 13.09482,
     quotaOrtometrica: 497.9,
     lato: "destra",
-    scheda: "Castello sul costone sopra il borgo. È l'origine della proiezione. In OpenStreetMap il nome è Rocca Abbaziale: «Rocca dei Borgia» non compare nei tag.",
+    scheda: "Castello sul costone sopra il borgo, affacciato sui tetti del centro storico e sulla valle dell'Aniene.",
   },
   "ponte-san-francesco": {
     lat: 41.92427,
     lon: 13.08917,
     quotaOrtometrica: 372.8,
     lato: "sinistra",
-    scheda: "Ponte pedonale sull'Aniene, all'ingresso del paese. In OpenStreetMap si chiama «Ponte San Francesco», senza «di».",
+    scheda: "Ponte pedonale sull'Aniene, all'ingresso del paese, tra le case del borgo e il fiume.",
   },
   "santa-scolastica": {
     lat: 41.91846,
@@ -49,21 +49,21 @@ const POSTI = {
     lon: 13.11814,
     quotaOrtometrica: 633.6,
     lato: "destra",
-    scheda: "Monastero di San Benedetto, aggrappato alla parete sopra il fiume. In OpenStreetMap: «Monastero di San Benedetto Sacro Speco».",
+    scheda: "Monastero di San Benedetto, aggrappato alla parete sopra il fiume.",
   },
   "seggiovia-monna-dell-orso": {
     lat: 41.949461,
     lon: 13.184623,
     quotaOrtometrica: 1669,
     lato: "sinistra",
-    scheda: "Unico impianto di risalita indicato come attivo a Monte Livata. Il punto è a metà fra le due stazioni della way OSM. Gli altri aerialway della zona non sono segnati come attivi.",
+    scheda: "Seggiovia quadriposto che serve le piste da discesa di Monna dell'Orso.",
   },
   "sci-fondo-campo-dell-osso": {
     lat: 41.94813,
     lon: 13.16653,
     quotaOrtometrica: 1543.2,
     lato: "destra",
-    scheda: "Pista di fondo prioritaria per il progetto. Al 15 novembre 2026 in OpenStreetMap non risulta un tracciato piste:type=nordic: il punto è il luogo Campo dell'Osso, non una pista rilevata.",
+    scheda: "Pista di sci di fondo sull'altopiano di Campo dell'Osso, a circa 1.550 m.",
   },
 };
 

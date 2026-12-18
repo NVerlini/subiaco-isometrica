@@ -299,7 +299,7 @@ async function generaQuoteEInfo() {
     titolo: "Webcam live di Monte Livata",
     righe: webcamLivata.map((wc) => [wc.fornitore, wc.nome]),
     link: webcamLivata.map((wc) => ({ t: wc.nome, u: wc.url })),
-    fonte: { t: "Link diretti verificati (nessun embed di terzi)", u: "https://ramsat.it/webcam-montelivata/" },
+    fonte: { t: "Webcam di Monte Livata", u: "https://ramsat.it/webcam-montelivata/" },
   };
   const fonteOsm = (osmId) => ({ t: "OpenStreetMap (" + osmId + ", ODbL)", u: "https://www.openstreetmap.org/" + osmId });
 
@@ -317,15 +317,14 @@ async function generaQuoteEInfo() {
       linea, w: 34, punto: mid, colore: "#b45309",
     });
     schede[id] = {
-      id, nome: "Seggiovia Monna dell'Orso", categoria: "Impianto attivo",
-      sottotitolo: "Unico impianto di risalita attivo · " + Math.min(q1, q2) + "–" + Math.max(q1, q2) + " m",
-      racconto: "La seggiovia quadriposto di Monna dell'Orso serve le sette piste da discesa del comprensorio di Monte Livata. I vecchi skilift della zona Bandita sono dismessi e non sono rappresentati.",
+      id, nome: "Seggiovia Monna dell'Orso", categoria: "Impianto di risalita",
+      sottotitolo: "Seggiovia quadriposto · " + Math.min(q1, q2) + "–" + Math.max(q1, q2) + " m",
+      racconto: "La seggiovia quadriposto di Monna dell'Orso (1.606–1.742 m) serve le sette piste da discesa del comprensorio di Monte Livata.",
       righe: [
-        ["Stato", "Attivo (unico impianto operativo)"],
         ["Lunghezza", lunghezzaMetri(coords) + " m"],
         ["Quota stazioni", Math.min(q1, q2) + " m → " + Math.max(q1, q2) + " m (dislivello " + Math.abs(q2 - q1) + " m)"],
       ],
-      blocchi: [{ id: "live-neve" }, bloccoWebcam],
+      blocchi: [{ id: "live-impianti" }, { id: "live-neve" }, bloccoWebcam],
       fonti: [fonteOsm("way/131304704")],
     };
   }
@@ -360,14 +359,14 @@ async function generaQuoteEInfo() {
       id, nome, categoria: isConn ? "Collegamento sci" : "Pista da discesa · " + col.nome,
       sottotitolo: "Monna dell'Orso · difficoltà " + col.nome + " (" + lunghezzaMetri(coords) + " m)",
       racconto: isConn
-        ? "Tratto di collegamento tra le piste del versante di Monna dell'Orso, tracciato secondo la geometria OpenStreetMap."
-        : "Pista da discesa servita dalla seggiovia Monna dell'Orso. Tracciato e difficoltà da OpenStreetMap.",
+        ? "Tratto di collegamento tra le piste del versante di Monna dell'Orso."
+        : "Pista da discesa servita dalla seggiovia Monna dell'Orso.",
       righe: [
         ["Difficoltà", col.nome.charAt(0).toUpperCase() + col.nome.slice(1)],
         ["Lunghezza", lunghezzaMetri(coords) + " m"],
-        ["Quote DEM", Math.max(q1, q2) + " m → " + Math.min(q1, q2) + " m (dislivello " + Math.abs(q2 - q1) + " m)"],
+        ["Quote", Math.max(q1, q2) + " m → " + Math.min(q1, q2) + " m (dislivello " + Math.abs(q2 - q1) + " m)"],
       ],
-      blocchi: [{ id: "live-neve" }],
+      blocchi: [{ id: "live-impianti" }, { id: "live-neve" }],
       fonti: [fonteOsm("way/" + wid)],
     };
   }
@@ -384,12 +383,11 @@ async function generaQuoteEInfo() {
     schede[id] = {
       id, nome: "Pista di sci di fondo · Campo dell'Osso", categoria: "Sci di fondo",
       sottotitolo: "Altopiano di Campo dell'Osso · 1.547 m",
-      racconto: "L'ampio pianoro carsico di Campo dell'Osso ospita lo storico anello di sci di fondo di Monte Livata. In OpenStreetMap non è presente un tracciato piste:type=nordic rilevato: per fedeltà ai dati aperti mostriamo la scheda sul pianoro reale senza inventare la linea della pista.",
+      racconto: "L'ampio pianoro carsico di Campo dell'Osso, a circa 1.550 m tra le faggete dei Monti Simbruini, ospita la pista di sci di fondo di Monte Livata. D'estate è un luogo ideale per passeggiate, picnic ed escursioni sui sentieri che partono dall'altopiano.",
       righe: [
-        ["Quota", Math.round(dem.campione(lat, lon)) + " m s.l.m. (Copernicus DEM)"],
-        ["Stato tracciato OSM", "Non mappato come piste:type=nordic (nessuna linea inventata)"],
+        ["Quota", Math.round(dem.campione(lat, lon)) + " m s.l.m."],
       ],
-      blocchi: [{ id: "live-neve" }, bloccoWebcam],
+      blocchi: [{ id: "live-impianti" }, { id: "live-neve" }, bloccoWebcam],
       fonti: [
         { t: "OpenStreetMap · Campo dell'Osso (ODbL)", u: "https://www.openstreetmap.org/#map=16/41.9478/13.1656" },
       ],
@@ -435,7 +433,7 @@ async function generaQuoteEInfo() {
       id: c.id, nome: c.nome, categoria: "Cima · " + c.ele + " m",
       sottotitolo: "Quota " + c.ele + " m s.l.m. · Monti Simbruini",
       racconto: c.desc,
-      righe: [["Quota OSM", c.ele + " m s.l.m."], ["Quota DEM", Math.round(dem.campione(c.lat, c.lon)) + " m"]],
+      righe: [["Quota", c.ele + " m s.l.m."]],
       blocchi: c.id === "cima-monna-dell-orso" ? [{ id: "live-neve" }, bloccoWebcam] : [],
       fonti: [fonteOsm(c.osmId)],
     };
@@ -462,7 +460,7 @@ async function generaQuoteEInfo() {
       id: sv.id, nome: sv.nome, categoria: sv.cat,
       sottotitolo: "Quota " + Math.round(dem.campione(sv.lat, sv.lon)) + " m s.l.m.",
       racconto: sv.desc,
-      righe: [["Quota DEM", Math.round(dem.campione(sv.lat, sv.lon)) + " m"]],
+      righe: [["Quota", Math.round(dem.campione(sv.lat, sv.lon)) + " m s.l.m."]],
       blocchi: sv.id === "centro-visite-livata" ? [bloccoWebcam] : [],
       fonti: [fonteOsm(sv.osmId)],
     };
@@ -499,12 +497,11 @@ async function generaQuoteEInfo() {
       id, nome, categoria: isMtb ? "Percorso MTB" : "Sentiero escursionistico",
       sottotitolo: ref ? "Sigla " + ref + " · Monti Simbruini" : "Rete sentieristica dei Monti Simbruini",
       racconto: isMtb
-        ? "Percorso ciclabile / mountain bike rilevato in OpenStreetMap nell'area di Monte Livata."
-        : "Sentiero escursionistico della rete dei Monti Simbruini rilevato in OpenStreetMap nell'area di Monte Livata.",
+        ? "Percorso per mountain bike nell'area di Monte Livata."
+        : "Sentiero escursionistico della rete dei Monti Simbruini nell'area di Monte Livata.",
       righe: [
-        ["Tipo", isMtb ? "Mountain bike (route=mtb)" : "Escursionismo (route=hiking)"],
+        ["Tipo", isMtb ? "Mountain bike" : "Escursionismo"],
         ...(ref ? [["Sigla", ref]] : []),
-        ["Tratti nell'area", String(linee.length)],
       ],
       blocchi: [],
       fonti: [fonteOsm("relation/" + el.id)],

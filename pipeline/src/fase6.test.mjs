@@ -13,7 +13,7 @@ import pipeline from "../../config/pipeline.json" with { type: "json" };
 import aree from "../../config/areas.json" with { type: "json" };
 import {
   CATEGORIE, GIRO, GRADI, LUOGHI, NASCOSTI, IN_ARRIVO, altezzaSole, daAt, distanzaMetri, esitoTimbro,
-  filtraLuoghi, grado, ancoraLuogo, NOTA_FUORI_AREA, limitaCentro, luceEffettiva, pinch, quotaDa, svgOggetto, zoomAdatto,
+  filtraLuoghi, grado, ancoraLuogo, NOTA_FUORI_AREA, NOTA_BORDO, limitaCentro, luceEffettiva, pinch, quotaDa, svgOggetto, zoomAdatto,
 } from "../../web/src/contenuti.mjs";
 
 const leggi = (rel) => JSON.parse(readFileSync(path.join(ROOT, rel), "utf8"));
@@ -44,7 +44,7 @@ test("i due monasteri hanno scheda, timbro sul punto vero e stanno dentro la map
     // Il timbro resta sulle coordinate vere del monastero.
     assert.equal(esitoTimbro(l, { lat: l.lat, lon: l.lon, accuracy: 8 }).esito, "ok");
   }
-  assert.match(NOTA_FUORI_AREA, /prossima fase/);
+  assert.doesNotMatch(NOTA_FUORI_AREA + NOTA_BORDO, /prossima fase|arriverà/);
   for (const l of LUOGHI) assert.equal(ancoraLuogo(pixel(l), rocca, area.anello, 420, nelPoligono, distanzaAnello), null, l.id);
 });
 

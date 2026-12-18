@@ -5,6 +5,7 @@
  */
 
 import { nelPoligono } from "../../pipeline/src/geo.mjs";
+import { SITO_UFFICIALE_LIVATA, formattaDataIt, formattaOraRoma } from "../../pipeline/src/impianti-livata.mjs";
 
 /** Distanza (pixel d'arte) di un punto da un segmento. */
 export function distanzaSegmento(p, a, b) {
@@ -96,6 +97,7 @@ export function disegnaDati(contenitore, scheda, { terremoti = null, oggi = null
     else if (b.id === "oggi-allerta") x = bloccoAllerta(oggi);
     else if (b.id === "oggi-livata") x = bloccoNeve(oggi);
     else if (b.id === "live-neve") x = bloccoNeveLive(meteoLivata, neveLive, oggi);
+    else if (b.id === "live-impianti") x = bloccoImpiantiLive(oggi);
     if (x) contenitore.append(blocco(x, apri));
   }
   if (scheda.fonti?.length) {
@@ -150,7 +152,7 @@ function blocco(b, apri = null) {
       li.append(barra, nome, dif); ul.append(li);
     }
     sez.append(ul);
-    if (b.piste.some((p) => p.metri)) sez.append(el("p", "testo-blocco", "Le lunghezze sono stimate dalla geometria OpenStreetMap, non sono dati ufficiali."));
+    if (b.piste.some((p) => p.metri)) sez.append(el("p", "testo-blocco", "Le lunghezze delle piste sono indicative."));
   }
   if (b.voci?.length) {
     const ul = el("ul", "voci");
@@ -165,7 +167,7 @@ function blocco(b, apri = null) {
       ul.append(li);
     }
     sez.append(ul);
-    sez.append(el("p", "testo-blocco", "Si aprono sul sito del fornitore: le immagini non vengono incorporate perché nessuno dei fornitori dichiara di consentirlo."));
+    sez.append(el("p", "testo-blocco", "Si aprono sul sito del fornitore."));
   }
   if (b.nota) sez.append(el("p", "testo-blocco", b.nota));
   if (b.link) sez.append(link(b.link.t, b.link.u, "apri-esterno"));
@@ -190,7 +192,7 @@ function blocco(b, apri = null) {
 
 function bloccoNeveLive(meteoLivata, neveLive, oggi) {
   const righe = [];
-  if (neveLive?.sintesi) righe.push(["Stato mappa", neveLive.sintesi + " (" + neveLive.fonte + ")"]);
+  if (neveLive?.sintesi) righe.push(["Condizioni", neveLive.sintesi]);
   if (Array.isArray(meteoLivata) && meteoLivata.length) {
     for (const p of meteoLivata) {
       const parti = [];
@@ -208,6 +210,29 @@ function bloccoNeveLive(meteoLivata, neveLive, oggi) {
   return {
     titolo: "Neve e meteo live alle 3 quote",
     righe,
-    fonte: { t: "Open-Meteo (CC BY 4.0) · fallback NASA GIBS", u: "https://open-meteo.com/" },
+    fonte: { t: "Open-Meteo (CC BY 4.0)", u: "https://open-meteo.com/" },
+  };
+}
+
+function bloccoImpiantiLive(oggi) {
+  const imp = oggi?.impianti;
+  if (!imp || (imp.stato !== "aperto" && imp.stato !== "chiuso")) {
+    return {
+      titolo: "Stato impianti e piste",
+      testo: "Consulta il sito ufficiale per verificare l'apertura degli impianti.",
+      link: { t: "Verifica su livata.it ↗", u: SITO_UFFICIALE_LIVATA },
+    };
+  }
+  const righe = [["Stato", imp.etichetta]];
+  if (typeof imp.impiantiAperti === "number") righe.push(["Impianti aperti", String(imp.impiantiAperti)]);
+  const ora = formattaOraRoma(imp.verificato);
+  if (ora) righe.push(["Ultimo aggiornamento", ora]);
+  const dataBoll = formattaDataIt(imp.aggiornatoBollettino);
+  if (dataBoll) righe.push(["Bollettino stazione", dataBoll]);
+  return {
+    titolo: "Stato impianti e piste",
+    righe,
+    link: { t: "Aggiornamenti su livata.it ↗", u: imp.sitoUfficiale?.u ?? SITO_UFFICIALE_LIVATA },
+    fonte: imp.fonte,
   };
 }

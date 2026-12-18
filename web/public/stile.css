@@ -538,6 +538,12 @@ body.regione-livata #scheda { z-index: 25; }
   font-size: 11.5px; line-height: 1.45;
 }
 #meteo .webcam-veloci a, .link-webcam a { color: #6d3b22; text-decoration: underline; }
+#meteo .riga-impianti { align-items: center; margin-top: 2px; }
+#meteo .riga-impianti .quanto a { color: #6d3b22; text-decoration: underline; }
+.badge-impianti { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.4; }
+.badge-aperto { background: #e3f4e8; color: #1a6635; border: 1px solid #9fd4ae; }
+.badge-chiuso { background: #fceaea; color: #962626; border: 1px solid #e7b0b0; }
+.badge-nd { background: #efe9de; color: #5b4030; border: 1px solid #d5cab8; }
 .link-webcam { margin: 6px 0 4px; font-size: 12.5px; line-height: 1.5; }
 
 @media (max-width: 720px) {
@@ -545,4 +551,5 @@ body.regione-livata #scheda { z-index: 25; }
   #stato-neve { left: 10px; top: auto; bottom: calc(var(--altezza-crediti, 36px) + 132px); }
   body.regione-livata #selettore-luce { left: 10px; bottom: calc(var(--altezza-crediti, 36px) + 56px); }
   body.regione-livata #meteo { max-width: calc(100vw - 24px); }
+  body.regione-livata #meteo p.riga-impianti { display: flex; }
 }
