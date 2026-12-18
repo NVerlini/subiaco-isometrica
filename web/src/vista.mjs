@@ -91,6 +91,7 @@ export function regioneVista(world, regione = REGIONE) {
     ...regione,
     headingDeg: world?.camera?.headingDeg ?? regione.headingDeg,
     origine: world?.camera?.origin ?? regione.origine,
+    mpp: world?.camera?.mpp ?? regione.mpp,
   };
 }
 
@@ -253,4 +254,78 @@ export function urlRisorsa(percorso, base = baseTile()) {
   const radice = normalizzaBaseTile(base);
   if (!radice) return percorso.slice(1);
   return `${radice}${percorso}`;
+}
+
+/** I 3 punti altimetrici reali di Monte Livata per i dati neve live Open-Meteo. */
+export const PUNTI_LIVATA = [
+  { id: "livata", nome: "Livata", quota: 1339, lat: 41.93978, lon: 13.14658 },
+  { id: "campo-osso", nome: "Campo dell'Osso", quota: 1547, lat: 41.94785, lon: 13.16560 },
+  { id: "monna-orso", nome: "Monna dell'Orso", quota: 1758, lat: 41.94735, lon: 13.18750 },
+];
+
+export const STAGIONI = ["live", "estate", "inverno"];
+
+export function urlMeteoLivata(punti = PUNTI_LIVATA) {
+  const lat = punti.map((p) => p.lat).join(",");
+  const lon = punti.map((p) => p.lon).join(",");
+  const ele = punti.map((p) => p.quota).join(",");
+  return "https://api.open-meteo.com/v1/forecast?latitude=" + lat +
+    "&longitude=" + lon + "&elevation=" + ele +
+    "&current=temperature_2m,weather_code,wind_speed_10m,snowfall,snow_depth" +
+    "&hourly=freezing_level_height&forecast_days=1&timezone=Europe%2FRome";
+}
+
+export function leggiMeteoLivata(risposta, punti = PUNTI_LIVATA) {
+  const lista = Array.isArray(risposta) ? risposta : [risposta];
+  const oraCor = new Date().toLocaleTimeString("sv-SE", { timeZone: "Europe/Rome", hour: "2-digit" });
+  return punti.map((p, i) => {
+    const r = lista[i] || {};
+    const c = r.current || {};
+    const hT = r.hourly?.time || [];
+    const hZ = r.hourly?.freezing_level_height || [];
+    let idx = hT.findIndex((t) => String(t).includes("T" + oraCor));
+    if (idx < 0) idx = 0;
+    const neveM = typeof c.snow_depth === "number" ? c.snow_depth : null;
+    const nevicata = typeof c.snowfall === "number" ? c.snowfall : null;
+    return {
+      ...p,
+      temp: typeof c.temperature_2m === "number" ? Math.round(c.temperature_2m * 10) / 10 : null,
+      vento: typeof c.wind_speed_10m === "number" ? Math.round(c.wind_speed_10m) : null,
+      neveCm: neveM == null ? null : Math.round(neveM * 100),
+      nevicataCm: nevicata == null ? null : Math.round(nevicata * 10) / 10,
+      zeroTermico: typeof hZ[idx] === "number" ? Math.round(hZ[idx]) : null,
+      codice: typeof c.weather_code === "number" ? c.weather_code : null,
+    };
+  });
+}
+
+/**
+ * Determina lo stato neve live reale a Monte Livata:
+ * 1) Open-Meteo (snow_depth > 0 su almeno una delle 3 quote) → innevata;
+ * 2) fallback su NASA GIBS (dati/oggi.json) se Open-Meteo non risponde.
+ */
+export function statoNeveLive(meteoLivata, oggi = null) {
+  if (Array.isArray(meteoLivata) && meteoLivata.some((p) => typeof p.neveCm === "number")) {
+    const cmMax = Math.max(0, ...meteoLivata.map((p) => (typeof p.neveCm === "number" ? p.neveCm : 0)));
+    if (cmMax > 0) {
+      return { neve: true, cmMax, fonte: "Open-Meteo", sintesi: "Live: neve " + cmMax + " cm" };
+    }
+    return { neve: false, cmMax: 0, fonte: "Open-Meteo", sintesi: "Live: nessuna neve" };
+  }
+  const puntiSat = oggi?.neve?.punti || [];
+  if (puntiSat.length) {
+    const haNeve = puntiSat.some((p) => p.stato === "neve");
+    return {
+      neve: haNeve,
+      cmMax: null,
+      fonte: "NASA GIBS",
+      sintesi: haNeve ? "Live: neve (satellite)" : "Live: nessuna neve",
+    };
+  }
+  return { neve: false, cmMax: null, fonte: "Open-Meteo", sintesi: "Live: nessuna neve" };
+}
+
+export function stagioneEffettiva(scelta, neveLive) {
+  if (scelta === "estate" || scelta === "inverno") return scelta;
+  return neveLive?.neve ? "inverno" : "estate";
 }

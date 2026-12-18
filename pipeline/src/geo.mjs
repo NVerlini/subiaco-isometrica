@@ -69,10 +69,12 @@ export function creaQuadro(regione) {
   const right = [Math.cos(heading), -Math.sin(heading), 0];
   const suSchermo = [fwd[0] * Math.sin(pitch), fwd[1] * Math.sin(pitch), Math.cos(pitch)];
 
+  const mpp = regione.mpp ?? STILE.mpp;
+
   function pixel(e, n, u) {
     return [
-      (e * right[0] + n * right[1] + u * right[2]) / STILE.mpp,
-      -(e * suSchermo[0] + n * suSchermo[1] + u * suSchermo[2]) / STILE.mpp,
+      (e * right[0] + n * right[1] + u * right[2]) / mpp,
+      -(e * suSchermo[0] + n * suSchermo[1] + u * suSchermo[2]) / mpp,
     ];
   }
 
@@ -97,7 +99,7 @@ export function creaQuadro(regione) {
     );
   }
 
-  return { daLonLat, piano, daPiano, suOrtometrico, pixel, geoidM, headingDeg: regione.headingDeg ?? 45 };
+  return { daLonLat, piano, daPiano, suOrtometrico, pixel, geoidM, headingDeg: regione.headingDeg ?? 45, mpp };
 }
 
 /** Assi della camera in ENU. Adattato da camera.ts (`axes`). */
@@ -116,17 +118,17 @@ export function assi(headingDeg = 45) {
  * Adattato da camera.ts (`tileCamera`): il piano u = 0 è solo il riferimento,
  * l'immagine ortografica non cambia scorrendo lungo l'asse di vista.
  */
-export function cameraTile(tx, ty, headingDeg = 45, backoff = 4500) {
+export function cameraTile(tx, ty, headingDeg = 45, backoff = 4500, mpp = STILE.mpp) {
   const T = STILE.tile;
-  const m = STILE.mpp;
+  const m = mpp;
   const cx = (tx + 0.5) * T * m;
   const cy = (ty + 0.5) * T * m;
   return cameraDaCentro(cx, cy, (T * m) / 2, (T * m) / 2, headingDeg, backoff);
 }
 
 /** Come cameraTile, ma per un rettangolo qualunque di pixel d'arte (anteprime). */
-export function cameraRettangolo(x0, y0, x1, y1, headingDeg = 45, backoff = 4500) {
-  const m = STILE.mpp;
+export function cameraRettangolo(x0, y0, x1, y1, headingDeg = 45, backoff = 4500, mpp = STILE.mpp) {
+  const m = mpp;
   const cx = ((x0 + x1) / 2) * m;
   const cy = ((y0 + y1) / 2) * m;
   return cameraDaCentro(cx, cy, ((x1 - x0) / 2) * m, ((y1 - y0) / 2) * m, headingDeg, backoff);

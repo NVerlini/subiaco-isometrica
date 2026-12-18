@@ -31,8 +31,9 @@ export const LIVATA_TESTO = "Monte Livata, nel comune di Subiaco, è divisa in t
 
 /** Webcam verificate: nessun fornitore dichiara che l'incorporamento da siti terzi sia consentito, quindi solo link. */
 export const WEBCAM = [
-  { id: "ramsat-livata", zona: "livata", nome: "Monte Livata, panoramica 4K", fornitore: "RAMSAT / RMS Multimedia", url: "https://ramsat.it/webcam-montelivata/", incorporabile: false },
-  { id: "livata-it", zona: "livata", nome: "Monte Livata, webcam di livata.it", fornitore: "livata.it", url: "https://livata.it/", incorporabile: false },
+  { id: "ramsat-livata", zona: "livata", nome: "Monte Livata, panoramica 4K (diretta e 2 viste)", fornitore: "RAMSAT / RMS Multimedia", url: "https://ramsat.it/webcam-montelivata/", incorporabile: false },
+  { id: "meteo-lazio-rm175", zona: "livata", nome: "Monte Livata, Centro Visite (RM-175)", fornitore: "Meteo Lazio", url: "https://www.meteoregionelazio.it/rete/webcam.php?id=RM-175", incorporabile: false },
+  { id: "livata-it", zona: "livata", nome: "Monte Livata, Orzella Sport / livata.it", fornitore: "livata.it / Orzella Sport", url: "https://livata.it/", incorporabile: false },
   { id: "vedetta-aniene", zona: "subiaco", nome: "Subiaco, fiume Aniene", fornitore: "Vedetta", url: "https://vedetta.org/webcam/italia/lazio/roma/fiume-aniene/", incorporabile: false },
 ];
 

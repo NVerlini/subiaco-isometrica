@@ -30,7 +30,7 @@ const TIPI = {
 /** File statici di web/public serviti così come sono (cornice, anteprima, manifest, dati del viewer). */
 export function fileStatico(pathname) {
   const nome = decodeURIComponent(pathname).replace(/^\/+/, "");
-  if (!/^(cornice\.webp|luci-notte\.webp|og-image\.jpg|manifest\.webmanifest|icona\.svg|dati\/[a-z-]+\.json)$/.test(nome)) return null;
+  if (!/^(cornice\.webp|cornice-livata\.webp|luci-notte\.webp|og-image\.jpg|manifest\.webmanifest|icona\.svg|dati\/[a-z-]+\.json)$/.test(nome)) return null;
   const pieno = path.join(PUBBLICO, nome);
   return existsSync(pieno) ? pieno : null;
 }
@@ -118,6 +118,13 @@ export async function creaServer(opt = {}) {
       }
       if (url.pathname === "/app.js") {
         invia(res, 200, appJs, TIPI[".js"]);
+        return;
+      }
+      const mReg = url.pathname.match(/^\/regioni\/(monte-livata-(?:estate|inverno))\/(data\/(?:world|tiles-photo)\.json|tiles\/photo\/\d+\/-?\d+\/-?\d+\.(?:avif|jpg))$/);
+      if (mReg) {
+        const fileReg = path.join(root, "web", "tiles", mReg[1], mReg[2]);
+        if (!existsSync(fileReg)) { invia(res, 404, "non trovato", "text/plain; charset=utf-8"); return; }
+        invia(res, 200, readFileSync(fileReg), TIPI[path.extname(fileReg)] || "application/octet-stream");
         return;
       }
       if (url.pathname === "/data/world.json") {

@@ -74,7 +74,7 @@ function fonteRiga(f) {
 }
 
 /** Disegna i blocchi di una scheda nel contenitore. «oggi» è il file dati/oggi.json (può mancare). */
-export function disegnaDati(contenitore, scheda, { terremoti = null, oggi = null, apri = null } = {}) {
+export function disegnaDati(contenitore, scheda, { terremoti = null, oggi = null, meteoLivata = null, neveLive = null, apri = null } = {}) {
   contenitore.replaceChildren();
   if (!scheda) return;
   if (scheda.foto?.length) {
@@ -95,6 +95,7 @@ export function disegnaDati(contenitore, scheda, { terremoti = null, oggi = null
     if (b.id === "terremoti") x = terremoti;
     else if (b.id === "oggi-allerta") x = bloccoAllerta(oggi);
     else if (b.id === "oggi-livata") x = bloccoNeve(oggi);
+    else if (b.id === "live-neve") x = bloccoNeveLive(meteoLivata, neveLive, oggi);
     if (x) contenitore.append(blocco(x, apri));
   }
   if (scheda.fonti?.length) {
@@ -178,6 +179,35 @@ function blocco(b, apri = null) {
     }
     sez.append(div);
   }
+  if (b.link?.length) {
+    const pLink = el("p", "link-webcam");
+    b.link.forEach((lk, i) => { if (i) pLink.append(" · "); pLink.append(link(lk.t, lk.u, "webcam-link")); });
+    sez.append(pLink);
+  }
   if (b.fonte) sez.append(fonteRiga(b.fonte));
   return sez;
+}
+
+function bloccoNeveLive(meteoLivata, neveLive, oggi) {
+  const righe = [];
+  if (neveLive?.sintesi) righe.push(["Stato mappa", neveLive.sintesi + " (" + neveLive.fonte + ")"]);
+  if (Array.isArray(meteoLivata) && meteoLivata.length) {
+    for (const p of meteoLivata) {
+      const parti = [];
+      if (p.temp != null) parti.push(p.temp.toFixed(1).replace(".", ",") + " °C");
+      if (p.neveCm != null) parti.push("neve " + p.neveCm + " cm");
+      if (p.vento != null) parti.push("vento " + p.vento + " km/h");
+      righe.push([p.nome + " (" + p.quota + " m)", parti.join(" · ") || "n/d"]);
+    }
+    const zt = meteoLivata.find((p) => p.zeroTermico != null)?.zeroTermico;
+    if (zt != null) righe.push(["Zero termico", zt + " m"]);
+  } else if (oggi?.neve?.punti?.length) {
+    for (const p of oggi.neve.punti) if (p.stato) righe.push([p.nome, p.stato]);
+  }
+  if (!righe.length) return null;
+  return {
+    titolo: "Neve e meteo live alle 3 quote",
+    righe,
+    fonte: { t: "Open-Meteo (CC BY 4.0) · fallback NASA GIBS", u: "https://open-meteo.com/" },
+  };
 }

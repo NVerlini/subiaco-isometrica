@@ -1,0 +1,12 @@
+{
+  "area": "monte-livata",
+  "secondi": 131.41,
+  "zoom": [
+    2,
+    8
+  ],
+  "tileNative": 164,
+  "tileRender": 41,
+  "world": "/workspace/subiaco-isometrica-repo/web/tiles/monte-livata-inverno/data/world.json",
+  "cartella": "/workspace/subiaco-isometrica-repo/web/tiles/monte-livata-inverno/tiles/photo"
+}

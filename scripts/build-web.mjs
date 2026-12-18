@@ -13,7 +13,7 @@ import esbuild from "esbuild";
 import { ROOT, caricaEnv, richiediNode24 } from "../pipeline/src/config.mjs";
 import { ErrorePrevisto } from "../pipeline/src/overpass.mjs";
 import { normalizzaUrlPubblico } from "./publish-tiles.mjs";
-import { aggiornaDaData, copiaPiramide, preparaPiramide } from "./tile-sito.mjs";
+import { aggiornaDaData, controllaLimite, copiaPiramide, copiaRegioniExtra, preparaPiramide } from "./tile-sito.mjs";
 
 export function normalizzaBasePath(valore) {
   if (valore == null) return "";
@@ -63,7 +63,7 @@ export async function costruisci(opt = {}) {
   writeFileSync(path.join(out, "index.html"), html);
   writeFileSync(path.join(out, "404.html"), html);
   cpSync(path.join(root, "web/public/stile.css"), path.join(out, "stile.css"));
-  for (const nome of ["cornice.webp", "luci-notte.webp", "og-image.jpg", "manifest.webmanifest", "icona.svg", "dati"]) {
+  for (const nome of ["cornice.webp", "cornice-livata.webp", "luci-notte.webp", "og-image.jpg", "manifest.webmanifest", "icona.svg", "dati"]) {
     const src = path.join(root, "web/public", nome);
     if (existsSync(src)) cpSync(src, path.join(out, nome), { recursive: true });
   }
@@ -77,7 +77,9 @@ export async function completaSito(opt = {}) {
   if (opt.conTile === false) return fatto;
   const piramide = await preparaPiramide({ root: opt.root ?? ROOT });
   copiaPiramide(piramide.dir, fatto.out);
-  return { ...fatto, piramide };
+  const extra = copiaRegioniExtra(opt.root ?? ROOT, fatto.out);
+  const byteTotali = controllaLimite(piramide.byte + extra.byteExtra);
+  return { ...fatto, piramide: { ...piramide, byte: byteTotali, regioniExtra: extra.copiate } };
 }
 
 async function main() {

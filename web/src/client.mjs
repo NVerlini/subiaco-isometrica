@@ -7,7 +7,7 @@
 import {
   METEO, TILE, ZOOM_NATIVO, fontePiramide, indiceTile, livelloVista, oraBreve, pixelLuogo,
   regioneVista, urlMeteo, urlOsm, urlSegnalazione, zoomMassimo, etichettaFonte, leggiMeteo,
-  baseTile, urlRisorsa,
+  baseTile, urlRisorsa, PUNTI_LIVATA, STAGIONI, urlMeteoLivata, leggiMeteoLivata, statoNeveLive, stagioneEffettiva,
 } from "./vista.mjs";
 import {
   CATEGORIE, GIRO, LUOGHI, NASCOSTI, LUCI, esitoTimbro, filtraLuoghi, grado, luceEffettiva,
@@ -35,6 +35,9 @@ const evidenza = $("#evidenza path");
 const evidenzaLinea = $("#evidenza path.linea");
 const simboliSvg = $("#simboli");
 const sentieriSvg = $("#sentieri");
+const pisteSvg = $("#piste-svg");
+const selettoreNeve = $("#selettore-neve");
+const statoNeveEl = $("#stato-neve");
 const etichetta = $("#etichetta");
 const tracciato = $("#tracciato");
 const pannelloTimbri = $("#timbri");
@@ -44,6 +47,7 @@ const sv = {
   world: null, indice: null, fonte: "demo", formato: "avif", zoom: 4, cx: 0, cy: 0,
   luoghi: [], nascosti: [], area: null, corniceInfo: null, quote: null,
   aperto: null, giro: -1, categoria: null, luce: "adesso", meteo: null, info: null, oggi: null, caldo: null,
+  regione: "subiaco", stagione: "live", meteoLivata: null, neveLive: null, baseRegione: "",
 };
 const puntatori = new Map();
 const inizi = new Map();
@@ -123,11 +127,11 @@ function disegnaTessere() {
       if (!img) {
         img = document.createElement("img");
         img.dataset.k = chiave; img.alt = ""; img.draggable = false;
-        img.src = urlRisorsa("/tiles/photo/" + z + "/" + tx + "/" + ty + "." + sv.formato + "?v=" + versione, radiceTile);
+        img.src = urlRisorsa(sv.baseRegione + "/tiles/photo/" + z + "/" + tx + "/" + ty + "." + sv.formato + "?v=" + versione, radiceTile);
         img.addEventListener("error", () => {
           if (sv.formato === "avif" && !img.dataset.jpg) {
             img.dataset.jpg = "1";
-            img.src = urlRisorsa("/tiles/photo/" + z + "/" + tx + "/" + ty + ".jpg?v=" + versione, radiceTile);
+            img.src = urlRisorsa(sv.baseRegione + "/tiles/photo/" + z + "/" + tx + "/" + ty + ".jpg?v=" + versione, radiceTile);
           }
         });
         tessere.appendChild(img);
@@ -173,7 +177,7 @@ function disegnaGiro() {
 
 function disegna() {
   document.body.classList.toggle("lontano", sv.zoom < 5.6);
-  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaSentieri(); disegnaSimboli(); disegnaEvidenza();
+  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaSentieri(); disegnaPiste(); disegnaSimboli(); disegnaEvidenza();
 }
 
 /* Simboli statici sugli edifici e tracciati tratteggiati di sentieri e Parco: nessuna animazione. */
@@ -199,7 +203,8 @@ function disegnaSimboli() {
   usi.forEach((u, ordine) => {
     const h = sv.perId.get(u.dataset.id);
     const [x, y] = schermo(h.ic[0], h.ic[1]);
-    if (sv.zoom < zoomSimbolo(h.icona) || x < -l || y < -l || x > w + l || y > hh + l) return;
+    const zMinSim = sv.regione === "monte-livata" ? (zoomSimbolo(h.icona) - 0.7) : zoomSimbolo(h.icona);
+    if (sv.zoom < zMinSim || x < -l || y < -l || x > w + l || y > hh + l) return;
     candidati.push({ id: u.dataset.id, icona: h.icona, ordine, x, y });
   });
   simboliVisibili = simboliSenzaSovrapposizioni(candidati, l);
@@ -212,10 +217,34 @@ function disegnaSimboli() {
     u.setAttribute("width", String(l)); u.setAttribute("height", String(l));
   }
 }
+const ZOOM_PISTE_LIVATA = 5.4;
+function disegnaPiste() {
+  if (!pisteSvg) return;
+  if (sv.regione !== "monte-livata" || !sv.info || sv.zoom < ZOOM_PISTE_LIVATA) {
+    pisteSvg.innerHTML = "";
+    return;
+  }
+  const parti = [];
+  for (const h of sv.info.hotspot) {
+    if (h.tipo === "mtb" && h.linee) {
+      parti.push('<path class="mtb-traccia" d="' + percorsoArea(h, schermo) + '"/>');
+    } else if (h.tipo === "pista" && h.linea) {
+      parti.push('<path class="pista-traccia" stroke="' + (h.colore || "#2d7cc6") + '" d="' + percorsoArea(h, schermo) + '"/>');
+    } else if (h.tipo === "seggiovia" && h.linea) {
+      parti.push('<path class="seggiovia-traccia" d="' + percorsoArea(h, schermo) + '"/>');
+      const p0 = schermo(h.linea[0][0], h.linea[0][1]);
+      const p1 = schermo(h.linea[h.linea.length - 1][0], h.linea[h.linea.length - 1][1]);
+      parti.push('<circle class="stazione" cx="' + p0[0].toFixed(1) + '" cy="' + p0[1].toFixed(1) + '" r="4"/>');
+      parti.push('<circle class="stazione" cx="' + p1[0].toFixed(1) + '" cy="' + p1[1].toFixed(1) + '" r="4"/>');
+    }
+  }
+  pisteSvg.innerHTML = parti.join("");
+}
 function disegnaSentieri() {
   if (!sv.info) return;
-  const vicino = sv.zoom >= ZOOM_SENTIERI;
-  const tracce = vicino ? sv.info.hotspot.filter((h) => h.linee && !h.parco).map((h) => percorsoArea(h, schermo)).join(" ") : "";
+  const soglia = sv.regione === "monte-livata" ? ZOOM_PISTE_LIVATA : ZOOM_SENTIERI;
+  const vicino = sv.zoom >= soglia;
+  const tracce = vicino ? sv.info.hotspot.filter((h) => h.linee && !h.parco && !h.mtb).map((h) => percorsoArea(h, schermo)).join(" ") : "";
   const parco = vicino ? sv.info.hotspot.filter((h) => h.parco).map((h) => percorsoArea(h, schermo)).join(" ") : "";
   sentieriSvg.querySelector(".tracce").setAttribute("d", tracce);
   sentieriSvg.querySelector(".parco").setAttribute("d", parco);
@@ -258,7 +287,8 @@ function areaDa(ev, toccoPx) {
   if (s) return s;
   const [x, y] = cooArte(ev);
   // Sotto la soglia sentieri e confine del Parco non sono disegnati: non rispondono al passaggio del mouse né al tocco.
-  const aree = sv.zoom >= ZOOM_SENTIERI ? sv.info.hotspot : sv.info.hotspot.filter((h) => !h.linee);
+  const soglia = sv.regione === "monte-livata" ? ZOOM_PISTE_LIVATA : ZOOM_SENTIERI;
+  const aree = sv.zoom >= soglia ? sv.info.hotspot : sv.info.hotspot.filter((h) => !h.linee && h.tipo !== "pista" && h.tipo !== "seggiovia");
   return trovaArea(aree, x, y, toccoPx / scala());
 }
 function disegnaEvidenza() {
@@ -405,6 +435,30 @@ function disegnaPinTutti() {
 }
 function preparaElenco() {
   elencoEl.replaceChildren();
+  if (sv.regione === "monte-livata") {
+    const q = $("#cerca").value.trim().toLowerCase();
+    const voci = (sv.info?.hotspot ?? []).filter((h) => {
+      if (sv.categoria && h.categoria !== sv.categoria) return false;
+      if (!q) return true;
+      return (h.nome + " " + (h.categoria || "") + " " + (h.sotto || "")).toLowerCase().includes(q);
+    });
+    for (const h of voci) {
+      const voce = document.createElement("button");
+      voce.type = "button"; voce.dataset.id = h.id;
+      voce.innerHTML = "<span></span><small></small>";
+      voce.querySelector("span").textContent = h.nome;
+      voce.querySelector("small").textContent = h.sotto || h.categoria || "";
+      voce.addEventListener("click", () => {
+        mostraLuoghi(false);
+        const pt = h.punto || (h.linea ? h.linea[Math.floor(h.linea.length / 2)] : (h.linee?.[0]?.[0] || [sv.cx, sv.cy]));
+        centraSu(pt[0], pt[1], Math.max(sv.zoom, 6.4));
+        apriInfo(h.id);
+      });
+      elencoEl.appendChild(voce);
+    }
+    if (!voci.length) elencoEl.innerHTML = '<p style="font-size:13px;padding:6px 8px;margin:0">Nessun luogo trovato.</p>';
+    return;
+  }
   const lista = filtraLuoghi(sv.luoghi, $("#cerca").value, sv.categoria);
   for (const luogo of lista) {
     const voce = document.createElement("button");
@@ -466,7 +520,7 @@ function apriScheda(luogo) {
   cur.textContent = luogo.curiosita ? "Lo sapevi? " + luogo.curiosita : "";
   scheda.querySelector(".timbro").hidden = Boolean(luogo.senzaTimbro);
   if (!luogo.senzaTimbro) aggiornaRiquadroTimbro(luogo);
-  disegnaDati(scheda.querySelector(".dati-aperti"), luogo.dati ?? sv.info?.schede?.[luogo.id], { terremoti: sv.info?.terremoti, oggi: sv.oggi, apri: (id) => apriInfo(id) });
+  disegnaDati(scheda.querySelector(".dati-aperti"), luogo.dati ?? sv.info?.schede?.[luogo.id], { terremoti: sv.info?.terremoti, oggi: sv.oggi, meteoLivata: sv.meteoLivata, neveLive: sv.neveLive, apri: (id) => apriInfo(id) });
   scheda.scrollTop = 0;
   const fonte = scheda.querySelector(".fonte-scheda a");
   fonte.href = luogo.fonte ?? "https://www.openstreetmap.org/";
@@ -605,12 +659,182 @@ async function condividi() {
   try { await navigator.clipboard.writeText(url); mostraAvviso("Link copiato"); } catch { mostraAvviso("Copia il link dalla barra degli indirizzi"); }
 }
 
+
+/* Multi-regione (Subiaco ↔ Monte Livata) e Neve Live */
+const cacheRegioni = {};
+
+function aggiornaBottoniNeve() {
+  for (const b of document.querySelectorAll("#selettore-neve button")) {
+    b.setAttribute("aria-checked", String(b.dataset.stagione === sv.stagione));
+  }
+  if (sv.regione === "monte-livata" && sv.neveLive) {
+    const eff = stagioneEffettiva(sv.stagione, sv.neveLive);
+    statoNeveEl.hidden = false;
+    statoNeveEl.textContent = sv.stagione === "live"
+      ? sv.neveLive.sintesi
+      : (eff === "inverno" ? "Vista manuale: innevata" : "Vista manuale: senza neve") + " (" + sv.neveLive.sintesi + ")";
+  } else {
+    statoNeveEl.hidden = true;
+  }
+}
+
+function disegnaMeteoLivata() {
+  if (sv.regione !== "monte-livata") return;
+  meteo.replaceChildren();
+  const titolo = document.createElement("p");
+  titolo.innerHTML = '<span class="dove"></span><span class="quanto"></span>';
+  titolo.querySelector(".dove").textContent = "Monte Livata";
+  titolo.querySelector(".quanto").textContent = sv.neveLive?.sintesi ?? "Live";
+  meteo.appendChild(titolo);
+  if (Array.isArray(sv.meteoLivata)) {
+    for (const p of sv.meteoLivata) {
+      const riga = document.createElement("p");
+      riga.innerHTML = '<span class="dove"></span><span class="quanto"></span>';
+      riga.querySelector(".dove").textContent = p.nome + " (" + p.quota + " m)";
+      const parti = [];
+      if (p.temp != null) parti.push(p.temp.toFixed(1).replace(".", ",") + "°");
+      if (p.neveCm != null) parti.push("neve " + p.neveCm + " cm");
+      if (p.vento != null) parti.push(p.vento + " km/h");
+      riga.querySelector(".quanto").textContent = parti.join(" · ") || "–";
+      meteo.appendChild(riga);
+    }
+    const zt = sv.meteoLivata.find((p) => p.zeroTermico != null)?.zeroTermico;
+    if (zt != null) {
+      const rZt = document.createElement("p");
+      rZt.innerHTML = '<span class="dove">Zero termico</span><span class="quanto"></span>';
+      rZt.querySelector(".quanto").textContent = zt + " m";
+      meteo.appendChild(rZt);
+    }
+  }
+  const wcs = (sv.info?.webcam ?? []).filter((w) => w.zona === "livata");
+  if (wcs.length) {
+    const div = document.createElement("div");
+    div.className = "webcam-veloci";
+    div.append("Webcam live: ");
+    wcs.forEach((wc, i) => {
+      if (i) div.append(" · ");
+      const a = document.createElement("a");
+      a.href = wc.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = wc.fornitore;
+      div.append(a);
+    });
+    meteo.appendChild(div);
+  }
+}
+
+async function caricaMeteoLivata() {
+  try {
+    const r = await fetch(urlMeteoLivata(PUNTI_LIVATA));
+    if (!r.ok) throw new Error(String(r.status));
+    sv.meteoLivata = leggiMeteoLivata(await r.json(), PUNTI_LIVATA);
+  } catch {
+    sv.meteoLivata = null;
+  }
+  sv.neveLive = statoNeveLive(sv.meteoLivata, sv.oggi);
+  aggiornaBottoniNeve();
+  if (sv.regione === "monte-livata") disegnaMeteoLivata();
+  return sv.neveLive;
+}
+
+async function caricaPiramideRegione(baseRegione) {
+  if (!cacheRegioni[baseRegione]) {
+    const [world, indice] = await Promise.all([
+      json(urlRisorsa(baseRegione + "/data/world.json", radiceTile)),
+      json(urlRisorsa(baseRegione + "/data/tiles-photo.json", radiceTile)),
+    ]);
+    cacheRegioni[baseRegione] = { world, indice };
+  }
+  return cacheRegioni[baseRegione];
+}
+
+async function cambiaStagioneLivata(nuova) {
+  if (!STAGIONI.includes(nuova)) return;
+  sv.stagione = nuova;
+  aggiornaBottoniNeve();
+  if (sv.regione !== "monte-livata") return;
+  const eff = stagioneEffettiva(sv.stagione, sv.neveLive);
+  const baseRegione = "/regioni/monte-livata-" + eff;
+  if (sv.baseRegione === baseRegione) return;
+  const { world, indice } = await caricaPiramideRegione(baseRegione);
+  sv.world = world; sv.indice = indice; sv.baseRegione = baseRegione;
+  tessere.replaceChildren();
+  $("#fonte").textContent = "Monte Livata · " + (eff === "inverno" ? "innevata" : "senza neve") + (sv.formato === "avif" ? "" : " · JPEG");
+  disegna();
+}
+
+async function cambiaRegione(nuova) {
+  if (nuova === sv.regione) return;
+  chiudiScheda(); mostraLuoghi(false); pannelloTimbri.hidden = true;
+  if (sv.giro >= 0) fermaGiro();
+  sv.regione = nuova;
+  sv.categoria = null;
+  document.body.classList.toggle("regione-livata", nuova === "monte-livata");
+  for (const b of document.querySelectorAll("#selettore-regione button")) {
+    b.setAttribute("aria-selected", String(b.dataset.regione === nuova));
+  }
+  selettoreNeve.hidden = nuova !== "monte-livata";
+  tessere.replaceChildren();
+
+  if (nuova === "monte-livata") {
+    vista.setAttribute("aria-label", "Mappa isometrica di Monte Livata");
+    if (!sv.neveLive) await caricaMeteoLivata();
+    const eff = stagioneEffettiva(sv.stagione, sv.neveLive);
+    const baseRegione = "/regioni/monte-livata-" + eff;
+    const [pir, area, corniceInfo, quote, infoLivata] = await Promise.all([
+      caricaPiramideRegione(baseRegione),
+      json("dati/area-livata.json"),
+      json("dati/cornice-livata.json"),
+      json("dati/quote-livata.json").catch(() => null),
+      json("dati/info-livata.json"),
+    ]);
+    Object.assign(sv, { world: pir.world, indice: pir.indice, baseRegione, area, corniceInfo, quote, info: infoLivata, luoghi: [], nascosti: [] });
+    sv.perId = new Map(infoLivata.hotspot.map((h) => [h.id, h]));
+    cornice.src = "cornice-livata.webp";
+    pinStrato.replaceChildren();
+    $("#fonte").textContent = "Monte Livata · " + (eff === "inverno" ? "innevata" : "senza neve") + (sv.formato === "avif" ? "" : " · JPEG");
+    const cat = $("#categorie");
+    cat.replaceChildren();
+    const cats = [null, ...new Set(infoLivata.hotspot.map((h) => h.categoria).filter(Boolean))];
+    for (const c of cats) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = c ?? "Tutti";
+      b.setAttribute("aria-pressed", String(sv.categoria === c));
+      b.addEventListener("click", () => { sv.categoria = c; preparaElenco(); for (const x of cat.children) x.setAttribute("aria-pressed", String(x === b)); });
+      cat.appendChild(b);
+    }
+    preparaSimboli(); preparaElenco();
+    aggiornaBottoniNeve();
+    disegnaMeteoLivata();
+    vistaIntera();
+  } else {
+    vista.setAttribute("aria-label", "Mappa isometrica di Subiaco");
+    const [pir, area, corniceInfo, quote, infoSub] = await Promise.all([
+      caricaPiramideRegione(""),
+      json("dati/area.json"),
+      json("dati/cornice.json"),
+      json("dati/quote.json").catch(() => null),
+      json("dati/info.json"),
+    ]);
+    Object.assign(sv, { world: pir.world, indice: pir.indice, baseRegione: "", area, corniceInfo, quote, info: infoSub });
+    sv.perId = new Map(infoSub.hotspot.map((h) => [h.id, h]));
+    cornice.src = "cornice.webp";
+    sv.fonte = fontePiramide(pir.world);
+    $("#fonte").textContent = etichettaFonte(sv.fonte) + (sv.formato === "avif" ? "" : " · JPEG");
+    preparaLuoghi();
+    preparaSimboli(); preparaElenco();
+    aggiornaBottoniNeve();
+    caricaMeteo();
+    vistaIntera();
+  }
+}
+
 /* Meteo */
 async function caricaMeteo() {
   try {
     const risposta = await fetch(urlMeteo(METEO));
     if (!risposta.ok) throw new Error(String(risposta.status));
     const dati = leggiMeteo(await risposta.json());
+    if (sv.regione !== "subiaco") return;
     meteo.replaceChildren();
     for (const voce of dati) {
       const riga = document.createElement("p");
@@ -725,6 +949,12 @@ for (const b of document.querySelectorAll("#selettore-luce button")) {
     applicaLuce();
   });
 }
+for (const b of document.querySelectorAll("#selettore-regione button")) {
+  b.addEventListener("click", () => cambiaRegione(b.dataset.regione));
+}
+for (const b of document.querySelectorAll("#selettore-neve button")) {
+  b.addEventListener("click", () => cambiaStagioneLivata(b.dataset.stagione));
+}
 $("#condividi").addEventListener("click", condividi);
 const piedeCrediti = $("#crediti");
 function aggiornaAltezzaCrediti() {
@@ -809,6 +1039,12 @@ try {
     preparaSimboli(); preparaLegenda(); preparaElenco(); disegna();
   }).catch((e) => console.warn(e));
   json("dati/oggi.json").then((o) => { sv.oggi = o; }).catch(() => {});
+  cacheRegioni[""] = { world, indice };
+  window.cambiaRegione = cambiaRegione;
+  window.cambiaStagioneLivata = cambiaStagioneLivata;
+  if (new URLSearchParams(location.search).get("regione") === "monte-livata") {
+    await cambiaRegione("monte-livata");
+  }
   window.vistaStato = sv;
   window.vistaPronta = true;
 } catch (err) {

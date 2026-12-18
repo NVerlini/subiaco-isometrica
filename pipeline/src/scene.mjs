@@ -266,7 +266,8 @@ function scenaArea(area, config, pipeline, altezze) {
         linea,
       });
     }
-    if (tags.aerialway) {
+    const DISMESSI_LIVATA = new Set(["way/681313709", "way/681313710", "way/903843778", "node/6380223397"]);
+    if (tags.aerialway && !DISMESSI_LIVATA.has(oid)) {
       const geometria = linea ?? (puntoDi(el) ? [puntoDi(el)] : null);
       if (geometria && bboxInterseca(geometria, area.bbox)) {
         impianti.push({
