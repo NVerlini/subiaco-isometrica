@@ -49,7 +49,7 @@ const sv = {
   world: null, indice: null, fonte: "demo", formato: "avif", zoom: 4, cx: 0, cy: 0,
   luoghi: [], nascosti: [], area: null, corniceInfo: null, quote: null,
   aperto: null, giro: -1, categoria: null, luce: "adesso", meteo: null, info: null, oggi: null, caldo: null,
-  regione: "subiaco", stagione: "live", meteoLivata: null, neveLive: null, baseRegione: "", aria: null,
+  regione: "subiaco", stagione: "live", meteoLivata: null, neveLive: null, baseRegione: "", aria: null, ariaAperta: false,
 };
 const puntatori = new Map();
 const inizi = new Map();
@@ -846,6 +846,7 @@ async function cambiaRegione(nuova) {
     aggiornaBottoniNeve();
     caricaMeteo();
     disegnaAria();
+    aggiornaLayoutPannelli();
     vistaIntera();
   }
 }
@@ -880,22 +881,22 @@ async function caricaMeteo() {
   disegnaAria();
 }
 
-/* Qualità dell'aria live (Open-Meteo · CAMS) per la regione attiva. */
+/* Qualità dell'aria live (Open-Meteo · CAMS) per la regione attiva: una riga compatta, dettagli a richiesta. */
 function disegnaAria() {
   meteo.querySelector(".aria-live")?.remove();
   const id = sv.regione === "monte-livata" ? "monte-livata" : "subiaco";
   const r = riepilogoAria(sv.aria?.[id]);
   if (r) {
     if (!meteo.querySelector("p")) meteo.replaceChildren();
-    const box = document.createElement("div");
+    const box = document.createElement("details");
     box.className = "aria-live";
-    box.setAttribute("role", "group");
-    box.setAttribute("aria-label", r.descrizione);
-    const testa = document.createElement("div");
+    box.open = Boolean(sv.ariaAperta);
+    const testa = document.createElement("summary");
     testa.className = "aria-testa";
+    testa.setAttribute("aria-label", r.descrizione);
     const titolo = document.createElement("span");
     titolo.className = "aria-titolo";
-    titolo.textContent = r.titolo;
+    titolo.textContent = "Aria";
     testa.appendChild(titolo);
     if (r.classe) {
       const pill = document.createElement("span");
@@ -905,7 +906,16 @@ function disegnaAria() {
       punto.setAttribute("aria-hidden", "true");
       pill.append(punto, r.etichetta + " · " + r.eaqi);
       testa.appendChild(pill);
+    } else {
+      const nd = document.createElement("span");
+      nd.className = "aria-pill aria-nd";
+      nd.textContent = "Dettagli";
+      testa.appendChild(nd);
     }
+    const freccia = document.createElement("span");
+    freccia.className = "aria-freccia";
+    freccia.setAttribute("aria-hidden", "true");
+    testa.appendChild(freccia);
     box.appendChild(testa);
     if (r.valori.length) {
       const valori = document.createElement("div");
@@ -923,16 +933,30 @@ function disegnaAria() {
     fonte.className = "aria-fonte";
     fonte.textContent = (r.valori.length ? r.unita + " · " : "") + r.fonte;
     box.appendChild(fonte);
+    box.addEventListener("toggle", () => {
+      sv.ariaAperta = box.open;
+      aggiornaLayoutPannelli();
+    });
     meteo.appendChild(box);
   }
-  posizionaSottoMeteo();
+  aggiornaLayoutPannelli();
 }
 
-function posizionaSottoMeteo() {
+/* Mette il riquadro meteo sotto la barra in alto sui telefoni e il selettore luce sotto il riquadro su desktop. */
+function aggiornaLayoutPannelli() {
+  const barra = $("#testata").getBoundingClientRect();
+  if (barra.height > 0) document.documentElement.style.setProperty("--sotto-testata", Math.ceil(barra.bottom + 8) + "px");
   const rect = meteo.getBoundingClientRect();
-  if (rect.height > 0) document.documentElement.style.setProperty("--sotto-meteo", Math.round(rect.bottom + 8) + "px");
+  if (rect.height > 0) document.documentElement.style.setProperty("--sotto-meteo", Math.ceil(rect.bottom + 8) + "px");
 }
-window.addEventListener("resize", posizionaSottoMeteo);
+window.addEventListener("resize", aggiornaLayoutPannelli);
+window.addEventListener("orientationchange", aggiornaLayoutPannelli);
+if (typeof ResizeObserver === "function") {
+  const osservaPannelli = new ResizeObserver(() => aggiornaLayoutPannelli());
+  osservaPannelli.observe($("#testata"));
+  osservaPannelli.observe(meteo);
+}
+document.fonts?.ready?.then(() => aggiornaLayoutPannelli());
 
 async function caricaAria() {
   try {
