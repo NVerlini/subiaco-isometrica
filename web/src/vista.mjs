@@ -329,3 +329,89 @@ export function stagioneEffettiva(scelta, neveLive) {
   if (scelta === "estate" || scelta === "inverno") return scelta;
   return neveLive?.neve ? "inverno" : "estate";
 }
+
+/* Qualità dell'aria live: Open-Meteo Air Quality (modello CAMS Europe). */
+
+export const FONTE_ARIA = "Open-Meteo · CAMS";
+
+/** Fasce ufficiali dell'indice europeo della qualità dell'aria (Agenzia europea dell'ambiente). */
+export const FASCE_EAQI = [
+  { max: 20, classe: "ottima", etichetta: "Ottima" },
+  { max: 40, classe: "buona", etichetta: "Buona" },
+  { max: 60, classe: "discreta", etichetta: "Discreta" },
+  { max: 80, classe: "mediocre", etichetta: "Mediocre" },
+  { max: 100, classe: "scarsa", etichetta: "Scarsa" },
+  { max: Infinity, classe: "pessima", etichetta: "Pessima" },
+];
+
+export function classificaEaqi(valore) {
+  if (typeof valore !== "number" || !Number.isFinite(valore) || valore < 0) return null;
+  return FASCE_EAQI.find((f) => valore <= f.max) ?? null;
+}
+
+export function urlAria(punti = METEO) {
+  const lat = punti.map((p) => p.lat).join(",");
+  const lon = punti.map((p) => p.lon).join(",");
+  return "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + lat +
+    "&longitude=" + lon +
+    "&current=european_aqi,pm10,pm2_5,nitrogen_dioxide,ozone&timezone=Europe%2FRome";
+}
+
+const numeroAria = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+
+/** Legge la risposta Open-Meteo (oggetto singolo o elenco) e la indicizza per id del punto. */
+export function leggiAria(risposta, punti = METEO) {
+  const lista = Array.isArray(risposta) ? risposta : [risposta];
+  const out = {};
+  punti.forEach((p, i) => {
+    const c = lista[i]?.current;
+    if (!c) { out[p.id] = null; return; }
+    const voce = {
+      id: p.id,
+      nome: p.nome,
+      eaqi: numeroAria(c.european_aqi),
+      pm25: numeroAria(c.pm2_5),
+      pm10: numeroAria(c.pm10),
+      no2: numeroAria(c.nitrogen_dioxide),
+      o3: numeroAria(c.ozone),
+      ora: typeof c.time === "string" ? c.time : null,
+    };
+    const vuota = [voce.eaqi, voce.pm25, voce.pm10, voce.no2, voce.o3].every((v) => v == null);
+    out[p.id] = vuota ? null : voce;
+  });
+  return out;
+}
+
+export function formattaMicrogrammi(v) {
+  if (typeof v !== "number" || !Number.isFinite(v)) return "–";
+  const r = Math.round(v * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1).replace(".", ",");
+}
+
+/**
+ * Dati pronti per il riquadro: null se non c'è nulla da mostrare.
+ * Ritorna { titolo, classe, etichetta, eaqi, valori: [[nome, testo]], unita, fonte, descrizione }.
+ */
+export function riepilogoAria(voce) {
+  if (!voce) return null;
+  const fascia = classificaEaqi(voce.eaqi);
+  const valori = [
+    ["PM2.5", voce.pm25], ["PM10", voce.pm10], ["NO₂", voce.no2], ["O₃", voce.o3],
+  ].filter(([, v]) => v != null).map(([n, v]) => [n, formattaMicrogrammi(v)]);
+  if (!fascia && !valori.length) return null;
+  const eaqi = fascia ? Math.round(voce.eaqi) : null;
+  const descrizione = "Qualità dell'aria a " + voce.nome + ": " +
+    (fascia ? fascia.etichetta.toLowerCase() + ", indice europeo " + eaqi : "indice non disponibile") +
+    (valori.length ? ". " + valori.map(([n, v]) => n + " " + v).join(", ") + " microgrammi per metro cubo" : "");
+  return {
+    titolo: "Qualità dell'aria",
+    nome: voce.nome,
+    classe: fascia?.classe ?? null,
+    etichetta: fascia?.etichetta ?? null,
+    eaqi,
+    valori,
+    unita: "µg/m³",
+    fonte: FONTE_ARIA,
+    descrizione,
+  };
+}

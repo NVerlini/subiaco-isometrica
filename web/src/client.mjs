@@ -8,6 +8,7 @@ import {
   METEO, TILE, ZOOM_NATIVO, fontePiramide, indiceTile, livelloVista, oraBreve, pixelLuogo,
   regioneVista, urlMeteo, urlOsm, urlSegnalazione, zoomMassimo, etichettaFonte, leggiMeteo,
   baseTile, urlRisorsa, PUNTI_LIVATA, STAGIONI, urlMeteoLivata, leggiMeteoLivata, statoNeveLive, stagioneEffettiva,
+  urlAria, leggiAria, riepilogoAria,
 } from "./vista.mjs";
 import {
   CATEGORIE, GIRO, LUOGHI, NASCOSTI, LUCI, esitoTimbro, filtraLuoghi, grado, luceEffettiva,
@@ -48,7 +49,7 @@ const sv = {
   world: null, indice: null, fonte: "demo", formato: "avif", zoom: 4, cx: 0, cy: 0,
   luoghi: [], nascosti: [], area: null, corniceInfo: null, quote: null,
   aperto: null, giro: -1, categoria: null, luce: "adesso", meteo: null, info: null, oggi: null, caldo: null,
-  regione: "subiaco", stagione: "live", meteoLivata: null, neveLive: null, baseRegione: "",
+  regione: "subiaco", stagione: "live", meteoLivata: null, neveLive: null, baseRegione: "", aria: null,
 };
 const puntatori = new Map();
 const inizi = new Map();
@@ -739,6 +740,7 @@ function disegnaMeteoLivata() {
     });
     meteo.appendChild(div);
   }
+  disegnaAria();
 }
 
 async function caricaMeteoLivata() {
@@ -843,6 +845,7 @@ async function cambiaRegione(nuova) {
     preparaSimboli(); preparaElenco();
     aggiornaBottoniNeve();
     caricaMeteo();
+    disegnaAria();
     vistaIntera();
   }
 }
@@ -869,9 +872,77 @@ async function caricaMeteo() {
     faseEl.hidden = false;
     faseEl.textContent = "Alba " + oraBreve(prima?.alba) + " · tramonto " + oraBreve(prima?.tramonto);
   } catch {
-    meteo.textContent = "Meteo non disponibile.";
-    faseEl.hidden = true;
+    if (sv.regione === "subiaco") {
+      meteo.textContent = "Meteo non disponibile.";
+      faseEl.hidden = true;
+    }
   }
+  disegnaAria();
+}
+
+/* Qualità dell'aria live (Open-Meteo · CAMS) per la regione attiva. */
+function disegnaAria() {
+  meteo.querySelector(".aria-live")?.remove();
+  const id = sv.regione === "monte-livata" ? "monte-livata" : "subiaco";
+  const r = riepilogoAria(sv.aria?.[id]);
+  if (r) {
+    if (!meteo.querySelector("p")) meteo.replaceChildren();
+    const box = document.createElement("div");
+    box.className = "aria-live";
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", r.descrizione);
+    const testa = document.createElement("div");
+    testa.className = "aria-testa";
+    const titolo = document.createElement("span");
+    titolo.className = "aria-titolo";
+    titolo.textContent = r.titolo;
+    testa.appendChild(titolo);
+    if (r.classe) {
+      const pill = document.createElement("span");
+      pill.className = "aria-pill aria-" + r.classe;
+      const punto = document.createElement("span");
+      punto.className = "aria-punto";
+      punto.setAttribute("aria-hidden", "true");
+      pill.append(punto, r.etichetta + " · " + r.eaqi);
+      testa.appendChild(pill);
+    }
+    box.appendChild(testa);
+    if (r.valori.length) {
+      const valori = document.createElement("div");
+      valori.className = "aria-valori";
+      for (const [nome, testo] of r.valori) {
+        const v = document.createElement("span");
+        const b = document.createElement("b");
+        b.textContent = nome;
+        v.append(b, " " + testo);
+        valori.appendChild(v);
+      }
+      box.appendChild(valori);
+    }
+    const fonte = document.createElement("div");
+    fonte.className = "aria-fonte";
+    fonte.textContent = (r.valori.length ? r.unita + " · " : "") + r.fonte;
+    box.appendChild(fonte);
+    meteo.appendChild(box);
+  }
+  posizionaSottoMeteo();
+}
+
+function posizionaSottoMeteo() {
+  const rect = meteo.getBoundingClientRect();
+  if (rect.height > 0) document.documentElement.style.setProperty("--sotto-meteo", Math.round(rect.bottom + 8) + "px");
+}
+window.addEventListener("resize", posizionaSottoMeteo);
+
+async function caricaAria() {
+  try {
+    const risposta = await fetch(urlAria(METEO));
+    if (!risposta.ok) throw new Error(String(risposta.status));
+    sv.aria = leggiAria(await risposta.json(), METEO);
+  } catch {
+    sv.aria = null;
+  }
+  disegnaAria();
 }
 
 /* Puntatori: un dito sposta, due dita fanno pinch. */
@@ -1053,6 +1124,7 @@ try {
   stato.hidden = true;
   applicaLuce();
   caricaMeteo();
+  caricaAria();
   json("dati/info.json").then((i) => {
     sv.info = i; sv.perId = new Map(i.hotspot.map((h) => [h.id, h]));
     preparaSimboli(); preparaLegenda(); preparaElenco(); disegna();
