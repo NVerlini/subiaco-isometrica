@@ -369,7 +369,7 @@ export function classificaEaqi(valore) {
 
 export function classificaUv(valore) {
   if (typeof valore !== "number" || !Number.isFinite(valore) || valore < 0) return null;
-  return FASCE_UV.find((f) => valore < f.max) ?? FASCE_UV.at(-1);
+  return FASCE_UV.find((f) => valore < f.max) ?? FASCE_UV[FASCE_UV.length - 1];
 }
 
 export function urlAria(punti = METEO) {

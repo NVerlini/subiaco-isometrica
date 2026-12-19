@@ -114,7 +114,7 @@ test("qualità dell'aria: riepilogo compatto con UV e pollini (inverno vs primav
 test("qualità dell'aria: il viewer la carica e la mostra per la regione attiva", () => {
   const client = readFileSync(path.join(ROOT, "web/src/client.mjs"), "utf8");
   assert.match(client, /caricaAria\(\)/);
-  assert.match(client, /fetch\(urlAria\(METEO\)\)/);
+  assert.match(client, /fetch\(urlAria\(METEO\)/);
   const css = readFileSync(path.join(ROOT, "web/public/stile.css"), "utf8");
   for (const c of ["ottima", "buona", "discreta", "mediocre", "scarsa", "pessima"]) assert.ok(css.includes(".aria-" + c + " "), c);
 });

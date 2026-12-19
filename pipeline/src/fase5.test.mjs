@@ -9,7 +9,7 @@ import sharp from "sharp";
 import { fileURLToPath } from "node:url";
 import { CREDITI } from "./crediti.mjs";
 import { ErrorePrevisto } from "./overpass.mjs";
-import { completaSito, costruisci, normalizzaBasePath } from "../../scripts/build-web.mjs";
+import { completaSito, costruisci, normalizzaBasePath, htmlConVersioni, impronta } from "../../scripts/build-web.mjs";
 import {
   LIMITE_BYTE,
   REL_VERSIONE,
@@ -404,8 +404,8 @@ test("GitHub Pages usa il base path, percorsi relativi e la piramide sotto i 50 
     const html = readFileSync(path.join(out, "index.html"), "utf8");
     assert.equal(readFileSync(path.join(out, "404.html"), "utf8"), html);
     assert.match(html, /<base href="\/subiaco-isometrica\/">/);
-    assert.match(html, /href="stile.css"/);
-    assert.match(html, /src="app.js"/);
+    assert.match(html, /href="stile.css\?v=[0-9a-f]{8}"/);
+    assert.match(html, /src="app.js\?v=[0-9a-f]{8}"/);
     assert.equal(html.includes('src="/app.js"'), false);
     const js = readFileSync(path.join(out, "app.js"), "utf8");
     assert.match(js, /__TILES_PUBLIC_URL__ = ""/);
@@ -499,4 +499,15 @@ test("il workflow delle Pagine non ha segreti e pubblica web/dist", () => {
   assert.equal(tieni.status, 1);
   const web = spawnSync("git", ["check-ignore", "-q", "web/tiles/centro-storico/data/world.json"], { cwd: ROOT });
   assert.equal(web.status, 1);
+});
+
+test("cache-buster: stile.css e app.js ricevono ?v=<impronta 8 esadecimali>", () => {
+  const v = impronta("body{}");
+  assert.match(v, /^[0-9a-f]{8}$/);
+  assert.equal(impronta("body{}"), v);
+  assert.notEqual(impronta("body{ }"), v);
+  const html = htmlConVersioni('<link rel="stylesheet" href="stile.css"><script type="module" src="app.js"><\/script>', { css: v, js: "0a1b2c3d" });
+  assert.ok(html.includes('href="stile.css?v=' + v + '"'));
+  assert.ok(html.includes('src="app.js?v=0a1b2c3d"'));
+  assert.equal(htmlConVersioni('href="stile.css"'), 'href="stile.css"');
 });

@@ -8,6 +8,7 @@
 
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import esbuild from "esbuild";
 import { ROOT, caricaEnv, richiediNode24 } from "../pipeline/src/config.mjs";
@@ -27,6 +28,19 @@ export function normalizzaBasePath(valore) {
     throw new ErrorePrevisto(`BASE_PATH non ammesso: ${valore}`);
   }
   return testo;
+}
+
+/** Impronta breve (SHA-256, 8 caratteri esadecimali) per forzare il rinnovo della cache a ogni deploy. */
+export function impronta(contenuto) {
+  return createHash("sha256").update(contenuto).digest("hex").slice(0, 8);
+}
+
+/** Aggiunge ?v=<impronta> a stile.css e app.js nell'HTML costruito. */
+export function htmlConVersioni(html, versioni = {}) {
+  let out = html;
+  if (versioni.css) out = out.replaceAll('href="stile.css"', 'href="stile.css?v=' + versioni.css + '"');
+  if (versioni.js) out = out.replaceAll('src="app.js"', 'src="app.js?v=' + versioni.js + '"');
+  return out;
 }
 
 export function htmlConBase(html, basePath) {
@@ -66,7 +80,10 @@ export async function costruisci(opt = {}) {
     }],
     logLevel: "silent",
   });
-  const html = htmlConBase(readFileSync(path.join(root, "web/public/index.html"), "utf8"), basePath);
+  const html = htmlConVersioni(htmlConBase(readFileSync(path.join(root, "web/public/index.html"), "utf8"), basePath), {
+    css: impronta(readFileSync(path.join(root, "web/public/stile.css"))),
+    js: impronta(readFileSync(path.join(out, "app.js"))),
+  });
   writeFileSync(path.join(out, "index.html"), html);
   writeFileSync(path.join(out, "404.html"), html);
   cpSync(path.join(root, "web/public/stile.css"), path.join(out, "stile.css"));

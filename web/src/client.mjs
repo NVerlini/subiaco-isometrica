@@ -8,7 +8,7 @@ import {
   METEO, TILE, ZOOM_NATIVO, fontePiramide, indiceTile, livelloVista, oraBreve, pixelLuogo,
   regioneVista, urlMeteo, urlOsm, urlSegnalazione, zoomMassimo, etichettaFonte, leggiMeteo,
   baseTile, urlRisorsa, PUNTI_LIVATA, STAGIONI, urlMeteoLivata, leggiMeteoLivata, statoNeveLive, stagioneEffettiva,
-  urlAria, leggiAria, riepilogoAria,
+  urlAria, leggiAria, riepilogoAria, testoMeteo,
 } from "./vista.mjs";
 import {
   CATEGORIE, GIRO, LUOGHI, NASCOSTI, LUCI, esitoTimbro, filtraLuoghi, grado, luceEffettiva,
@@ -689,7 +689,12 @@ function disegnaMeteoLivata() {
   const titolo = document.createElement("p");
   titolo.innerHTML = '<span class="dove"></span><span class="quanto"></span>';
   titolo.querySelector(".dove").textContent = "Monte Livata";
-  titolo.querySelector(".quanto").textContent = sv.neveLive?.sintesi ?? "Live";
+  const base = Array.isArray(sv.meteoLivata) ? sv.meteoLivata[0] : null;
+  const partiTitolo = [];
+  if (base?.temp != null) partiTitolo.push(base.temp.toFixed(1).replace(".", ",") + "°");
+  if (base?.codice != null) partiTitolo.push(testoMeteo(base.codice));
+  else if (sv.neveLive?.sintesi) partiTitolo.push(sv.neveLive.sintesi.replace(/^Live:\s*/, ""));
+  titolo.querySelector(".quanto").textContent = partiTitolo.length ? partiTitolo.join(" · ") : (sv.neveLive?.sintesi ?? "Live");
   meteo.appendChild(titolo);
   const imp = formattaStatoImpianti(sv.oggi?.impianti);
   const rImp = document.createElement("p");
@@ -748,7 +753,7 @@ function disegnaMeteoLivata() {
 
 async function caricaMeteoLivata() {
   try {
-    const r = await fetch(urlMeteoLivata(PUNTI_LIVATA));
+    const r = await fetch(urlMeteoLivata(PUNTI_LIVATA), { cache: "no-store" });
     if (!r.ok) throw new Error(String(r.status));
     sv.meteoLivata = leggiMeteoLivata(await r.json(), PUNTI_LIVATA);
   } catch {
@@ -858,7 +863,7 @@ async function cambiaRegione(nuova) {
 /* Meteo */
 async function caricaMeteo() {
   try {
-    const risposta = await fetch(urlMeteo(METEO));
+    const risposta = await fetch(urlMeteo(METEO), { cache: "no-store" });
     if (!risposta.ok) throw new Error(String(risposta.status));
     const dati = leggiMeteo(await risposta.json());
     if (sv.regione !== "subiaco") return;
@@ -980,7 +985,7 @@ document.fonts?.ready?.then(() => aggiornaLayoutPannelli());
 
 async function caricaTerremotiRecenti() {
   try {
-    const risposta = await fetch(urlTerremotiIngv());
+    const risposta = await fetch(urlTerremotiIngv(), { cache: "no-store" });
     if (!risposta.ok) throw new Error(String(risposta.status));
     const lista = leggiTerremotiIngv(await risposta.json());
     sv.terremotiRecenti = lista.length ? lista : null;
@@ -994,7 +999,7 @@ async function caricaTerremotiRecenti() {
 
 async function caricaAria() {
   try {
-    const risposta = await fetch(urlAria(METEO));
+    const risposta = await fetch(urlAria(METEO), { cache: "no-store" });
     if (!risposta.ok) throw new Error(String(risposta.status));
     sv.aria = leggiAria(await risposta.json(), METEO);
   } catch {
@@ -1075,6 +1080,7 @@ function sposta(dx, dy) {
 }
 function mostraLuoghi(aperto) {
   luoghiEl.hidden = !aperto;
+  document.body.classList.toggle("luoghi-aperti", aperto);
   $("#apri-luoghi").setAttribute("aria-expanded", aperto ? "true" : "false");
   if (aperto) { pannelloTimbri.hidden = true; setTimeout(() => { if (!matchMedia("(pointer: coarse)").matches) $("#cerca").focus(); }, 0); }
 }
@@ -1150,7 +1156,7 @@ function supportoAvif() {
     img.src = AVIF_1PX;
   });
 }
-const json = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+const json = (u) => fetch(u, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
 
 try { const l = localStorage.getItem(CHIAVE_LUCE); if (LUCI.includes(l)) sv.luce = l; } catch { /* niente */ }
 applicaLuce();

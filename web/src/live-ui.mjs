@@ -132,9 +132,9 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
 
   async function caricaStatici() {
     const [resCotral, resStrade, resSat] = await Promise.allSettled([
-      fetch("dati/cotral-subiaco.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
-      fetch("dati/strade-bus.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
-      fetch("dati/satelliti.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
+      fetch("dati/cotral-subiaco.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
+      fetch("dati/strade-bus.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
+      fetch("dati/satelliti.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
     ]);
     if (resCotral.status === "fulfilled") st.lookupCotral = resCotral.value;
     if (resStrade.status === "fulfilled" && Array.isArray(resStrade.value?.tracciati) && resStrade.value.tracciati.length > 0) {
@@ -153,7 +153,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
   async function aggiornaBus() {
     if (!st.attivo || !st.mostraBus) return;
     try {
-      const r = await fetch(URL_COTRAL_LIVE, { headers: HEADER_BUSONE_BROWSER });
+      const r = await fetch(URL_COTRAL_LIVE, { headers: HEADER_BUSONE_BROWSER, cache: "no-store" });
       if (!r.ok) throw new Error(String(r.status));
       const feed = await r.json();
       const cls = classificaBusCotral(feed, st.lookupCotral, sv.regione);
@@ -223,7 +223,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
   async function aggiornaIss() {
     if (!st.attivo || !st.mostraCielo) return;
     try {
-      const r = await fetch(URL_ISS_LIVE);
+      const r = await fetch(URL_ISS_LIVE, { cache: "no-store" });
       if (!r.ok) throw new Error(String(r.status));
       const dato = await r.json();
       st.iss = analizzaIss(dato, sv.regione);
