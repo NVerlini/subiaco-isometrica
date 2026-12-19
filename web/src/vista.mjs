@@ -226,10 +226,16 @@ export function zoomMassimo(world) {
   return nativo + Math.log2(rapporto);
 }
 
-export function livelloVista(zoom, world) {
+/**
+ * Livello della piramide da caricare. Sugli schermi ad alta densità (Retina)
+ * si sale di log2(dpr) livelli, con dpr limitato a 2: tessere nitide senza
+ * scaricare troppi file sugli schermi 3x. dpr = 1 resta identico a prima.
+ */
+export function livelloVista(zoom, world, dpr = 1) {
   const min = world?.min_zoom ?? 2;
   const max = world?.native_zoom ?? ZOOM_NATIVO;
-  return Math.min(max, Math.max(min, Math.floor(zoom)));
+  const boost = Math.log2(Math.min(2, Math.max(1, Number(dpr) || 1)));
+  return Math.min(max, Math.max(min, Math.ceil(zoom + boost - 0.15)));
 }
 
 /** Base pubblica delle tile. Vuota in locale: il server di dev legge data/. */

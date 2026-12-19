@@ -511,3 +511,19 @@ test("cache-buster: stile.css e app.js ricevono ?v=<impronta 8 esadecimali>", ()
   assert.ok(html.includes('src="app.js?v=0a1b2c3d"'));
   assert.equal(htmlConVersioni('href="stile.css"'), 'href="stile.css"');
 });
+
+import { livelloVista as __lv } from "../../web/src/vista.mjs";
+test("livelloVista: arrotonda per eccesso (tolleranza 0.15), Retina +1, dpr limitato a 2", () => {
+  const w = { min_zoom: 2, native_zoom: 6 };
+  assert.equal(__lv(3.8, w), 4);
+  assert.equal(__lv(3.8, w, 1), 4);
+  assert.equal(__lv(3.1, w, 1), 3);
+  assert.equal(__lv(3.0, w, 1), 3);
+  assert.equal(__lv(2.85, w, 3), 4);
+  assert.equal(__lv(3.8, w, 2), 5);
+  assert.equal(__lv(3.8, w, 3), 5);
+  assert.equal(__lv(5.9, w, 2), 6);
+  assert.equal(__lv(0.5, w, 2), 2);
+  assert.equal(__lv(7.5, w, 2), 6);
+  assert.equal(__lv(3.8, w, "x"), 4);
+});

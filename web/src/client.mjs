@@ -84,7 +84,7 @@ function scriviHash() {
   if (location.hash !== hash) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]at=[^&]*/, "").replace(/^&/, "?") + hash);
 }
 function aggiornaSegnala() {
-  const z = livelloVista(sv.zoom, sv.world);
+  const z = livelloVista(sv.zoom, sv.world, window.devicePixelRatio || 1);
   const i = indiceTile(sv.cx, sv.cy, z);
   segnala.href = urlSegnalazione({ x: sv.cx, y: sv.cy, zoom: sv.zoom, tile: { z, x: i.x, y: i.y }, fonte: sv.fonte });
 }
@@ -112,7 +112,7 @@ function vistaIntera() {
 const schermo = (x, y) => [(x - sv.cx) * scala() + vista.clientWidth / 2, (y - sv.cy) * scala() + vista.clientHeight / 2];
 
 function disegnaTessere() {
-  const z = livelloVista(sv.zoom, sv.world);
+  const z = livelloVista(sv.zoom, sv.world, window.devicePixelRatio || 1);
   const span = indiceTile(0, 0, z).span;
   const s = scala(); const w = vista.clientWidth; const h = vista.clientHeight;
   const i0 = Math.floor((sv.cx - w / 2 / s) / span) - 1;
