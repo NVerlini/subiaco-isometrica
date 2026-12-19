@@ -18,10 +18,10 @@ import {
 } from "./live-dati.mjs";
 import {
   distanzaKm, azimutGradi, direzioneCardinale, puntoSulBordo, proiettaVoltaCeleste,
-  LUNGHEZZA_BUS_M, APERTURA_ISS_M, APERTURA_SAT_M, scalaMetriInPixel, agganciaStrada, coordVoltaCeleste, interpolaPosizione, calcolaRottaBus, classificaBusCotral, analizzaIss, preparaSatelliti, calcolaSatelliti,
+  LUNGHEZZA_BUS_M, APERTURA_ISS_M, APERTURA_SAT_M, scalaMetriInPixel, agganciaStrada, preparaReteStradale, calcolaPercorsoStradale, interpolaLungoStrada, diffAngoloMinimo, interpolaAngolo, coordVoltaCeleste, interpolaPosizione, calcolaRottaBus, classificaBusCotral, analizzaIss, preparaSatelliti, calcolaSatelliti,
 } from "../../web/src/live.mjs";
 import {
-  orientamentoBusIsometrico, svgBusCotral, svgIss, svgSatellite,
+  orientamentoBusIsometrico, svgBusCotral, svgBusIsometrico, svgIss, svgSatellite,
 } from "../../web/src/live-illustrazioni.mjs";
 
 test("GTFS Cotral: estrae solo linee e fermate di Subiaco e Monte Livata e pulisce i nomi", () => {
@@ -154,10 +154,10 @@ test("orientamento bus isometrico, calcolo rotta da delta GPS e illustrazioni SV
   for (const dir of ["n", "ne", "se", "s", "so", "no"]) {
     const svg = svgBusCotral(dir, 36);
     assert.match(svg, /^<svg[^>]*class="iso-bus-svg"/);
-    assert.match(svg, /#1a5e9a|#2b72b0/);
+    assert.match(svg, /#[0-3][0-9a-f][4-7][0-9a-f][7-b][0-9a-f]/i);
     assert.match(svg, /width="/);
   }
-  assert.match(svgBusCotral("se", 20), /width="20"/);
+  assert.match(svgBusCotral("se", 20), /width="26\.67"/);
 
   // SVG ISS con pannelli dorati e scia orbitale
   const issSvg = svgIss(52, 60);
@@ -283,4 +283,99 @@ test("ancoraggio mappa: coordVoltaCeleste e interpolaPosizione mantengono satell
   const fine = interpolaPosizione(st, 5000);
   assert.equal(fine.lat, 41.927);
   assert.equal(fine.lon, 13.094);
+});
+
+test("interpolaLungoStrada: su curva a L (90°) e tornante a U il bus resta sulla strada (0 m) e non taglia sugli edifici", () => {
+  // Curva a 90° (L): Nord per ~111 m poi Est per ~111 m (vertice d'angolo a 41.9260, 13.0950)
+  const curvaL = [[
+    [41.9250, 13.0950],
+    [41.9260, 13.0950],
+    [41.9260, 13.09634],
+  ]];
+  const reteL = preparaReteStradale(curvaL);
+  const s0 = agganciaStrada(41.9250, 13.0950, reteL, 0, 20);
+  const s1 = agganciaStrada(41.9260, 13.09634, reteL, 90, 20);
+  assert.equal(s0.agganciato, true);
+  assert.equal(s1.agganciato, true);
+
+  const perc = calcolaPercorsoStradale(s0, s1, reteL);
+  assert.equal(perc.percorso.length, 3);
+  const stato = { ...perc, t0: 0, durataMs: 10000, rottaFallback: 0 };
+
+  // A metà corsa (t = 0.5) il bus è sul vertice della curva (distanza dalla strada = 0 m!),
+  // NON dentro l'isolato interno (che sarebbe a 41.9255, 13.09567, a ~55 m dalla strada!)
+  const mid = interpolaLungoStrada(stato, 5000);
+  const checkMid = agganciaStrada(mid.lat, mid.lon, reteL, mid.rotta, 45);
+  assert.equal(checkMid.agganciato, true);
+  assert.ok(checkMid.distanzaM < 0.2, `atteso 0 m dalla strada a t=0.5, ottenuto ${checkMid.distanzaM.toFixed(2)} m`);
+
+  // Prima metà procede verso Nord (~0°), seconda metà svolta verso Est (~90°)
+  const q1 = interpolaLungoStrada(stato, 2000);
+  const q3 = interpolaLungoStrada(stato, 8000);
+  assert.ok(q1.rotta < 5 || q1.rotta > 355, `primo tratto atteso Nord (~0°), ottenuto ${q1.rotta}`);
+  assert.ok(q3.rotta > 85 && q3.rotta < 95, `secondo tratto atteso Est (~90°), ottenuto ${q3.rotta}`);
+
+  // Tornante a U: ogni campione intermedio resta esattamente sull'asfalto
+  const tornanteU = [[
+    [41.9250, 13.0950],
+    [41.9260, 13.0950],
+    [41.9260, 13.0956],
+    [41.9250, 13.0956],
+  ]];
+  const reteU = preparaReteStradale(tornanteU);
+  const u0 = agganciaStrada(41.9250, 13.0950, reteU, 0, 20);
+  const u1 = agganciaStrada(41.9250, 13.0956, reteU, 180, 20);
+  const percU = calcolaPercorsoStradale(u0, u1, reteU);
+  const stU = { ...percU, t0: 0, durataMs: 10000, rottaFallback: 0 };
+  for (const tMs of [1500, 3500, 5000, 6500, 8500]) {
+    const p = interpolaLungoStrada(stU, tMs);
+    const snapP = agganciaStrada(p.lat, p.lon, reteU, p.rotta, 45);
+    assert.ok(snapP.distanzaM < 0.2, `tornante t=${tMs} fuori strada di ${snapP.distanzaM} m`);
+  }
+
+  // Passaggio tra due polilinee OSM distinte unite da un incrocio
+  const incrocio = [
+    [[41.9250, 13.0950], [41.9260, 13.0950]],
+    [[41.9260, 13.0950], [41.9260, 13.0962]],
+  ];
+  const reteInc = preparaReteStradale(incrocio);
+  const a0 = agganciaStrada(41.9252, 13.0950, reteInc, 0, 20);
+  const a1 = agganciaStrada(41.9260, 13.0960, reteInc, 90, 20);
+  assert.notEqual(a0.stradaIdx, a1.stradaIdx);
+  const percInc = calcolaPercorsoStradale(a0, a1, reteInc);
+  const stInc = { ...percInc, t0: 0, durataMs: 10000, rottaFallback: 0 };
+  const midInc = interpolaLungoStrada(stInc, 5000);
+  const snapInc = agganciaStrada(midInc.lat, midInc.lon, reteInc, midInc.rotta, 45);
+  assert.ok(snapInc.distanzaM < 0.2, `incrocio fuori strada di ${snapInc.distanzaM} m`);
+});
+
+test("svgBusIsometrico: proiezione 3D valida su tutti gli 8 ottanti, frontale/fari vs posteriore/fanali e rotazione fluida", () => {
+  for (const deg of [0, 45, 90, 135, 180, 225, 270, 315]) {
+    const svg = svgBusIsometrico((deg * Math.PI) / 180, 48);
+    assert.ok(svg.startsWith("<svg") && svg.endsWith("</svg>"), `SVG non valido a ${deg}°`);
+    assert.ok(svg.includes('data-parte="tetto"'), `manca il tetto a ${deg}°`);
+    assert.ok(svg.includes('data-parte="clima"'), `manca il clima a ${deg}°`);
+  }
+
+  // Verso la camera (135°, 180°, 225°): parabrezza, display LED e fari visibili, nessun fanale posteriore
+  for (const deg of [135, 180, 225]) {
+    const svg = svgBusIsometrico((deg * Math.PI) / 180, 48);
+    assert.ok(svg.includes('data-parte="parabrezza"'), `manca parabrezza a ${deg}°`);
+    assert.ok(svg.includes('data-parte="faro"'), `mancano fari a ${deg}°`);
+    assert.ok(svg.includes('data-parte="display"'), `manca display LED a ${deg}°`);
+    assert.ok(!svg.includes('data-parte="fanale"'), `fanali rossi non devono apparire sul frontale a ${deg}°`);
+  }
+
+  // In allontanamento (0°, 45°, 315°): fanali rossi posteriori visibili, nessun parabrezza/faro
+  for (const deg of [0, 45, 315]) {
+    const svg = svgBusIsometrico((deg * Math.PI) / 180, 48);
+    assert.ok(svg.includes('data-parte="fanale"'), `mancano fanali posteriori a ${deg}°`);
+    assert.ok(!svg.includes('data-parte="faro"'), `fari anteriori non devono apparire sul retro a ${deg}°`);
+  }
+
+  // Rotazione fluida lungo l'arco più breve (attraversamento 350° <-> 10°)
+  assert.equal(diffAngoloMinimo(350, 10), 20);
+  assert.equal(diffAngoloMinimo(10, 350), -20);
+  const mezzo = interpolaAngolo(350, 10, 0.5);
+  assert.ok(mezzo === 0 || Math.abs(mezzo - 360) < 1e-6, `atteso 0°, ottenuto ${mezzo}`);
 });

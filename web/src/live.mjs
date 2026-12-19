@@ -416,28 +416,164 @@ export function scalaMetriInPixel(pxPerMetro, metriReali, opt = {}) {
 }
 
 /**
- * Aggancia una posizione GPS (lat, lon) al segmento stradale più vicino nei tracciati Cotral
- * entro maxDistM metri, restituendo coordinate sulla carreggiata e la tangente stradale coerente
- * con la direzione di marcia del bus.
+ * Differenza angolare minima con segno in (-180, +180] gradi.
  */
-export function agganciaStrada(lat, lon, tracciati, rottaPreferita = null, maxDistM = 45) {
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Array.isArray(tracciati) || tracciati.length === 0) {
-    return { lat, lon, rotta: rottaPreferita, agganciato: false, distanzaM: Infinity };
+export function diffAngoloMinimo(daDeg, aDeg) {
+  if (!Number.isFinite(daDeg) || !Number.isFinite(aDeg)) return 0;
+  let d = (((aDeg - daDeg) % 360) + 540) % 360 - 180;
+  if (d === -180) d = 180;
+  return d;
+}
+
+/**
+ * Interpolazione angolare fluida lungo l'arco più breve (0 <= fattore <= 1).
+ */
+export function interpolaAngolo(daDeg, aDeg, fattore = 0.35) {
+  if (!Number.isFinite(aDeg)) return Number.isFinite(daDeg) ? ((daDeg % 360) + 360) % 360 : 0;
+  if (!Number.isFinite(daDeg)) return ((aDeg % 360) + 360) % 360;
+  const f = Math.max(0, Math.min(1, Number(fattore) || 0));
+  return (((daDeg + diffAngoloMinimo(daDeg, aDeg) * f) % 360) + 360) % 360;
+}
+
+function distPianaM(lat1, lon1, lat2, lon2) {
+  const cosLat = Math.cos((((lat1 + lat2) * 0.5) * Math.PI) / 180);
+  const dy = (lat2 - lat1) * 111320;
+  const dx = (lon2 - lon1) * 111320 * cosLat;
+  return Math.hypot(dx, dy);
+}
+
+/**
+ * Prepara una rete stradale indicizzata a partire da un elenco di polilinee [[lat, lon], ...]:
+ * - precalcola le distanze cumulative lungo ciascuna polilinea;
+ * - costruisce il grafo delle giunzioni tra polilinee contigue (entro raggioGiunzioneM)
+ *   per far proseguire i bus lungo le strade anche attraverso incroci e tratti OSM consecutivi.
+ */
+export function preparaReteStradale(tracciati, opt = {}) {
+  const linee = [];
+  if (!Array.isArray(tracciati)) return { linee, giunzioni: [], principaleFino: 0 };
+  const principaleFino = Number.isFinite(opt.principali) ? opt.principali : tracciati.length;
+  const raggioGiunzioneM = opt.raggioGiunzioneM ?? 14;
+
+  for (let idx = 0; idx < tracciati.length; idx++) {
+    const raw = tracciati[idx];
+    if (!Array.isArray(raw) || raw.length < 2) continue;
+    const punti = [];
+    const cumDist = [0];
+    let acc = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const pt = raw[i];
+      if (!Array.isArray(pt) || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) continue;
+      if (punti.length > 0) {
+        const prev = punti[punti.length - 1];
+        const d = distPianaM(prev[0], prev[1], pt[0], pt[1]);
+        if (d < 0.05) continue;
+        acc += d;
+        cumDist.push(acc);
+      }
+      punti.push([pt[0], pt[1]]);
+    }
+    if (punti.length >= 2) {
+      linee.push({
+        idx: linee.length,
+        punti,
+        cumDist,
+        lunghezzaM: acc,
+        principale: idx < principaleFino,
+      });
+    }
+  }
+
+  // Indice spaziale a griglia (~20 m) per collegare vertici condivisi o vicini tra polilinee diverse
+  const cellDeg = 0.0002;
+  const griglia = new Map();
+  const aggiungiCella = (lat, lon, voce) => {
+    const cx = Math.floor(lon / cellDeg);
+    const cy = Math.floor(lat / cellDeg);
+    const k = cx + "," + cy;
+    let arr = griglia.get(k);
+    if (!arr) { arr = []; griglia.set(k, arr); }
+    arr.push(voce);
+  };
+
+  for (const l of linee) {
+    for (let v = 0; v < l.punti.length; v++) {
+      aggiungiCella(l.punti[v][0], l.punti[v][1], {
+        lineaIdx: l.idx,
+        vertIdx: v,
+        distM: l.cumDist[v],
+        lat: l.punti[v][0],
+        lon: l.punti[v][1],
+      });
+    }
+  }
+
+  const giunzioni = Array.from({ length: linee.length }, () => []);
+  const coppieViste = new Set();
+
+  for (const l of linee) {
+    for (let v = 0; v < l.punti.length; v++) {
+      const [lat, lon] = l.punti[v];
+      const cx = Math.floor(lon / cellDeg);
+      const cy = Math.floor(lat / cellDeg);
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          const vicini = griglia.get((cx + dx) + "," + (cy + dy));
+          if (!vicini) continue;
+          for (const u of vicini) {
+            if (u.lineaIdx <= l.idx) continue;
+            const d = distPianaM(lat, lon, u.lat, u.lon);
+            if (d > raggioGiunzioneM) continue;
+            const key = l.idx + ":" + v + "-" + u.lineaIdx + ":" + u.vertIdx;
+            if (coppieViste.has(key)) continue;
+            coppieViste.add(key);
+            giunzioni[l.idx].push({ daDistM: l.cumDist[v], aLineaIdx: u.lineaIdx, aDistM: u.distM, costoM: d });
+            giunzioni[u.lineaIdx].push({ daDistM: u.distM, aLineaIdx: l.idx, aDistM: l.cumDist[v], costoM: d });
+          }
+        }
+      }
+    }
+  }
+
+  return { linee, giunzioni, principaleFino };
+}
+
+function normalizzaRete(tracciatiORete) {
+  if (!tracciatiORete) return null;
+  if (Array.isArray(tracciatiORete.linee) && Array.isArray(tracciatiORete.giunzioni)) return tracciatiORete;
+  if (Array.isArray(tracciatiORete)) return preparaReteStradale(tracciatiORete);
+  return null;
+}
+
+/**
+ * Aggancia una posizione GPS (lat, lon) al segmento stradale più vicino nella rete
+ * entro maxDistM metri, restituendo coordinate sulla carreggiata, indice polilinea,
+ * distanza cumulativa distM e tangente stradale coerente con la direzione di marcia del bus.
+ */
+export function agganciaStrada(lat, lon, tracciatiORete, rottaPreferita = null, maxDistM = 45) {
+  const rete = normalizzaRete(tracciatiORete);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !rete || rete.linee.length === 0) {
+    return {
+      lat, lon, rotta: rottaPreferita, agganciato: false,
+      distanzaM: Infinity, stradaIdx: -1, distM: 0, direzioneStrada: rottaPreferita,
+    };
   }
   const cosLat = Math.cos((lat * Math.PI) / 180);
   const mPerDegLat = 111320;
   const mPerDegLon = 111320 * cosLat;
 
-  let bestDist2 = Infinity;
+  let bestScore = Infinity;
+  let bestDistM = Infinity;
   let bestLat = lat;
   let bestLon = lon;
   let bestTangente = rottaPreferita;
+  let bestStradaIdx = -1;
+  let bestDistLungo = 0;
 
-  for (const linea of tracciati) {
-    if (!Array.isArray(linea) || linea.length < 2) continue;
-    for (let i = 0; i < linea.length - 1; i++) {
-      const [aLat, aLon] = linea[i];
-      const [bLat, bLon] = linea[i + 1];
+  for (const linea of rete.linee) {
+    const pts = linea.punti;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [aLat, aLon] = pts[i];
+      const [bLat, bLon] = pts[i + 1];
       const ax = (aLon - lon) * mPerDegLon;
       const ay = (aLat - lat) * mPerDegLat;
       const bx = (bLon - lon) * mPerDegLon;
@@ -451,28 +587,273 @@ export function agganciaStrada(lat, lon, tracciati, rottaPreferita = null, maxDi
       else if (t > 1) t = 1;
       const px = ax + t * dx;
       const py = ay + t * dy;
-      const d2 = px * px + py * py;
-      if (d2 < bestDist2) {
-        bestDist2 = d2;
+      const d = Math.hypot(px, py);
+      if (d > maxDistM) continue;
+
+      const tangente = azimutGradi(aLat, aLon, bLat, bLon);
+      // Leggera preferenza per arterie principali (evita agganci a vicoli laterali) e direzione coerente agli incroci
+      let score = d;
+      if (!linea.principale) score += 3.5;
+      if (Number.isFinite(rottaPreferita)) {
+        const diff = Math.abs(diffAngoloMinimo(tangente, rottaPreferita));
+        const alignErr = Math.min(diff, 180 - diff);
+        score += (alignErr / 90) * 2.5;
+      }
+
+      if (score < bestScore) {
+        bestScore = score;
+        bestDistM = d;
         bestLat = aLat + t * (bLat - aLat);
         bestLon = aLon + t * (bLon - aLon);
-        bestTangente = azimutGradi(aLat, aLon, bLat, bLon);
+        bestTangente = tangente;
+        bestStradaIdx = linea.idx;
+        bestDistLungo = linea.cumDist[i] + t * (linea.cumDist[i + 1] - linea.cumDist[i]);
       }
     }
   }
 
-  const distM = Math.sqrt(bestDist2);
-  if (distM > maxDistM || !Number.isFinite(distM)) {
-    return { lat, lon, rotta: rottaPreferita, agganciato: false, distanzaM: distM };
+  if (bestStradaIdx < 0 || !Number.isFinite(bestDistM) || bestDistM > maxDistM) {
+    return {
+      lat, lon, rotta: rottaPreferita, agganciato: false,
+      distanzaM: bestDistM, stradaIdx: -1, distM: 0, direzioneStrada: rottaPreferita,
+    };
   }
 
   let rottaFinale = bestTangente;
   if (Number.isFinite(rottaPreferita) && Number.isFinite(bestTangente)) {
-    const diff = Math.abs((((bestTangente - rottaPreferita) + 540) % 360) - 180);
+    const diff = Math.abs(diffAngoloMinimo(bestTangente, rottaPreferita));
     if (diff > 90) rottaFinale = (bestTangente + 180) % 360;
   }
 
-  return { lat: bestLat, lon: bestLon, rotta: rottaFinale, agganciato: true, distanzaM: distM };
+  return {
+    lat: bestLat,
+    lon: bestLon,
+    rotta: rottaFinale,
+    agganciato: true,
+    distanzaM: bestDistM,
+    stradaIdx: bestStradaIdx,
+    distM: bestDistLungo,
+    direzioneStrada: bestTangente,
+  };
+}
+
+function puntoADistanza(punti, cumDist, distM) {
+  const n = punti.length;
+  if (n === 0) return null;
+  if (distM <= 0 || n === 1) return [punti[0][0], punti[0][1]];
+  const tot = cumDist[n - 1];
+  if (distM >= tot) return [punti[n - 1][0], punti[n - 1][1]];
+  for (let i = 0; i < n - 1; i++) {
+    if (distM <= cumDist[i + 1]) {
+      const span = cumDist[i + 1] - cumDist[i];
+      const f = span > 1e-6 ? (distM - cumDist[i]) / span : 0;
+      return [
+        punti[i][0] + (punti[i + 1][0] - punti[i][0]) * f,
+        punti[i][1] + (punti[i + 1][1] - punti[i][1]) * f,
+      ];
+    }
+  }
+  return [punti[n - 1][0], punti[n - 1][1]];
+}
+
+/**
+ * Estrae la sotto-polilinea esatta (con tutti i vertici intermedi di curve e tornanti)
+ * tra daDistM e aDistM lungo una singola strada, in avanti o all'indietro.
+ */
+export function estraiTrattoPolilinea(punti, cumDist, daDistM, aDistM) {
+  if (!Array.isArray(punti) || punti.length < 2) return [];
+  const p0 = puntoADistanza(punti, cumDist, daDistM);
+  const p1 = puntoADistanza(punti, cumDist, aDistM);
+  if (!p0 || !p1) return [];
+  if (Math.abs(aDistM - daDistM) < 0.05) return [p0];
+
+  const out = [p0];
+  if (aDistM >= daDistM) {
+    for (let i = 0; i < punti.length; i++) {
+      if (cumDist[i] > daDistM + 0.05 && cumDist[i] < aDistM - 0.05) {
+        out.push([punti[i][0], punti[i][1]]);
+      }
+    }
+  } else {
+    for (let i = punti.length - 1; i >= 0; i--) {
+      if (cumDist[i] < daDistM - 0.05 && cumDist[i] > aDistM + 0.05) {
+        out.push([punti[i][0], punti[i][1]]);
+      }
+    }
+  }
+  out.push(p1);
+  return out;
+}
+
+function costruisciPercorsoDaPunti(punti) {
+  const puliti = [];
+  const cumDist = [0];
+  let acc = 0;
+  for (const pt of punti) {
+    if (!Array.isArray(pt) || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) continue;
+    if (puliti.length > 0) {
+      const prev = puliti[puliti.length - 1];
+      const d = distPianaM(prev[0], prev[1], pt[0], pt[1]);
+      if (d < 0.05) continue;
+      acc += d;
+      cumDist.push(acc);
+    }
+    puliti.push([pt[0], pt[1]]);
+  }
+  return { percorso: puliti, cumDist, lunghezzaM: acc };
+}
+
+/**
+ * Calcola il percorso esatto lungo le carreggiate della rete stradale tra due posizioni agganciate:
+ * - stessa polilinea: segue ogni vertice intermedio della curva;
+ * - polilinee diverse: cerca il cammino minimo sul grafo stradale (Dijkstra, max maxPercorsoM metri)
+ *   così il bus svolta agli incroci e non taglia mai sopra gli edifici.
+ */
+export function calcolaPercorsoStradale(daSnap, aSnap, tracciatiORete, opt = {}) {
+  const maxPercorsoM = opt.maxPercorsoM ?? 850;
+  if (!aSnap || !Number.isFinite(aSnap.lat) || !Number.isFinite(aSnap.lon)) {
+    return costruisciPercorsoDaPunti([]);
+  }
+  if (!daSnap || !Number.isFinite(daSnap.lat) || !Number.isFinite(daSnap.lon)) {
+    return costruisciPercorsoDaPunti([[aSnap.lat, aSnap.lon]]);
+  }
+
+  const rete = normalizzaRete(tracciatiORete);
+  if (!rete || !daSnap.agganciato || !aSnap.agganciato || daSnap.stradaIdx < 0 || aSnap.stradaIdx < 0) {
+    const dDiretta = distPianaM(daSnap.lat, daSnap.lon, aSnap.lat, aSnap.lon);
+    if (dDiretta <= 40) return costruisciPercorsoDaPunti([[daSnap.lat, daSnap.lon], [aSnap.lat, aSnap.lon]]);
+    return costruisciPercorsoDaPunti([[aSnap.lat, aSnap.lon]]);
+  }
+
+  // Caso 1: stessa polilinea stradale
+  if (daSnap.stradaIdx === aSnap.stradaIdx) {
+    const l = rete.linee[daSnap.stradaIdx];
+    if (l && Math.abs(aSnap.distM - daSnap.distM) <= maxPercorsoM) {
+      return costruisciPercorsoDaPunti(estraiTrattoPolilinea(l.punti, l.cumDist, daSnap.distM, aSnap.distM));
+    }
+    return costruisciPercorsoDaPunti([[aSnap.lat, aSnap.lon]]);
+  }
+
+  // Caso 2: polilinee diverse — cammino minimo sul grafo delle giunzioni
+  // Stato del grafo: { lineaIdx, distM } — espandiamo sui punti di giunzione
+  const startKey = "S";
+  const goalKey = "G";
+  const dist = new Map([[startKey, 0]]);
+  const prev = new Map();
+  const nodoInfo = new Map([
+    [startKey, { lineaIdx: daSnap.stradaIdx, distM: daSnap.distM }],
+    [goalKey, { lineaIdx: aSnap.stradaIdx, distM: aSnap.distM }],
+  ]);
+  const coda = [{ key: startKey, d: 0 }];
+  const visitati = new Set();
+
+  let trovato = false;
+  while (coda.length > 0) {
+    let bestI = 0;
+    for (let i = 1; i < coda.length; i++) {
+      if (coda[i].d < coda[bestI].d) bestI = i;
+    }
+    const cur = coda.splice(bestI, 1)[0];
+    if (visitati.has(cur.key)) continue;
+    visitati.add(cur.key);
+    if (cur.d > maxPercorsoM) break;
+    if (cur.key === goalKey) { trovato = true; break; }
+
+    const info = nodoInfo.get(cur.key);
+    // Se siamo sulla polilinea di arrivo, possiamo raggiungere direttamente il goal
+    if (info.lineaIdx === aSnap.stradaIdx) {
+      const costoGoal = Math.abs(aSnap.distM - info.distM);
+      const nd = cur.d + costoGoal;
+      if (nd <= maxPercorsoM && nd < (dist.get(goalKey) ?? Infinity)) {
+        dist.set(goalKey, nd);
+        prev.set(goalKey, { daKey: cur.key, lineaIdx: info.lineaIdx, daDistM: info.distM, aDistM: aSnap.distM });
+        coda.push({ key: goalKey, d: nd });
+      }
+    }
+
+    // Esplora tutte le giunzioni in uscita da questa polilinea
+    const giunz = rete.giunzioni[info.lineaIdx] || [];
+    for (const g of giunz) {
+      const costo = Math.abs(g.daDistM - info.distM) + g.costoM;
+      const nd = cur.d + costo;
+      if (nd > maxPercorsoM) continue;
+      const nextKey = g.aLineaIdx + "@" + Math.round(g.aDistM * 10);
+      if (nd < (dist.get(nextKey) ?? Infinity)) {
+        dist.set(nextKey, nd);
+        nodoInfo.set(nextKey, { lineaIdx: g.aLineaIdx, distM: g.aDistM });
+        prev.set(nextKey, { daKey: cur.key, lineaIdx: info.lineaIdx, daDistM: info.distM, aDistM: g.daDistM });
+        coda.push({ key: nextKey, d: nd });
+      }
+    }
+  }
+
+  if (!trovato) {
+    return costruisciPercorsoDaPunti([[aSnap.lat, aSnap.lon]]);
+  }
+
+  // Ricostruisci la sequenza di tratti stradali dal goal allo start
+  const tratti = [];
+  let k = goalKey;
+  while (k !== startKey) {
+    const passo = prev.get(k);
+    if (!passo) break;
+    tratti.push(passo);
+    k = passo.daKey;
+  }
+  tratti.reverse();
+
+  const puntiPercorso = [];
+  for (const tr of tratti) {
+    const l = rete.linee[tr.lineaIdx];
+    if (!l) continue;
+    const sub = estraiTrattoPolilinea(l.punti, l.cumDist, tr.daDistM, tr.aDistM);
+    for (const pt of sub) puntiPercorso.push(pt);
+  }
+  return costruisciPercorsoDaPunti(puntiPercorso);
+}
+
+/**
+ * Interpola la posizione e la tangente istantanea di un bus lungo il percorso stradale
+ * calcolato, seguendo ogni curva vertice per vertice senza mai tagliare sugli edifici.
+ */
+export function interpolaLungoStrada(stato, oraMs) {
+  if (!stato || !Array.isArray(stato.percorso) || stato.percorso.length === 0) return null;
+  const dur = Math.max(1, Number(stato.durataMs) || 1);
+  const t = Math.max(0, Math.min(1, (oraMs - stato.t0) / dur));
+  const pts = stato.percorso;
+  const cum = stato.cumDist;
+  const tot = Number(stato.lunghezzaM) || 0;
+
+  if (pts.length < 2 || tot < 0.25 || !Array.isArray(cum) || cum.length !== pts.length) {
+    return {
+      lat: pts[0][0],
+      lon: pts[0][1],
+      rotta: stato.rottaFallback ?? null,
+      progresso: t,
+      inMoto: false,
+    };
+  }
+
+  const s = t * tot;
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (s <= cum[i + 1] || i === pts.length - 2) {
+      const span = cum[i + 1] - cum[i];
+      const f = span > 1e-6 ? Math.max(0, Math.min(1, (s - cum[i]) / span)) : 0;
+      const lat = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f;
+      const lon = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f;
+      const rotta = azimutGradi(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+      return { lat, lon, rotta, progresso: t, inMoto: true };
+    }
+  }
+  const last = pts[pts.length - 1];
+  const pen = pts[pts.length - 2];
+  return {
+    lat: last[0],
+    lon: last[1],
+    rotta: azimutGradi(pen[0], pen[1], last[0], last[1]),
+    progresso: 1,
+    inMoto: true,
+  };
 }
 
 /**

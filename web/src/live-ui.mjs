@@ -12,16 +12,17 @@ import {
   URL_COTRAL_LIVE, URL_ISS_LIVE, HEADER_BUSONE_BROWSER,
   LUNGHEZZA_BUS_M, APERTURA_ISS_M, APERTURA_SAT_M,
   osservatorePer, distanzaKm, classificaBusCotral, analizzaIss, preparaSatelliti, calcolaSatelliti,
-  calcolaRottaBus, agganciaStrada, scalaMetriInPixel, coordVoltaCeleste, interpolaPosizione, numeroIt,
+  calcolaRottaBus, preparaReteStradale, agganciaStrada, calcolaPercorsoStradale,
+  interpolaLungoStrada, interpolaAngolo, scalaMetriInPixel, coordVoltaCeleste, numeroIt,
 } from "./live.mjs";
 import {
-  orientamentoBusIsometrico, svgBusCotral, svgIss, svgSatellite,
+  svgBusIsometrico, svgIss, svgSatellite,
 } from "./live-illustrazioni.mjs";
 
 const INTERVALLO_BUS_MS = 18000;
 const INTERVALLO_ISS_MS = 12000;
 const INTERVALLO_SAT_MS = 2000;
-const INTERVALLO_INTERP_MS = 250;
+const INTERVALLO_INTERP_MS = 100;
 
 export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayoutPannelli }) {
   const btn = document.querySelector("#apri-live");
@@ -57,6 +58,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     mostraBus: true,
     mostraCielo: true,
     lookupCotral: null,
+    reteStradale: null,
     satelliti: null,
     bus: null,
     erroreBus: false,
@@ -104,18 +106,18 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     return { artX: p.x, artY: p.y, x: sx, y: sy };
   }
 
-  function calcolaPxPerMetro(obs) {
+  function calcolaPxPerMetro(obs, headingDeg = 315) {
     if (!sv.world) return 0.5;
-    const d = 0.0005;
     const p0 = proiettaPunto(obs.lat, obs.lon, obs.quotaM);
-    const pN = proiettaPunto(obs.lat + d, obs.lon, obs.quotaM);
-    const pE = proiettaPunto(obs.lat, obs.lon + d, obs.quotaM);
-    if (!p0 || !pN || !pE) return 0.5;
-    const mN = distanzaKm(obs.lat, obs.lon, obs.lat + d, obs.lon) * 1000;
-    const mE = distanzaKm(obs.lat, obs.lon, obs.lat, obs.lon + d) * 1000;
-    const pxN = Math.hypot(pN.x - p0.x, pN.y - p0.y) / mN;
-    const pxE = Math.hypot(pE.x - p0.x, pE.y - p0.y) / mE;
-    return (pxN + pxE) / 2;
+    if (!p0) return 0.5;
+    // Passo di 50 m lungo l'asse orizzontale della camera (right = heading + 90°)
+    const radRight = ((headingDeg + 90) * Math.PI) / 180;
+    const dLat = (50 * Math.cos(radRight)) / 111320;
+    const dLon = (50 * Math.sin(radRight)) / (111320 * Math.cos((obs.lat * Math.PI) / 180));
+    const pR = proiettaPunto(obs.lat + dLat, obs.lon + dLon, obs.quotaM);
+    if (!pR) return 0.5;
+    const mR = distanzaKm(obs.lat, obs.lon, obs.lat + dLat, obs.lon + dLon) * 1000;
+    return mR > 1 ? Math.hypot(pR.x - p0.x, pR.y - p0.y) / mR : 0.5;
   }
 
   function gestisciTimerInterp() {
@@ -129,11 +131,17 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
   }
 
   async function caricaStatici() {
-    const [resCotral, resSat] = await Promise.allSettled([
+    const [resCotral, resStrade, resSat] = await Promise.allSettled([
       fetch("dati/cotral-subiaco.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
+      fetch("dati/strade-bus.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
       fetch("dati/satelliti.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
     ]);
     if (resCotral.status === "fulfilled") st.lookupCotral = resCotral.value;
+    if (resStrade.status === "fulfilled" && Array.isArray(resStrade.value?.tracciati) && resStrade.value.tracciati.length > 0) {
+      st.reteStradale = preparaReteStradale(resStrade.value.tracciati, { principali: resStrade.value.principali });
+    } else if (st.lookupCotral?.tracciati?.length) {
+      st.reteStradale = preparaReteStradale(st.lookupCotral.tracciati);
+    }
     if (resSat.status === "fulfilled") {
       st.satelliti = preparaSatelliti(resSat.value);
       st.erroreSat = st.satelliti.length === 0;
@@ -149,15 +157,16 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
       if (!r.ok) throw new Error(String(r.status));
       const feed = await r.json();
       const cls = classificaBusCotral(feed, st.lookupCotral, sv.regione);
-      const tracciati = st.lookupCotral?.tracciati ?? [];
+      const rete = st.reteStradale;
       const oraMs = Date.now();
       const visti = new Set();
 
       for (const b of cls.tutti) {
         const prec = posizioniBusPrec.get(b.id) ?? null;
         const rottaBase = calcolaRottaBus(b, prec);
-        if (b.inMappa && tracciati.length > 0) {
-          const snap = agganciaStrada(b.lat, b.lon, tracciati, rottaBase, 45);
+        let snap = null;
+        if (b.inMappa && rete) {
+          snap = agganciaStrada(b.lat, b.lon, rete, rottaBase, 45);
           b.latStrada = snap.lat;
           b.lonStrada = snap.lon;
           b.rottaCalcolata = snap.rotta ?? rottaBase;
@@ -173,14 +182,26 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
         if (b.inMappa) {
           visti.add(b.id);
           const vecchia = interpBus.get(b.id);
-          const cur = vecchia ? interpolaPosizione(vecchia, oraMs) : null;
+          let daSnap = null;
+          if (vecchia) {
+            const cur = interpolaLungoStrada(vecchia, oraMs);
+            if (cur && rete) {
+              daSnap = agganciaStrada(cur.lat, cur.lon, rete, cur.rotta ?? vecchia.rottaMostrata, 45);
+            } else if (cur) {
+              daSnap = { lat: cur.lat, lon: cur.lon, agganciato: false };
+            }
+          }
+          const aSnap = snap ?? { lat: b.latStrada, lon: b.lonStrada, agganciato: false };
+          const percorso = daSnap
+            ? calcolaPercorsoStradale(daSnap, aSnap, rete)
+            : { percorso: [[aSnap.lat, aSnap.lon]], cumDist: [0], lunghezzaM: 0 };
+
           interpBus.set(b.id, {
-            daLat: cur ? cur.lat : b.latStrada,
-            daLon: cur ? cur.lon : b.lonStrada,
-            aLat: b.latStrada,
-            aLon: b.lonStrada,
+            ...percorso,
             t0: oraMs,
             durataMs: INTERVALLO_BUS_MS,
+            rottaFallback: b.rottaCalcolata,
+            rottaMostrata: vecchia?.rottaMostrata ?? b.rottaCalcolata,
           });
         }
       }
@@ -392,8 +413,8 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     const reg = regioneVista(sv.world);
     const headingDeg = reg?.headingDeg ?? 0;
     const obs = osservatorePer(sv.regione);
-    const pxPerMetro = calcolaPxPerMetro(obs);
-    const busPx = scalaMetriInPixel(pxPerMetro, LUNGHEZZA_BUS_M, { fattore: 1.15, minPx: 6, maxPx: 96 });
+    const pxPerMetro = calcolaPxPerMetro(obs, headingDeg);
+    const busPx = scalaMetriInPixel(pxPerMetro, LUNGHEZZA_BUS_M, { fattore: 1.0, minPx: 8, maxPx: 108 });
     const issPx = scalaMetriInPixel(pxPerMetro, APERTURA_ISS_M, { fattore: 0.78, minPx: 14, maxPx: 136 });
     const satPx = scalaMetriInPixel(pxPerMetro, APERTURA_SAT_M, { fattore: 1.0, minPx: 7, maxPx: 54 });
     const busPxKey = String(Math.round(busPx));
@@ -405,13 +426,23 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     const busVisti = new Set();
     if (st.mostraBus && st.bus) {
       for (const b of st.bus.inMappa) {
-        const interp = interpolaPosizione(interpBus.get(b.id), oraMs);
+        const statoBus = interpBus.get(b.id);
+        const interp = interpolaLungoStrada(statoBus, oraMs);
         const lat = interp ? interp.lat : (b.latStrada ?? b.lat);
         const lon = interp ? interp.lon : (b.lonStrada ?? b.lon);
         const pr = proiettaPunto(lat, lon, obs.quotaM);
         if (!pr || pr.x < -60 || pr.y < -60 || pr.x > w + 60 || pr.y > h + 60) continue;
         busVisti.add(b.id);
-        const orient = orientamentoBusIsometrico(b.rottaCalcolata ?? b.rotta, headingDeg);
+
+        const rottaTarget = interp?.rotta ?? b.rottaCalcolata ?? b.rotta ?? 90;
+        let rottaVis = rottaTarget;
+        if (statoBus) {
+          rottaVis = interpolaAngolo(statoBus.rottaMostrata ?? rottaTarget, rottaTarget, 0.35);
+          statoBus.rottaMostrata = rottaVis;
+        }
+        const angRelDeg = (((rottaVis - headingDeg) % 360) + 360) % 360;
+        const angKey = String(Math.round(angRelDeg / 2) * 2);
+
         let el = nodiBus.get(b.id);
         if (!el) {
           el = document.createElement("button");
@@ -426,11 +457,11 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
           stratoBus.appendChild(el);
           nodiBus.set(b.id, el);
         }
-        if (el.dataset.orient !== orient || el.dataset.px !== busPxKey) {
-          el.dataset.orient = orient;
+        if (el.dataset.ang !== angKey || el.dataset.px !== busPxKey) {
+          el.dataset.ang = angKey;
           el.dataset.px = busPxKey;
           el.setAttribute("aria-label", `Bus Cotral ${b.nomeLinea}`);
-          el.innerHTML = svgBusCotral(orient, busPx) + '<span class="live-etichetta-hover"></span>';
+          el.innerHTML = svgBusIsometrico((angRelDeg * Math.PI) / 180, busPx) + '<span class="live-etichetta-hover"></span>';
           el.querySelector(".live-etichetta-hover").textContent = b.nomeLinea;
         }
         el.classList.toggle("aperto", st.selezionato?.tipo === "bus" && st.selezionato.id === b.id);
