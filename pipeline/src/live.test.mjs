@@ -18,7 +18,7 @@ import {
 } from "./live-dati.mjs";
 import {
   distanzaKm, azimutGradi, direzioneCardinale, puntoSulBordo, proiettaVoltaCeleste,
-  LUNGHEZZA_BUS_M, APERTURA_ISS_M, APERTURA_SAT_M, scalaMetriInPixel, agganciaStrada, calcolaRottaBus, classificaBusCotral, analizzaIss, preparaSatelliti, calcolaSatelliti,
+  LUNGHEZZA_BUS_M, APERTURA_ISS_M, APERTURA_SAT_M, scalaMetriInPixel, agganciaStrada, coordVoltaCeleste, interpolaPosizione, calcolaRottaBus, classificaBusCotral, analizzaIss, preparaSatelliti, calcolaSatelliti,
 } from "../../web/src/live.mjs";
 import {
   orientamentoBusIsometrico, svgBusCotral, svgIss, svgSatellite,
@@ -267,4 +267,20 @@ test("agganciaStrada e scalaMetriInPixel: aggancia GPS alla strada reale e manti
   const issLontana = scalaMetriInPixel(0.35, APERTURA_ISS_M, { fattore: 0.78, minPx: 14, maxPx: 136 });
   const satLontano = scalaMetriInPixel(0.35, APERTURA_SAT_M, { fattore: 1.0, minPx: 7, maxPx: 54 });
   assert.ok(issLontana > satLontano && satLontano <= 8);
+});
+
+test("ancoraggio mappa: coordVoltaCeleste e interpolaPosizione mantengono satelliti e bus legati alle coordinate", () => {
+  const zenit = coordVoltaCeleste("subiaco", 0, 90);
+  assert.ok(Math.abs(zenit.lat - 41.926) < 1e-4 && Math.abs(zenit.lon - 13.095) < 1e-4);
+  const nord = coordVoltaCeleste("subiaco", 0, 30);
+  assert.ok(nord.lat > zenit.lat && nord.lat < 41.933);
+  const est = coordVoltaCeleste("subiaco", 90, 30);
+  assert.ok(est.lon > zenit.lon && est.lon < 13.122);
+
+  const st = { daLat: 41.925, daLon: 13.090, aLat: 41.927, aLon: 13.094, t0: 1000, durataMs: 2000 };
+  const mid = interpolaPosizione(st, 2000);
+  assert.ok(Math.abs(mid.lat - 41.926) < 1e-6 && Math.abs(mid.lon - 13.092) < 1e-6);
+  const fine = interpolaPosizione(st, 5000);
+  assert.equal(fine.lat, 41.927);
+  assert.equal(fine.lon, 13.094);
 });

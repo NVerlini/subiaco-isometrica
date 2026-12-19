@@ -474,3 +474,36 @@ export function agganciaStrada(lat, lon, tracciati, rottaPreferita = null, maxDi
 
   return { lat: bestLat, lon: bestLon, rotta: rottaFinale, agganciato: true, distanzaM: distM };
 }
+
+/**
+ * Converte azimut ed elevazione di un satellite/ISS nella volta del cielo
+ * in una coordinata geografica (lat, lon) ancorata al mondo della mappa dipinta.
+ * In questo modo pan e zoom muovono l'oggetto insieme alla mappa, mai fisso sullo schermo.
+ */
+export function coordVoltaCeleste(regione, azimutDeg, elevazioneDeg) {
+  const obs = osservatorePer(regione);
+  const [s, w, n, e] = bboxPer(regione);
+  const halfLat = ((n - s) / 2) * 0.72;
+  const halfLon = ((e - w) / 2) * 0.72;
+  const el = Math.max(15, Math.min(90, Number(elevazioneDeg) || 45));
+  const rNorm = Math.cos((el * Math.PI) / 180);
+  const rad = (azimutDeg * Math.PI) / 180;
+  return {
+    lat: obs.lat + Math.cos(rad) * rNorm * halfLat,
+    lon: obs.lon + Math.sin(rad) * rNorm * halfLon,
+  };
+}
+
+/**
+ * Interpola linearmente una posizione geografica (lat, lon) tra due istanti di aggiornamento,
+ * evitando qualunque CSS transition su coordinate schermo durante pan/zoom.
+ */
+export function interpolaPosizione(stato, oraMs) {
+  if (!stato) return null;
+  const dur = Math.max(1, Number(stato.durataMs) || 1);
+  const t = Math.max(0, Math.min(1, (oraMs - stato.t0) / dur));
+  return {
+    lat: stato.daLat + (stato.aLat - stato.daLat) * t,
+    lon: stato.daLon + (stato.aLon - stato.daLon) * t,
+  };
+}

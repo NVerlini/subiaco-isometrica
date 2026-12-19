@@ -1,8 +1,8 @@
 /**
  * Interfaccia del livello «Dal vivo» (attivo all'avvio, pannello chiuso):
- * - Bus Cotral in scala reale (12 m) agganciati alle strade dipinte, con scorrimento fluido.
- * - ISS (109 m) e satelliti CelesTrak (~16 m) in scala reale nella volta del cielo.
- * - Etichette nascoste finché non ci si passa sopra o si tocca, così il diorama resta pulito.
+ * - Bus Cotral in scala reale (12 m) ancorati alle coordinate della strada dipinta (interpolazione geografica).
+ * - ISS (109 m) e satelliti CelesTrak (~16 m) ancorati al mondo della mappa (si muovono con pan e zoom).
+ * - Nessuna pillola galleggiante sui bordi dello schermo: bus in avvicinamento e dettagli sono nel pannello «Dal vivo».
  * Copyright (c) 2026 NVerlini
  */
 
@@ -12,7 +12,7 @@ import {
   URL_COTRAL_LIVE, URL_ISS_LIVE, HEADER_BUSONE_BROWSER,
   LUNGHEZZA_BUS_M, APERTURA_ISS_M, APERTURA_SAT_M,
   osservatorePer, distanzaKm, classificaBusCotral, analizzaIss, preparaSatelliti, calcolaSatelliti,
-  calcolaRottaBus, agganciaStrada, scalaMetriInPixel, puntoSulBordo, proiettaVoltaCeleste, numeroIt,
+  calcolaRottaBus, agganciaStrada, scalaMetriInPixel, coordVoltaCeleste, interpolaPosizione, numeroIt,
 } from "./live.mjs";
 import {
   orientamentoBusIsometrico, svgBusCotral, svgIss, svgSatellite,
@@ -21,6 +21,7 @@ import {
 const INTERVALLO_BUS_MS = 18000;
 const INTERVALLO_ISS_MS = 12000;
 const INTERVALLO_SAT_MS = 2000;
+const INTERVALLO_INTERP_MS = 250;
 
 export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayoutPannelli }) {
   const btn = document.querySelector("#apri-live");
@@ -41,15 +42,14 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
   stratoBus.className = "live-sottostrato live-sottostrato-bus";
   const stratoCielo = document.createElement("div");
   stratoCielo.className = "live-sottostrato live-sottostrato-cielo";
-  const stratoBordi = document.createElement("div");
-  stratoBordi.className = "live-sottostrato live-sottostrato-bordi";
   const stratoScheda = document.createElement("div");
   stratoScheda.className = "live-sottostrato live-sottostrato-scheda";
-  strato.replaceChildren(stratoBus, stratoCielo, stratoBordi, stratoScheda);
+  strato.replaceChildren(stratoBus, stratoCielo, stratoScheda);
 
   const nodiBus = new Map();
   const nodiCielo = new Map();
   const posizioniBusPrec = new Map();
+  const interpBus = new Map();
 
   const st = {
     attivo: true,
@@ -68,7 +68,25 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     timerBus: null,
     timerIss: null,
     timerSat: null,
+    timerInterp: null,
   };
+
+  function aggiornaBadgeBottone() {
+    const nBus = st.mostraBus ? (st.bus?.tutti?.length ?? 0) : 0;
+    const nSat = st.mostraCielo ? (st.cielo?.totaleOrizzonte ?? 0) : 0;
+    const tot = nBus + nSat;
+    let badge = btn.querySelector(".live-conteggio");
+    if (tot > 0) {
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "live-conteggio";
+        btn.appendChild(badge);
+      }
+      badge.textContent = String(tot);
+    } else if (badge) {
+      badge.remove();
+    }
+  }
 
   function apriPannello(aperto) {
     st.pannelloAperto = Boolean(aperto);
@@ -86,7 +104,6 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     return { artX: p.x, artY: p.y, x: sx, y: sy };
   }
 
-  /** Misura esattamente i pixel su schermo per metro reale al centro della regione attiva. */
   function calcolaPxPerMetro(obs) {
     if (!sv.world) return 0.5;
     const d = 0.0005;
@@ -99,6 +116,16 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     const pxN = Math.hypot(pN.x - p0.x, pN.y - p0.y) / mN;
     const pxE = Math.hypot(pE.x - p0.x, pE.y - p0.y) / mE;
     return (pxN + pxE) / 2;
+  }
+
+  function gestisciTimerInterp() {
+    const haBusInMappa = st.mostraBus && (st.bus?.inMappa?.length ?? 0) > 0;
+    if (haBusInMappa && !st.timerInterp) {
+      st.timerInterp = setInterval(() => disegnaMappa(), INTERVALLO_INTERP_MS);
+    } else if (!haBusInMappa && st.timerInterp) {
+      clearInterval(st.timerInterp);
+      st.timerInterp = null;
+    }
   }
 
   async function caricaStatici() {
@@ -123,6 +150,9 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
       const feed = await r.json();
       const cls = classificaBusCotral(feed, st.lookupCotral, sv.regione);
       const tracciati = st.lookupCotral?.tracciati ?? [];
+      const oraMs = Date.now();
+      const visti = new Set();
+
       for (const b of cls.tutti) {
         const prec = posizioniBusPrec.get(b.id) ?? null;
         const rottaBase = calcolaRottaBus(b, prec);
@@ -139,14 +169,34 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
           b.agganciatoStrada = false;
         }
         posizioniBusPrec.set(b.id, { lat: b.lat, lon: b.lon, rottaCalcolata: b.rottaCalcolata });
+
+        if (b.inMappa) {
+          visti.add(b.id);
+          const vecchia = interpBus.get(b.id);
+          const cur = vecchia ? interpolaPosizione(vecchia, oraMs) : null;
+          interpBus.set(b.id, {
+            daLat: cur ? cur.lat : b.latStrada,
+            daLon: cur ? cur.lon : b.lonStrada,
+            aLat: b.latStrada,
+            aLon: b.lonStrada,
+            t0: oraMs,
+            durataMs: INTERVALLO_BUS_MS,
+          });
+        }
       }
+      for (const id of [...interpBus.keys()]) {
+        if (!visti.has(id)) interpBus.delete(id);
+      }
+
       st.bus = cls;
       st.erroreBus = false;
     } catch {
       st.erroreBus = true;
     }
+    aggiornaBadgeBottone();
+    gestisciTimerInterp();
     if (st.pannelloAperto) disegnaPannello();
-    disegnaMappa(true);
+    disegnaMappa();
   }
 
   async function aggiornaIss() {
@@ -161,14 +211,15 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
       st.erroreIss = true;
     }
     if (st.pannelloAperto) disegnaPannello();
-    disegnaMappa(true);
+    disegnaMappa();
   }
 
   function aggiornaSatelliti() {
     if (!st.attivo || !st.mostraCielo || !st.satelliti?.length) return;
     st.cielo = calcolaSatelliti(st.satelliti, new Date(), sv.regione, { minElevazione: 10, minElevazioneCielo: 25, limite: 5 });
+    aggiornaBadgeBottone();
     if (st.pannelloAperto) disegnaPannello();
-    disegnaMappa(true);
+    disegnaMappa();
   }
 
   function disegnaPannello() {
@@ -201,7 +252,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
         } else {
           const ul = document.createElement("ul");
           ul.className = "live-lista";
-          for (const b of st.bus.tutti.slice(0, 6)) {
+          for (const b of st.bus.tutti.slice(0, 8)) {
             const li = document.createElement("li");
             const bt = document.createElement("button");
             bt.type = "button";
@@ -222,7 +273,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
                 const pr = proiettaPunto(b.latStrada ?? b.lat, b.lonStrada ?? b.lon, obs.quotaM);
                 if (pr) centraSu(pr.artX, pr.artY, Math.max(sv.zoom, 7.2));
               }
-              disegnaMappa(false);
+              disegnaMappa();
             });
             li.appendChild(bt);
             ul.appendChild(li);
@@ -333,8 +384,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     stratoScheda.appendChild(tip);
   }
 
-  function disegnaMappa(animato = false) {
-    stratoBordi.replaceChildren();
+  function disegnaMappa() {
     stratoScheda.replaceChildren();
     if (!st.attivo || !sv.world) return;
     const w = vista.clientWidth;
@@ -349,25 +399,21 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     const busPxKey = String(Math.round(busPx));
     const issPxKey = String(Math.round(issPx));
     const satPxKey = String(Math.round(satPx));
+    const oraMs = Date.now();
 
-    const margini = {
-      sinistra: w <= 720 ? 18 : 24,
-      destra: w <= 720 ? 18 : 24,
-      alto: w <= 720 ? 140 : 84,
-      basso: w <= 720 ? 150 : 86,
-    };
-
-    // 1. Bus Cotral in scala fisica reale (12 m) agganciati alle strade dipinte
+    // 1. Bus Cotral in scala reale (12 m), ancorati pixel-perfect alle coordinate della mappa (zero CSS transition!)
     const busVisti = new Set();
     if (st.mostraBus && st.bus) {
       for (const b of st.bus.inMappa) {
-        const pr = proiettaPunto(b.latStrada ?? b.lat, b.lonStrada ?? b.lon, obs.quotaM);
+        const interp = interpolaPosizione(interpBus.get(b.id), oraMs);
+        const lat = interp ? interp.lat : (b.latStrada ?? b.lat);
+        const lon = interp ? interp.lon : (b.lonStrada ?? b.lon);
+        const pr = proiettaPunto(lat, lon, obs.quotaM);
         if (!pr || pr.x < -60 || pr.y < -60 || pr.x > w + 60 || pr.y > h + 60) continue;
         busVisti.add(b.id);
         const orient = orientamentoBusIsometrico(b.rottaCalcolata ?? b.rotta, headingDeg);
         let el = nodiBus.get(b.id);
-        const nuovo = !el;
-        if (nuovo) {
+        if (!el) {
           el = document.createElement("button");
           el.type = "button";
           el.className = "live-bus";
@@ -375,7 +421,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
           el.addEventListener("click", (ev) => {
             ev.stopPropagation();
             st.selezionato = st.selezionato?.tipo === "bus" && st.selezionato.id === b.id ? null : { tipo: "bus", id: b.id };
-            disegnaMappa(false);
+            disegnaMappa();
           });
           stratoBus.appendChild(el);
           nodiBus.set(b.id, el);
@@ -388,7 +434,6 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
           el.querySelector(".live-etichetta-hover").textContent = b.nomeLinea;
         }
         el.classList.toggle("aperto", st.selezionato?.tipo === "bus" && st.selezionato.id === b.id);
-        el.style.transition = animato && !nuovo ? "transform 16s linear" : "none";
         el.style.transform = `translate(${pr.x.toFixed(1)}px,${pr.y.toFixed(1)}px) translate(-50%,-50%)`;
 
         if (st.selezionato?.tipo === "bus" && st.selezionato.id === b.id) {
@@ -399,30 +444,12 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
           disegnaScheda(b.nomeLinea, parti.join(" · ") || "In corsa", pr.x, pr.y, w);
         }
       }
-
-      // Pillole direzionali discrete sul bordo per bus Cotral entro 15 km
-      for (const b of st.bus.sulBordo) {
-        const pt = puntoSulBordo(w, h, b.azimut, headingDeg, margini);
-        const pill = document.createElement("button");
-        pill.type = "button";
-        pill.className = "live-bordo live-bordo-bus";
-        pill.style.left = pt.x.toFixed(1) + "px";
-        pill.style.top = pt.y.toFixed(1) + "px";
-        pill.title = b.nomeLinea;
-        pill.innerHTML = `<span class="live-freccia" style="transform:rotate(${pt.angoloFreccia.toFixed(0)}deg)" aria-hidden="true">▲</span>${svgBusCotral("se", 20)}<span class="live-bordo-testo"></span>`;
-        pill.querySelector(".live-bordo-testo").textContent = `${numeroIt(b.distanzaKm, 1)} km ${b.cardinale}`;
-        pill.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          apriPannello(true);
-        });
-        stratoBordi.appendChild(pill);
-      }
     }
     for (const [id, el] of nodiBus) {
       if (!busVisti.has(id)) { el.remove(); nodiBus.delete(id); }
     }
 
-    // 2. ISS (109 m) e satelliti (~16 m) in scala reale nella volta celeste
+    // 2. ISS (109 m) e satelliti (~16 m) ancorati in coordinate mondo della mappa (si muovono con pan e zoom!)
     const cieloVisti = new Set();
     const oggettiCielo = [];
     if (st.mostraCielo) {
@@ -463,22 +490,18 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
       }
 
       for (const o of oggettiCielo.slice(0, 3)) {
-        let sx; let sy;
-        if (o.inMappa) {
-          const pr = proiettaPunto(o.lat, o.lon, obs.quotaM + 260);
-          if (!pr) continue;
-          sx = pr.x; sy = pr.y;
-        } else {
-          const pt = proiettaVoltaCeleste(w, h, o.azimut, o.elevazione, headingDeg);
-          sx = pt.x; sy = pt.y;
-        }
+        const coord = o.inMappa
+          ? { lat: o.lat, lon: o.lon }
+          : coordVoltaCeleste(sv.regione, o.azimut, o.elevazione);
+        const pr = proiettaPunto(coord.lat, coord.lon, obs.quotaM + 180);
+        if (!pr || pr.x < -80 || pr.y < -80 || pr.x > w + 80 || pr.y > h + 80) continue;
+
         cieloVisti.add(o.chiave);
         const angSchermo = (((o.rottaCielo - headingDeg) % 360) + 360) % 360;
         const dimPx = o.tipo === "iss" ? issPx : satPx;
         const dimKey = o.tipo === "iss" ? issPxKey : satPxKey;
         let el = nodiCielo.get(o.chiave);
-        const nuovo = !el;
-        if (nuovo) {
+        if (!el) {
           el = document.createElement("button");
           el.type = "button";
           el.className = "live-cielo-ogg " + (o.tipo === "iss" ? "live-iss-ogg" : "live-sat-ogg");
@@ -486,7 +509,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
           el.addEventListener("click", (ev) => {
             ev.stopPropagation();
             st.selezionato = st.selezionato?.tipo === "cielo" && st.selezionato.id === o.chiave ? null : { tipo: "cielo", id: o.chiave };
-            disegnaMappa(false);
+            disegnaMappa();
           });
           stratoCielo.appendChild(el);
           nodiCielo.set(o.chiave, el);
@@ -500,34 +523,15 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
           el.innerHTML = svg + '<span class="live-etichetta-hover"></span>';
           el.querySelector(".live-etichetta-hover").textContent = o.nome;
         }
-        el.style.transition = animato && !nuovo ? (o.tipo === "iss" ? "transform 11s linear" : "transform 1.9s linear") : "none";
-        el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`;
+        el.style.transform = `translate(${pr.x.toFixed(1)}px,${pr.y.toFixed(1)}px) translate(-50%,-50%)`;
 
         if (st.selezionato?.tipo === "cielo" && st.selezionato.id === o.chiave) {
           const parti = [Math.round(o.elevazione) + "° " + o.cardinale];
           if (o.altKm != null) parti.push("Quota " + Math.round(o.altKm) + " km");
           if (o.velKmh != null) parti.push(Math.round(o.velKmh).toLocaleString("it-IT") + " km/h");
           if (o.visibilita) parti.push(o.visibilita);
-          disegnaScheda(o.tipo === "iss" ? "Stazione Spaziale Internazionale (ISS)" : o.nome, parti.join(" · "), sx, sy, w);
+          disegnaScheda(o.tipo === "iss" ? "Stazione Spaziale Internazionale (ISS)" : o.nome, parti.join(" · "), pr.x, pr.y, w);
         }
-      }
-
-      // Pillola discreta sul bordo per il satellite più alto sull'orizzonte (>= 10°) se non già in cielo
-      if (st.cielo?.principale && !cieloVisti.has("sat_" + st.cielo.principale.id)) {
-        const top = st.cielo.principale;
-        const pt = puntoSulBordo(w, h, top.azimut, headingDeg, margini);
-        const pill = document.createElement("button");
-        pill.type = "button";
-        pill.className = "live-bordo live-bordo-sat";
-        pill.style.left = pt.x.toFixed(1) + "px";
-        pill.style.top = pt.y.toFixed(1) + "px";
-        pill.innerHTML = `${svgSatellite(0, 15, true)}<span class="live-bordo-testo"></span>`;
-        pill.querySelector(".live-bordo-testo").textContent = `${top.nome} · ${Math.round(top.elevazione)}° ${top.cardinale}`;
-        pill.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          apriPannello(true);
-        });
-        stratoBordi.appendChild(pill);
       }
     }
     for (const [id, el] of nodiCielo) {
@@ -542,22 +546,25 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     st.mostraBus = !st.mostraBus;
     chipBus.setAttribute("aria-pressed", String(st.mostraBus));
     if (st.mostraBus) aggiornaBus();
+    aggiornaBadgeBottone();
+    gestisciTimerInterp();
     disegnaPannello();
-    disegnaMappa(false);
+    disegnaMappa();
   });
 
   chipCielo?.addEventListener("click", () => {
     st.mostraCielo = !st.mostraCielo;
     chipCielo.setAttribute("aria-pressed", String(st.mostraCielo));
     if (st.mostraCielo) { aggiornaIss(); aggiornaSatelliti(); }
+    aggiornaBadgeBottone();
     disegnaPannello();
-    disegnaMappa(false);
+    disegnaMappa();
   });
 
   vista.addEventListener("pointerdown", (ev) => {
     if (st.selezionato && !ev.target.closest(".live-bus, .live-cielo-ogg, .live-scheda")) {
       st.selezionato = null;
-      disegnaMappa(false);
+      disegnaMappa();
     }
   });
 
@@ -573,9 +580,10 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
 
   return {
     attivo: () => st.attivo,
-    disegna: () => disegnaMappa(false),
+    disegna: () => disegnaMappa(),
     aggiornaRegione: () => {
       st.selezionato = null;
+      interpBus.clear();
       aggiornaSatelliti();
       aggiornaBus();
       aggiornaIss();
