@@ -551,7 +551,7 @@ body.regione-livata #scheda { z-index: 25; }
   #stato-neve { left: 10px; top: auto; bottom: calc(var(--altezza-crediti, 36px) + 132px); }
   body.regione-livata #selettore-luce { left: 10px; bottom: calc(var(--altezza-crediti, 36px) + 56px); }
   body.regione-livata #meteo { max-width: calc(100vw - 24px); }
-  body.regione-livata #meteo p.riga-impianti { display: flex; }
+  body.regione-livata #meteo p { display: flex; }
 }
 
 /* Qualità dell'aria live nel riquadro meteo: riga compatta, dettagli a richiesta. */
