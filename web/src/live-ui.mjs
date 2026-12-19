@@ -12,7 +12,7 @@ import {
   URL_COTRAL_LIVE, URL_ISS_LIVE, HEADER_BUSONE_BROWSER,
   LUNGHEZZA_BUS_M, APERTURA_ISS_M, APERTURA_SAT_M,
   osservatorePer, distanzaKm, classificaBusCotral, analizzaIss, preparaSatelliti, calcolaSatelliti,
-  calcolaRottaBus, preparaReteStradale, agganciaStrada, calcolaPercorsoStradale,
+  calcolaRottaBus, preparaReteStradale, scalaBusZoom, agganciaStrada, calcolaPercorsoStradale,
   interpolaLungoStrada, interpolaAngolo, scalaMetriInPixel, coordVoltaCeleste, numeroIt,
 } from "./live.mjs";
 import {
@@ -100,7 +100,8 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
 
   function proiettaPunto(lat, lon, quotaFallback) {
     if (!sv.world) return null;
-    const quota = quotaDa(sv.quote, lat, lon) ?? quotaFallback;
+    // Stessa quota dei luoghi/pin (client.mjs: quotaDa ?? 420) per un ancoraggio identico al rilievo dipinto
+    const quota = (sv.quote && quotaDa(sv.quote, lat, lon)) ?? quotaFallback;
     const p = pixelLuogo(regioneVista(sv.world), { lat, lon, quotaOrtometrica: quota });
     const [sx, sy] = schermo(p.x, p.y);
     return { artX: p.x, artY: p.y, x: sx, y: sy };
@@ -414,10 +415,10 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     const headingDeg = reg?.headingDeg ?? 0;
     const obs = osservatorePer(sv.regione);
     const pxPerMetro = calcolaPxPerMetro(obs, headingDeg);
-    const busPx = scalaMetriInPixel(pxPerMetro, LUNGHEZZA_BUS_M, { fattore: 1.0, minPx: 8, maxPx: 108 });
+    const busPx = scalaBusZoom(pxPerMetro);
     const issPx = scalaMetriInPixel(pxPerMetro, APERTURA_ISS_M, { fattore: 0.78, minPx: 14, maxPx: 136 });
     const satPx = scalaMetriInPixel(pxPerMetro, APERTURA_SAT_M, { fattore: 1.0, minPx: 7, maxPx: 54 });
-    const busPxKey = String(Math.round(busPx));
+    const busPxKey = busPx.toFixed(1);
     const issPxKey = String(Math.round(issPx));
     const satPxKey = String(Math.round(satPx));
     const oraMs = Date.now();

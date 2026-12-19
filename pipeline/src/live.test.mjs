@@ -19,6 +19,7 @@ import {
 import {
   distanzaKm, azimutGradi, direzioneCardinale, puntoSulBordo, proiettaVoltaCeleste,
   LUNGHEZZA_BUS_M, APERTURA_ISS_M, APERTURA_SAT_M, scalaMetriInPixel, agganciaStrada, preparaReteStradale, calcolaPercorsoStradale, interpolaLungoStrada, diffAngoloMinimo, interpolaAngolo, coordVoltaCeleste, interpolaPosizione, calcolaRottaBus, classificaBusCotral, analizzaIss, preparaSatelliti, calcolaSatelliti,
+  scalaBusZoom as _scalaBusZoom, agganciaStrada as _agganciaStrada, preparaReteStradale as _preparaRete,
 } from "../../web/src/live.mjs";
 import {
   orientamentoBusIsometrico, svgBusCotral, svgBusIsometrico, svgIss, svgSatellite,
@@ -378,4 +379,32 @@ test("svgBusIsometrico: proiezione 3D valida su tutti gli 8 ottanti, frontale/fa
   assert.equal(diffAngoloMinimo(10, 350), -20);
   const mezzo = interpolaAngolo(350, 10, 0.5);
   assert.ok(mezzo === 0 || Math.abs(mezzo - 360) < 1e-6, `atteso 0°, ottenuto ${mezzo}`);
+});
+
+test("scalaBusZoom: piccolo a zoom panoramico, scala reale da vicino, monotono e limitato", () => {
+  const overview = _scalaBusZoom(0.04); // 12 m ≈ 0.5 px
+  assert.ok(overview >= 3.9 && overview < 5, "panoramica " + overview);
+  assert.ok(Math.abs(_scalaBusZoom(3) - 36) < 0.3, "da vicino in scala reale");
+  assert.equal(_scalaBusZoom(50), 108);
+  let prec = 0;
+  for (let k = 0.01; k < 12; k *= 1.3) { const v = _scalaBusZoom(k); assert.ok(v >= prec); prec = v; }
+  assert.ok(_scalaBusZoom(NaN) >= 3.9);
+});
+
+test("agganciaStrada: preferisce l'arteria principale al vicolo vicino e recupera GPS rumoroso", () => {
+  const principale = [[41.9200, 13.0900], [41.9200, 13.1000]];
+  const vicolo = [[41.92025, 13.0900], [41.92025, 13.1000]]; // ~28 m a nord
+  const rete = _preparaRete([principale, vicolo], { principali: 1 });
+  // GPS a 17 m dalla principale e 11 m dal vicolo: va sulla principale
+  const s1 = _agganciaStrada(41.92015, 13.095, rete, 90, 45);
+  assert.equal(s1.agganciato, true);
+  assert.equal(s1.stradaIdx, 0);
+  assert.ok(Math.abs(s1.lat - 41.92) < 1e-6);
+  // GPS a ~80 m dalla principale (oltre 45 m): recuperato sulla principale invece di restare sugli edifici
+  const s2 = _agganciaStrada(41.91928, 13.095, rete, 90, 45);
+  assert.equal(s2.agganciato, true);
+  assert.equal(s2.stradaIdx, 0);
+  // Molto lontano (> 120 m): resta non agganciato
+  const s3 = _agganciaStrada(41.9150, 13.095, rete, 90, 45);
+  assert.equal(s3.agganciato, false);
 });

@@ -70,7 +70,7 @@ export function svgBusIsometrico(angoloRadianti = Math.PI * 0.75, larghezzaPx = 
   const theta = Number.isFinite(angoloRadianti) ? angoloRadianti : Math.PI * 0.75;
   const sinT = Math.sin(theta);
   const cosT = Math.cos(theta);
-  const busPx = Math.max(8, Number(larghezzaPx) || 48);
+  const busPx = Math.max(3, Number(larghezzaPx) || 48);
   // Il viewBox copre 16 m (64 unità a 4 u/m), mentre il bus è lungo 12 m -> scala 16/12
   const svgDim = Number((busPx * (16 / BUS_L)).toFixed(2));
 

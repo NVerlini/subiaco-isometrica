@@ -416,6 +416,20 @@ export function scalaMetriInPixel(pxPerMetro, metriReali, opt = {}) {
 }
 
 /**
+ * Dimensione su schermo del bus (px) proporzionale allo zoom della mappa.
+ * Sopra la soglia il bus è in scala reale (12 m); a zoom panoramico, dove 12 m
+ * varrebbero meno di un pixel, una curva morbida (radice della somma dei quadrati)
+ * lo tiene piccolo ma leggibile (pavimento ~4 px) invece del vecchio minimo fisso
+ * che lo faceva sembrare lungo centinaia di metri sopra gli isolati.
+ */
+export function scalaBusZoom(pxPerMetro, opt = {}) {
+  const pavimento = opt.pavimentoPx ?? 4;
+  const maxPx = opt.maxPx ?? 108;
+  const reale = Number.isFinite(pxPerMetro) && pxPerMetro > 0 ? pxPerMetro * LUNGHEZZA_BUS_M : 0;
+  return Math.min(maxPx, Math.sqrt(reale * reale + pavimento * pavimento));
+}
+
+/**
  * Differenza angolare minima con segno in (-180, +180] gradi.
  */
 export function diffAngoloMinimo(daDeg, aDeg) {
@@ -549,7 +563,10 @@ function normalizzaRete(tracciatiORete) {
  * entro maxDistM metri, restituendo coordinate sulla carreggiata, indice polilinea,
  * distanza cumulativa distM e tangente stradale coerente con la direzione di marcia del bus.
  */
-export function agganciaStrada(lat, lon, tracciatiORete, rottaPreferita = null, maxDistM = 45) {
+export const PENALITA_VICOLO_M = 15;
+export const RAGGIO_RECUPERO_PRINCIPALE_M = 120;
+
+export function agganciaStrada(lat, lon, tracciatiORete, rottaPreferita = null, maxDistM = 45, soloPrincipali = false) {
   const rete = normalizzaRete(tracciatiORete);
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || !rete || rete.linee.length === 0) {
     return {
@@ -570,6 +587,7 @@ export function agganciaStrada(lat, lon, tracciatiORete, rottaPreferita = null, 
   let bestDistLungo = 0;
 
   for (const linea of rete.linee) {
+    if (soloPrincipali && !linea.principale) continue;
     const pts = linea.punti;
     for (let i = 0; i < pts.length - 1; i++) {
       const [aLat, aLon] = pts[i];
@@ -593,7 +611,7 @@ export function agganciaStrada(lat, lon, tracciatiORete, rottaPreferita = null, 
       const tangente = azimutGradi(aLat, aLon, bLat, bLon);
       // Leggera preferenza per arterie principali (evita agganci a vicoli laterali) e direzione coerente agli incroci
       let score = d;
-      if (!linea.principale) score += 3.5;
+      if (!linea.principale) score += PENALITA_VICOLO_M;
       if (Number.isFinite(rottaPreferita)) {
         const diff = Math.abs(diffAngoloMinimo(tangente, rottaPreferita));
         const alignErr = Math.min(diff, 180 - diff);
@@ -612,6 +630,12 @@ export function agganciaStrada(lat, lon, tracciatiORete, rottaPreferita = null, 
     }
   }
 
+  if ((bestStradaIdx < 0 || !Number.isFinite(bestDistM) || bestDistM > maxDistM) && !soloPrincipali
+    && maxDistM < RAGGIO_RECUPERO_PRINCIPALE_M && rete.linee.some((l) => l.principale)) {
+    // GPS rumoroso o bus fermo al capolinea fuori carreggiata: recupera sull'arteria principale più vicina
+    const rec = agganciaStrada(lat, lon, rete, rottaPreferita, RAGGIO_RECUPERO_PRINCIPALE_M, true);
+    if (rec.agganciato) return rec;
+  }
   if (bestStradaIdx < 0 || !Number.isFinite(bestDistM) || bestDistM > maxDistM) {
     return {
       lat, lon, rotta: rottaPreferita, agganciato: false,
