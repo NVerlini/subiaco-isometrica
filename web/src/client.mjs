@@ -20,6 +20,7 @@ import { formattaStatoImpianti } from "../../pipeline/src/impianti-livata.mjs";
 import { urlTerremotiIngv, leggiTerremotiIngv } from "../../pipeline/src/dati-extra.mjs";
 import { ICONE, defsSimboli, latoSimbolo, zoomSimbolo, svgSimbolo, simboliSenzaSovrapposizioni, ZOOM_SENTIERI } from "./simboli.mjs";
 import { creaControlloLive } from "./live-ui.mjs";
+import { inizializzaNatura } from "./natura.mjs";
 
 const AVIF_1PX = "data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAFwAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAfbWRhdBIACgc4AAYQENBpMgoYAAAAQAX172To";
 const $ = (s) => document.querySelector(s);
@@ -626,7 +627,7 @@ function aggiornaTimbri() {
   }
 }
 function mostraTimbri() {
-  chiudiScheda(); mostraLuoghi(false);
+  chiudiScheda(); mostraLuoghi(false); controlloNatura?.chiudi();
   aggiornaTimbri(); pannelloTimbri.hidden = false;
 }
 
@@ -1082,13 +1083,19 @@ function mostraLuoghi(aperto) {
   luoghiEl.hidden = !aperto;
   document.body.classList.toggle("luoghi-aperti", aperto);
   $("#apri-luoghi").setAttribute("aria-expanded", aperto ? "true" : "false");
-  if (aperto) { pannelloTimbri.hidden = true; setTimeout(() => { if (!matchMedia("(pointer: coarse)").matches) $("#cerca").focus(); }, 0); }
+  if (aperto) { pannelloTimbri.hidden = true; controlloNatura?.chiudi(); setTimeout(() => { if (!matchMedia("(pointer: coarse)").matches) $("#cerca").focus(); }, 0); }
 }
 
 $("#apri-luoghi").addEventListener("click", () => mostraLuoghi(luoghiEl.hidden));
 $("#apri-giro").addEventListener("click", () => (sv.giro >= 0 ? fermaGiro() : avviaGiro(0)));
 $("#apri-timbri").addEventListener("click", () => (pannelloTimbri.hidden ? mostraTimbri() : (pannelloTimbri.hidden = true)));
 $("#chiudi-timbri").addEventListener("click", () => { pannelloTimbri.hidden = true; });
+const controlloNatura = inizializzaNatura({
+  pannello: $("#natura"),
+  bottone: $("#apri-natura"),
+  chiudiBottone: $("#chiudi-natura"),
+  suApertura: () => { chiudiScheda(); mostraLuoghi(false); pannelloTimbri.hidden = true; },
+});
 $("#cerca").addEventListener("input", preparaElenco);
 scheda.querySelector(".timbra").addEventListener("click", () => {
   const l = [...sv.luoghi, ...sv.nascosti].find((x) => x.id === sv.aperto);
@@ -1132,7 +1139,7 @@ vista.addEventListener("pointercancel", rilascia);
 vista.addEventListener("wheel", ruota, { passive: false });
 $("#chiudi").addEventListener("click", () => (sv.giro >= 0 ? fermaGiro() : chiudiScheda()));
 document.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape") { chiudiScheda(); mostraLuoghi(false); pannelloTimbri.hidden = true; if (sv.giro >= 0) fermaGiro(); }
+  if (ev.key === "Escape") { chiudiScheda(); mostraLuoghi(false); pannelloTimbri.hidden = true; controlloNatura?.chiudi(); if (sv.giro >= 0) fermaGiro(); }
   if (ev.target.closest?.("input, textarea")) return;
   const passo = 120;
   if (ev.key === "+" || ev.key === "=") zoomDi(1);

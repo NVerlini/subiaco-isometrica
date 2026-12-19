@@ -924,3 +924,372 @@ body.regione-livata #scheda { z-index: 25; }
   #zoom { margin-right: env(safe-area-inset-right, 0px); margin-bottom: env(safe-area-inset-bottom, 0px); }
   #selettore-luce, #selettore-neve, #stato-neve, #meteo { margin-left: env(safe-area-inset-left, 0px); }
 }
+
+/* --- Pannello «Natura e Area Protetta» --- */
+#natura {
+  right: 12px;
+  top: 164px;
+  width: min(470px, calc(100vw - 24px));
+  max-height: calc(100% - 260px);
+  padding: 16px 18px 18px;
+  z-index: 4;
+}
+
+#natura .chiudi {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  border: 0;
+  background: transparent;
+  font-size: 22px;
+  cursor: pointer;
+  color: #5c564e;
+  padding: 2px 6px;
+}
+
+#natura .natura-eyebrow {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muschio);
+}
+
+#natura h2 {
+  margin: 0 28px 10px 0;
+  font-family: "Iowan Old Style", Palatino, Georgia, serif;
+  font-size: 21px;
+  line-height: 1.2;
+  color: var(--bosco);
+}
+
+.natura-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 3px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: rgba(27, 45, 36, 0.08);
+}
+
+.natura-tabs button {
+  flex: 1;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bosco);
+  cursor: pointer;
+}
+
+.natura-tabs button[aria-selected="true"] {
+  background: var(--bosco);
+  color: #f8f4ec;
+  box-shadow: 0 1px 4px rgba(20, 16, 12, 0.18);
+}
+
+.natura-filtri-riga,
+.natura-filtri-gruppo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.natura-filtri-riga button,
+.natura-filtri-gruppo button {
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  background: #fffaf3;
+  color: var(--inchiostro);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.natura-filtri-riga button[aria-pressed="true"] {
+  background: var(--muschio);
+  border-color: var(--muschio);
+  color: #f8f4ec;
+}
+
+.natura-filtri-gruppo button[aria-pressed="true"] {
+  background: #e8dccb;
+  border-color: rgba(140, 59, 44, 0.35);
+  color: var(--bosco);
+  font-weight: 600;
+}
+
+.natura-riepilogo {
+  margin: 4px 0 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(47, 74, 58, 0.08);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--bosco);
+}
+
+.natura-riepilogo .natura-zona-label {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: #5c564e;
+}
+
+.natura-griglia {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.specie-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: #fffaf3;
+  overflow: hidden;
+}
+
+.specie-foto-link {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: #e5ded2;
+  overflow: hidden;
+}
+
+.specie-foto-link img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.specie-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0.02em;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+.specie-flora { background: #2f5d3e; }
+.specie-fauna { background: #8c3b2c; }
+.specie-funghi { background: #8a5a24; }
+
+.specie-corpo {
+  padding: 8px 9px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.specie-corpo h4 {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.specie-corpo h4 a {
+  color: var(--inchiostro);
+  text-decoration: none;
+}
+
+.specie-corpo h4 a:hover {
+  text-decoration: underline;
+  color: var(--muschio);
+}
+
+.specie-sci {
+  margin: 0;
+  font-size: 11.5px;
+  font-style: italic;
+  color: #5c564e;
+}
+
+.specie-meta {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  color: var(--bosco);
+}
+
+.specie-attr {
+  margin: 3px 0 0;
+  font-size: 10px;
+  line-height: 1.3;
+  color: #6b6359;
+  overflow-wrap: anywhere;
+}
+
+.specie-lic {
+  font-weight: 600;
+}
+
+.natura-stato,
+.natura-vuoto {
+  grid-column: 1 / -1;
+  margin: 8px 0;
+  font-size: 13px;
+  color: #5c564e;
+}
+
+.natura-piede {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--linea);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #5c564e;
+}
+
+.natura-piede a {
+  color: var(--muschio);
+}
+
+/* Area Protetta & Faggete 9210* */
+.area-card {
+  padding: 12px 13px;
+  margin-bottom: 10px;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: #fffaf3;
+}
+
+.area-faggete {
+  background: linear-gradient(180deg, #f6f8f4 0%, #fffaf3 100%);
+}
+
+.area-badge {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muschio);
+}
+
+.area-card h3 {
+  margin: 0 0 6px;
+  font-family: "Iowan Old Style", Palatino, Georgia, serif;
+  font-size: 16.5px;
+  line-height: 1.25;
+  color: var(--bosco);
+}
+
+.area-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--inchiostro);
+}
+
+.area-pilastri {
+  margin: 8px 0 0;
+  padding-left: 17px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--inchiostro);
+}
+
+.area-pilastri li {
+  margin: 5px 0;
+}
+
+.tutela-box {
+  padding: 12px 13px;
+  border: 1px solid rgba(47, 74, 58, 0.24);
+  border-left: 3px solid var(--muschio);
+  border-radius: 10px;
+  background: rgba(244, 247, 242, 0.85);
+}
+
+.tutela-box h3 {
+  margin: 0 0 4px;
+  font-family: "Iowan Old Style", Palatino, Georgia, serif;
+  font-size: 15.5px;
+  color: var(--bosco);
+}
+
+.tutela-intro {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #4f5750;
+}
+
+.tutela-elenco {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutela-elenco li {
+  padding-top: 8px;
+  border-top: 1px solid var(--linea);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.tutela-elenco li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.tutela-elenco strong {
+  display: block;
+  color: var(--bosco);
+}
+
+.tutela-elenco p {
+  margin: 2px 0 4px;
+  font-size: 11.5px;
+  color: #5c564e;
+}
+
+.tutela-azioni {
+  font-size: 12px;
+}
+
+.tutela-azioni a {
+  color: var(--muschio);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tutela-azioni a:hover {
+  text-decoration: underline;
+}
+
+.tutela-azioni .tutela-tel {
+  color: var(--terracotta);
+}
+
+@media (max-width: 720px) {
+  #natura {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    max-height: 74%;
+    border-radius: 16px 16px 0 0;
+    padding: 14px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}

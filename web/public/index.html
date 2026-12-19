@@ -52,6 +52,7 @@
     <button type="button" id="apri-luoghi" aria-expanded="false" aria-controls="luoghi">Luoghi</button>
     <button type="button" id="apri-giro">Scopri Subiaco</button>
     <button type="button" id="apri-timbri" aria-controls="timbri">Timbri</button>
+    <button type="button" id="apri-natura" aria-expanded="false" aria-controls="natura">Natura</button>
     <button type="button" id="apri-live" class="live-attivo" aria-expanded="false" aria-controls="pannello-live"><span class="punto-live" aria-hidden="true"></span>Dal vivo</button>
   </header>
 
@@ -126,6 +127,34 @@
     <ul class="nascosti"></ul>
   </section>
 
+  <section id="natura" class="pannello foglio" aria-label="Natura e Area Protetta dei Monti Simbruini" hidden>
+    <button type="button" class="chiudi" id="chiudi-natura" aria-label="Chiudi">×</button>
+    <p class="natura-eyebrow">Monti Simbruini · Valle dell'Aniene</p>
+    <h2>Natura e Area Protetta</h2>
+    <div class="natura-tabs" role="tablist" aria-label="Sezioni naturalistiche">
+      <button type="button" role="tab" data-natura-tab="biodiversita" aria-selected="true" aria-controls="natura-biodiversita">Biodiversità</button>
+      <button type="button" role="tab" data-natura-tab="area-protetta" aria-selected="false" aria-controls="natura-area-protetta">Area Protetta 9210*</button>
+    </div>
+
+    <div id="natura-biodiversita" role="tabpanel">
+      <div class="natura-filtri-riga" role="group" aria-label="Filtra per zona">
+        <button type="button" data-natura-zona="tutte" aria-pressed="true">Tutto il territorio</button>
+        <button type="button" data-natura-zona="subiaco" aria-pressed="false">Subiaco e Valle dell'Aniene</button>
+        <button type="button" data-natura-zona="livata" aria-pressed="false">Monte Livata e Faggete</button>
+      </div>
+      <div class="natura-filtri-gruppo" role="group" aria-label="Filtra per gruppo">
+        <button type="button" data-natura-gruppo="Tutti" aria-pressed="true">Tutti</button>
+        <button type="button" data-natura-gruppo="Flora" aria-pressed="false">Flora</button>
+        <button type="button" data-natura-gruppo="Fauna" aria-pressed="false">Fauna</button>
+        <button type="button" data-natura-gruppo="Funghi" aria-pressed="false">Funghi</button>
+      </div>
+      <p id="natura-riepilogo" class="natura-riepilogo"></p>
+      <div id="natura-griglia" class="natura-griglia"></div>
+      <p id="natura-piede" class="natura-piede"></p>
+    </div>
+
+    <div id="natura-area-protetta" role="tabpanel" hidden></div>
+  </section>
 
   <section id="pannello-live" class="pannello" aria-label="Dal vivo: bus Cotral, ISS e satelliti" hidden>
     <div class="live-testata">
