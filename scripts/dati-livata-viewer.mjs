@@ -9,6 +9,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { calcolaClimaMensile, bloccoClima } from "../pipeline/src/dati-extra.mjs";
 import path from "node:path";
 import sharp from "sharp";
 import { ROOT, RAW, DERIVED, leggiAree, leggiPipeline } from "../pipeline/src/config.mjs";
@@ -411,7 +412,13 @@ async function generaQuoteEInfo() {
         ["Quota centro", Math.round(dem.campione(lat, lon)) + " m s.l.m."],
         ["Area protetta", "Parco Naturale Regionale dei Monti Simbruini"],
       ],
-      blocchi: [{ id: "live-neve" }, bloccoWebcam],
+      blocchi: [
+        { id: "live-neve" },
+        ...(existsSync(path.join(RAW, "dintorni", "clima-livata.json"))
+          ? [bloccoClima(calcolaClimaMensile(JSON.parse(readFileSync(path.join(RAW, "dintorni", "clima-livata.json"), "utf8")), { luogo: "Monte Livata", periodo: "2016–2025" }), "Clima storico a Monte Livata (2016–2025)")].filter(Boolean)
+          : []),
+        bloccoWebcam,
+      ],
       fonti: [fonteOsm("node/518570019")],
     };
   }

@@ -592,7 +592,19 @@ body.regione-livata #scheda { z-index: 25; }
 .aria-nd { background: #efe9de; color: #5b4030; border-color: #d5cab8; }
 #meteo .aria-valori { display: flex; flex-wrap: wrap; gap: 1px 9px; margin-top: 4px; color: #4a433b; }
 #meteo .aria-valori b { font-weight: 600; color: #2f2a25; }
-#meteo .aria-fonte { margin-top: 2px; font-size: 10.5px; color: #6a6259; }
+#meteo .aria-extra { margin-top: 3px; color: #4a433b; line-height: 1.35; }
+#meteo .aria-extra b { font-weight: 600; color: #2f2a25; }
+#meteo .aria-fonte { margin-top: 3px; font-size: 10.5px; color: #6a6259; }
+.tabella-clima { width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.tabella-clima th, .tabella-clima td { padding: 3px 5px; text-align: right; border-bottom: 1px solid rgba(90, 74, 58, 0.14); }
+.tabella-clima th:first-child, .tabella-clima td:first-child { text-align: left; font-weight: 600; color: #3d352e; }
+.tabella-clima th { font-weight: 600; font-size: 11px; color: #6a6259; }
+.carburanti { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; gap: 8px; }
+.carburanti li { padding: 7px 9px; border-radius: 8px; background: rgba(90, 74, 58, 0.06); }
+.carb-testa { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 3px; }
+.carb-testa strong { font-size: 12.5px; color: #2f2a25; }
+.carb-testa small { font-size: 11px; color: #6a6259; white-space: nowrap; }
+.carb-righe { font-size: 12px; color: #4a433b; line-height: 1.45; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 721px) {
   #meteo { width: min(236px, calc(100vw - 24px)); }

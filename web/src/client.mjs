@@ -17,6 +17,7 @@ import {
 import { distanzaAnello, nelPoligono } from "../../pipeline/src/geo.mjs";
 import { disegnaDati, percorsoArea, trovaArea } from "./info.mjs";
 import { formattaStatoImpianti } from "../../pipeline/src/impianti-livata.mjs";
+import { urlTerremotiIngv, leggiTerremotiIngv } from "../../pipeline/src/dati-extra.mjs";
 import { ICONE, defsSimboli, latoSimbolo, zoomSimbolo, svgSimbolo, simboliSenzaSovrapposizioni, ZOOM_SENTIERI } from "./simboli.mjs";
 
 const AVIF_1PX = "data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAFwAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAfbWRhdBIACgc4AAYQENBpMgoYAAAAQAX172To";
@@ -49,7 +50,7 @@ const sv = {
   world: null, indice: null, fonte: "demo", formato: "avif", zoom: 4, cx: 0, cy: 0,
   luoghi: [], nascosti: [], area: null, corniceInfo: null, quote: null,
   aperto: null, giro: -1, categoria: null, luce: "adesso", meteo: null, info: null, oggi: null, caldo: null,
-  regione: "subiaco", stagione: "live", meteoLivata: null, neveLive: null, baseRegione: "", aria: null, ariaAperta: false,
+  regione: "subiaco", stagione: "live", meteoLivata: null, neveLive: null, baseRegione: "", aria: null, ariaAperta: false, terremotiRecenti: null,
 };
 const puntatori = new Map();
 const inizi = new Map();
@@ -522,7 +523,7 @@ function apriScheda(luogo) {
   cur.textContent = luogo.curiosita ? "Lo sapevi? " + luogo.curiosita : "";
   scheda.querySelector(".timbro").hidden = Boolean(luogo.senzaTimbro);
   if (!luogo.senzaTimbro) aggiornaRiquadroTimbro(luogo);
-  disegnaDati(scheda.querySelector(".dati-aperti"), luogo.dati ?? sv.info?.schede?.[luogo.id], { terremoti: sv.info?.terremoti, oggi: sv.oggi, meteoLivata: sv.meteoLivata, neveLive: sv.neveLive, apri: (id) => apriInfo(id) });
+  disegnaDati(scheda.querySelector(".dati-aperti"), luogo.dati ?? sv.info?.schede?.[luogo.id], { terremoti: sv.info?.terremoti, terremotiRecenti: sv.terremotiRecenti, oggi: sv.oggi, meteoLivata: sv.meteoLivata, neveLive: sv.neveLive, apri: (id) => apriInfo(id) });
   scheda.scrollTop = 0;
   const fonte = scheda.querySelector(".fonte-scheda a");
   fonte.href = luogo.fonte ?? "https://www.openstreetmap.org/";
@@ -929,6 +930,22 @@ function disegnaAria() {
       }
       box.appendChild(valori);
     }
+    if (r.uv) {
+      const rigaUv = document.createElement("div");
+      rigaUv.className = "aria-extra";
+      const b = document.createElement("b");
+      b.textContent = "UV";
+      rigaUv.append(b, " " + r.uv.testo);
+      box.appendChild(rigaUv);
+    }
+    if (r.pollini) {
+      const rigaPol = document.createElement("div");
+      rigaPol.className = "aria-extra";
+      const b = document.createElement("b");
+      b.textContent = "Pollini";
+      rigaPol.append(b, " " + r.pollini.testo);
+      box.appendChild(rigaPol);
+    }
     const fonte = document.createElement("div");
     fonte.className = "aria-fonte";
     fonte.textContent = (r.valori.length ? r.unita + " · " : "") + r.fonte;
@@ -957,6 +974,20 @@ if (typeof ResizeObserver === "function") {
   osservaPannelli.observe(meteo);
 }
 document.fonts?.ready?.then(() => aggiornaLayoutPannelli());
+
+async function caricaTerremotiRecenti() {
+  try {
+    const risposta = await fetch(urlTerremotiIngv());
+    if (!risposta.ok) throw new Error(String(risposta.status));
+    const lista = leggiTerremotiIngv(await risposta.json());
+    sv.terremotiRecenti = lista.length ? lista : null;
+    if (sv.aperto && sv.aperto.id === "territorio-rischi") {
+      disegnaDati(scheda.querySelector(".dati-aperti"), sv.aperto.dati ?? sv.info?.schede?.[sv.aperto.id], { terremoti: sv.info?.terremoti, terremotiRecenti: sv.terremotiRecenti, oggi: sv.oggi, meteoLivata: sv.meteoLivata, neveLive: sv.neveLive, apri: (id) => apriInfo(id) });
+    }
+  } catch {
+    sv.terremotiRecenti = null;
+  }
+}
 
 async function caricaAria() {
   try {
@@ -1149,6 +1180,7 @@ try {
   applicaLuce();
   caricaMeteo();
   caricaAria();
+  caricaTerremotiRecenti();
   json("dati/info.json").then((i) => {
     sv.info = i; sv.perId = new Map(i.hotspot.map((h) => [h.id, h]));
     preparaSimboli(); preparaLegenda(); preparaElenco(); disegna();

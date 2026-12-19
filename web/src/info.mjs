@@ -6,6 +6,7 @@
 
 import { nelPoligono } from "../../pipeline/src/geo.mjs";
 import { SITO_UFFICIALE_LIVATA, formattaDataIt, formattaOraRoma } from "../../pipeline/src/impianti-livata.mjs";
+import { FONTE_INGV_RECENTI, formattaTerremotoIngv, formattaPrezzoEuro } from "../../pipeline/src/dati-extra.mjs";
 
 /** Distanza (pixel d'arte) di un punto da un segmento. */
 export function distanzaSegmento(p, a, b) {
@@ -75,7 +76,7 @@ function fonteRiga(f) {
 }
 
 /** Disegna i blocchi di una scheda nel contenitore. «oggi» è il file dati/oggi.json (può mancare). */
-export function disegnaDati(contenitore, scheda, { terremoti = null, oggi = null, meteoLivata = null, neveLive = null, apri = null } = {}) {
+export function disegnaDati(contenitore, scheda, { terremoti = null, terremotiRecenti = null, oggi = null, meteoLivata = null, neveLive = null, apri = null } = {}) {
   contenitore.replaceChildren();
   if (!scheda) return;
   if (scheda.foto?.length) {
@@ -94,7 +95,10 @@ export function disegnaDati(contenitore, scheda, { terremoti = null, oggi = null
   for (const b of scheda.blocchi ?? []) {
     let x = b;
     if (b.id === "terremoti") x = terremoti;
+    else if (b.id === "terremoti-recenti") x = bloccoTerremotiRecenti(terremotiRecenti);
     else if (b.id === "oggi-allerta") x = bloccoAllerta(oggi);
+    else if (b.id === "oggi-incendi") x = bloccoIncendi(oggi);
+    else if (b.id === "oggi-carburanti") x = bloccoCarburanti(oggi);
     else if (b.id === "oggi-livata") x = bloccoNeve(oggi);
     else if (b.id === "live-neve") x = bloccoNeveLive(meteoLivata, neveLive, oggi);
     else if (b.id === "live-impianti") x = bloccoImpiantiLive(oggi);
@@ -153,6 +157,43 @@ function blocco(b, apri = null) {
     }
     sez.append(ul);
     if (b.piste.some((p) => p.metri)) sez.append(el("p", "testo-blocco", "Le lunghezze delle piste sono indicative."));
+  }
+  if (b.clima?.length) {
+    const tab = el("table", "tabella-clima");
+    const thead = el("thead");
+    const trh = el("tr");
+    for (const h of ["Mese", "Min", "Max", "Pioggia"]) trh.append(el("th", null, h));
+    thead.append(trh);
+    tab.append(thead);
+    const tbody = el("tbody");
+    const fmtT = (v) => (typeof v === "number" ? v.toFixed(1).replace(".", ",") + "°" : "–");
+    for (const m of b.clima) {
+      const tr = el("tr");
+      tr.append(
+        el("td", null, m.mese),
+        el("td", null, fmtT(m.tmin)),
+        el("td", null, fmtT(m.tmax)),
+        el("td", null, m.pioggia != null ? m.pioggia + " mm" : "–")
+      );
+      tbody.append(tr);
+    }
+    tab.append(tbody);
+    sez.append(tab);
+  }
+  if (b.carburanti?.length) {
+    const ul = el("ul", "carburanti");
+    for (const imp of b.carburanti) {
+      const li = el("li");
+      const head = el("div", "carb-testa");
+      head.append(el("strong", null, imp.titolo));
+      if (imp.aggiornato) head.append(el("small", null, "agg. " + imp.aggiornato));
+      li.append(head);
+      const list = el("div", "carb-righe");
+      for (const riga of imp.righe) list.append(el("div", null, riga));
+      li.append(list);
+      ul.append(li);
+    }
+    sez.append(ul);
   }
   if (b.voci?.length) {
     const ul = el("ul", "voci");
@@ -234,5 +275,57 @@ function bloccoImpiantiLive(oggi) {
     righe,
     link: { t: "Aggiornamenti su livata.it ↗", u: imp.sitoUfficiale?.u ?? SITO_UFFICIALE_LIVATA },
     fonte: imp.fonte,
+  };
+}
+
+function bloccoTerremotiRecenti(lista) {
+  if (!Array.isArray(lista) || !lista.length) return null;
+  return {
+    titolo: "Ultimi terremoti entro 25 km",
+    voci: lista.map((e) => ({ testo: formattaTerremotoIngv(e), u: e.url })),
+    fonte: FONTE_INGV_RECENTI,
+  };
+}
+
+function bloccoIncendi(oggi) {
+  const inc = oggi?.incendi;
+  if (!inc || typeof inc.valore !== "number" || !inc.etichetta) return null;
+  const righe = [
+    ["Livello", inc.etichetta],
+    ["Indice FWI", inc.valore.toFixed(1).replace(".", ",")],
+  ];
+  const data = formattaDataIt(inc.data);
+  if (data) righe.push(["Data", data]);
+  return {
+    titolo: "Rischio incendi di oggi (indice FWI)",
+    righe,
+    fonte: inc.fonte ?? { t: "Copernicus EFFIS, Fire Weather Index (CC BY 4.0)", u: "https://effis.jrc.ec.europa.eu/" },
+  };
+}
+
+function bloccoCarburanti(oggi) {
+  const c = oggi?.carburanti;
+  if (!c?.impianti?.length) return null;
+  const carburanti = [];
+  for (const imp of c.impianti) {
+    const titolo = [imp.bandiera || imp.nome, imp.indirizzo].filter(Boolean).join(" · ");
+    const perTipo = new Map();
+    for (const p of imp.prezzi ?? []) {
+      const f = formattaPrezzoEuro(p.prezzo);
+      if (!f) continue;
+      if (!perTipo.has(p.carburante)) perTipo.set(p.carburante, []);
+      perTipo.get(p.carburante).push((p.self ? "self " : "servito ") + f);
+    }
+    const righe = [...perTipo.entries()].map(([k, v]) => k + ": " + v.join(" · "));
+    if (!righe.length) continue;
+    carburanti.push({ titolo, aggiornato: imp.aggiornato ? imp.aggiornato.slice(0, 10) : null, righe });
+  }
+  if (!carburanti.length) return null;
+  const estr = formattaDataIt(c.estrazione);
+  return {
+    titolo: "Prezzi carburanti di oggi",
+    testo: estr ? "Prezzi comunicati dai gestori (estrazione del " + estr + ")." : "Prezzi comunicati dai gestori.",
+    carburanti,
+    fonte: c.fonte ?? { t: "MIMIT, Osservaprezzi Carburanti (IODL 2.0)", u: "https://carburanti.mise.gov.it/" },
   };
 }

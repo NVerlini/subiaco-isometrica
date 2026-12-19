@@ -14,6 +14,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { ROOT } from "../pipeline/src/config.mjs";
 import { FONTE_IMPIANTI_URL, estraiStatoImpianti } from "../pipeline/src/impianti-livata.mjs";
+import { URL_FWI_EFFIS, estraiCarburantiMimit, estraiFwiEffis } from "../pipeline/src/dati-extra.mjs";
 
 const UA = "subiaco-isometrica/0.1 (https://github.com/NVerlini/subiaco-isometrica)";
 const REPO = "pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica";
@@ -114,8 +115,25 @@ async function impianti() {
   return dato;
 }
 
+async function carburanti() {
+  const [anag, prez] = await Promise.all([
+    get("https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv", "text"),
+    get("https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv", "text"),
+  ]);
+  const dato = estraiCarburantiMimit(anag, prez, "SUBIACO");
+  if (!dato) throw new Error("nessun impianto con prezzi trovato per Subiaco");
+  return dato;
+}
+
+async function incendi() {
+  const html = await get(URL_FWI_EFFIS, "text");
+  const dato = estraiFwiEffis(html, new Date().toISOString().slice(0, 10));
+  if (!dato) throw new Error("valore FWI non presente nella risposta EFFIS");
+  return dato;
+}
+
 const esito = { generato: new Date().toISOString() };
-for (const [nome, fn] of [["allerta", allerta], ["neve", neve], ["impianti", impianti]]) {
+for (const [nome, fn] of [["allerta", allerta], ["neve", neve], ["impianti", impianti], ["carburanti", carburanti], ["incendi", incendi]]) {
   try { esito[nome] = await fn(); console.log(nome, "ok"); }
   catch (err) { esito[nome] = null; console.warn(nome, "non disponibile:", err.message); }
 }

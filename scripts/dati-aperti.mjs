@@ -19,6 +19,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { ROOT, RAW } from "../pipeline/src/config.mjs";
+import { calcolaClimaMensile, bloccoClima } from "../pipeline/src/dati-extra.mjs";
 import sharp from "sharp";
 import { creaQuadro, nelPoligono } from "../pipeline/src/geo.mjs";
 import { interrogaOverpass, userAgent } from "../pipeline/src/overpass.mjs";
@@ -293,6 +294,7 @@ for (const el of servizi.elements) {
     }
   }
   if (chiave === "fuel") {
+    blocchi.push({ id: "oggi-carburanti" });
     blocchi.push({
       titolo: "Impianti di carburante di Subiaco (elenco ufficiale)",
       testo: "Elenco ministeriale degli impianti attivi nel comune; il punto sulla mappa è quello OpenStreetMap.",
@@ -337,6 +339,13 @@ const cimeOsm = nodi.elements.filter((n) => n.tags?.natural === "peak" && n.tags
 const vicine = cimeOsm.filter((n) => Math.hypot((n.lat - 41.93978) * 111, (n.lon - 13.14658) * 82) <= 9 && Number(n.tags.ele) >= 1500)
   .sort((a, b) => Number(b.tags.ele) - Number(a.tags.ele))
   .map((n) => ({ testo: n.tags.name + " · " + Number(n.tags.ele).toLocaleString("it-IT") + " m" + (Math.abs(Math.round(quota(n.lat, n.lon)) - Number(n.tags.ele)) > 30 ? " · modello del terreno " + Math.round(quota(n.lat, n.lon)) + " m" : "") }));
+const leggiClima = (file, luogo) => {
+  const p = path.join(DIR, file);
+  if (!existsSync(p)) return null;
+  return calcolaClimaMensile(JSON.parse(readFileSync(p, "utf8")), { luogo, periodo: "2016–2025" });
+};
+const bloccoClimaSubiaco = bloccoClima(leggiClima("clima-subiaco.json", "Subiaco"), "Clima storico mese per mese (2016–2025)");
+const bloccoClimaLivata = bloccoClima(leggiClima("clima-livata.json", "Monte Livata"), "Clima storico a Monte Livata (2016–2025)");
 const geoLivata = geoBlocco(41.94735, 13.1875);
 const livata = {
   id: "monte-livata", nome: "Monte Livata e Monna dell'Orso", categoria: "Natura", sezione: "natura", sottotitolo: "Comprensorio sciistico dei Monti Simbruini",
@@ -354,6 +363,7 @@ const livata = {
     { titolo: "Cime vicine", testo: "Quote in metri sul livello del mare.", voci: vicine, fonte: FONTE_OSM },
     { titolo: "Webcam", webcam: WEBCAM.filter((w) => w.zona === "livata") },
     { id: "oggi-livata" },
+    ...(bloccoClimaLivata ? [bloccoClimaLivata] : []),
     ...(geoLivata ? [geoLivata] : []),
   ],
   fonti: [
@@ -380,6 +390,7 @@ const serviziComune = {
     ].filter(Boolean), fonte: FONTE_OSM },
     { titolo: "Farmacie (elenco ufficiale)", voci: salute.map((r) => ({ testo: titolo(r.descrizione_farmacia) + " · " + r.indirizzo })), fonte: FONTE_SALUTE },
     { titolo: "Scuole statali (elenco ufficiale)", voci: mim.map((r) => ({ testo: titolo(r.DENOMINAZIONESCUOLA) + " · " + titolo(r.DESCRIZIONETIPOLOGIAGRADOISTRUZIONESCUOLA) + " · " + titolo(r.INDIRIZZOSCUOLA) })), fonte: FONTE_MIM },
+    { id: "oggi-carburanti" },
     { titolo: "Impianti di carburante (elenco ufficiale)", voci: carb.map((r) => ({ testo: titolo(r.Gestore) + " (" + r.Bandiera + ") · " + titolo(r.Indirizzo) })), fonte: FONTE_MIMIT },
   ],
   fonti: [FONTE_OSM, FONTE_SALUTE, FONTE_MIM, FONTE_MIMIT],
@@ -679,7 +690,7 @@ const blocchiRischi = [];
 if (sismica?.riga?.ZONA_SISMICA) blocchiRischi.push({ titolo: "Classificazione sismica", righe: [["Zona sismica", sismica.riga.ZONA_SISMICA]],
   testo: "Zona 2: sismicità media, secondo la classificazione della Protezione Civile; nel Lazio la zona 2 è divisa nelle sottozone 2A e 2B. Dato aggiornato a maggio 2025.",
   fonte: { t: "Dipartimento della Protezione Civile, classificazione sismica dei comuni (maggio 2025)", u: "https://rischi.protezionecivile.gov.it/it/sismico/attivita/classificazione-sismica/" } });
-blocchiRischi.push({ id: "terremoti" });
+blocchiRischi.push({ id: "terremoti-recenti" }, { id: "terremoti" });
 if (idrogeo?.ar_kmq) {
   const km2 = (v) => v.toFixed(2).replace(".", ",") + " km²";
   const pc = (v) => v.toFixed(1).replace(".", ",") + "%";
@@ -696,8 +707,9 @@ if (idrogeo?.ar_kmq) {
   fonte: { t: "ISPRA, piattaforma IdroGEO, indicatori comunali (CC BY 4.0)", u: "https://idrogeo.isprambiente.it/" } });
 }
 if (popolazione.length) blocchiRischi.push({ titolo: "Popolazione residente al 1° gennaio", righe: popolazione.map(([a, v]) => [String(a), numero(v)]), fonte: { t: "ISTAT, popolazione residente (flusso 22_289, CC BY 4.0)", u: "https://esploradati.istat.it/databrowser/#/it/dw/categories/IT1,POP,1.0/POP_POPULATION/DCIS_POPRES1" } });
-blocchiRischi.push({ id: "oggi-allerta" });
-if (blocchiRischi.length > 2) extraNuovi.push({ id: "territorio-rischi", nome: "Territorio e rischi", categoria: "Comune", sezione: "comune", sottotitolo: "Zona sismica, frane e alluvioni, popolazione",
+if (bloccoClimaSubiaco) blocchiRischi.push(bloccoClimaSubiaco);
+blocchiRischi.push({ id: "oggi-allerta" }, { id: "oggi-incendi" });
+if (blocchiRischi.length > 2) extraNuovi.push({ id: "territorio-rischi", nome: "Territorio e rischi", categoria: "Comune", sezione: "comune", sottotitolo: "Zona sismica, terremoti, frane, incendi, clima, popolazione",
   racconto: "Numeri ufficiali sul territorio di Subiaco, ciascuno con la sua fonte e la sua data.", blocchi: blocchiRischi,
   fonti: blocchiRischi.filter((b) => b.fonte).map((b) => b.fonte) });
 if (schede.municipio) schede.municipio.blocchi.unshift({ titolo: "Il Comune in numeri", apri: [

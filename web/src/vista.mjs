@@ -330,7 +330,7 @@ export function stagioneEffettiva(scelta, neveLive) {
   return neveLive?.neve ? "inverno" : "estate";
 }
 
-/* Qualità dell'aria live: Open-Meteo Air Quality (modello CAMS Europe). */
+/* Qualità dell'aria, UV e pollini live: Open-Meteo Air Quality (modello CAMS Europe). */
 
 export const FONTE_ARIA = "Open-Meteo · CAMS";
 
@@ -344,17 +344,45 @@ export const FASCE_EAQI = [
   { max: Infinity, classe: "pessima", etichetta: "Pessima" },
 ];
 
+/** Scala ufficiale OMS / italiana dell'indice UV. */
+export const FASCE_UV = [
+  { max: 3, classe: "basso", etichetta: "Basso" },
+  { max: 6, classe: "moderato", etichetta: "Moderato" },
+  { max: 8, classe: "alto", etichetta: "Alto" },
+  { max: 11, classe: "molto-alto", etichetta: "Molto alto" },
+  { max: Infinity, classe: "estremo", etichetta: "Estremo" },
+];
+
+export const NOMI_POLLINI = [
+  ["alder_pollen", "Ontano"],
+  ["birch_pollen", "Betulla"],
+  ["grass_pollen", "Graminacee"],
+  ["mugwort_pollen", "Artemisia"],
+  ["olive_pollen", "Olivo"],
+  ["ragweed_pollen", "Ambrosia"],
+];
+
 export function classificaEaqi(valore) {
   if (typeof valore !== "number" || !Number.isFinite(valore) || valore < 0) return null;
   return FASCE_EAQI.find((f) => valore <= f.max) ?? null;
 }
 
+export function classificaUv(valore) {
+  if (typeof valore !== "number" || !Number.isFinite(valore) || valore < 0) return null;
+  return FASCE_UV.find((f) => valore < f.max) ?? FASCE_UV.at(-1);
+}
+
 export function urlAria(punti = METEO) {
   const lat = punti.map((p) => p.lat).join(",");
   const lon = punti.map((p) => p.lon).join(",");
+  const campi = [
+    "european_aqi", "pm10", "pm2_5", "nitrogen_dioxide", "ozone", "uv_index",
+    ...NOMI_POLLINI.map(([k]) => k),
+  ].join(",");
   return "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + lat +
     "&longitude=" + lon +
-    "&current=european_aqi,pm10,pm2_5,nitrogen_dioxide,ozone&timezone=Europe%2FRome";
+    "&current=" + campi +
+    "&hourly=uv_index&forecast_days=1&timezone=Europe%2FRome";
 }
 
 const numeroAria = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
@@ -364,8 +392,20 @@ export function leggiAria(risposta, punti = METEO) {
   const lista = Array.isArray(risposta) ? risposta : [risposta];
   const out = {};
   punti.forEach((p, i) => {
-    const c = lista[i]?.current;
+    const item = lista[i];
+    const c = item?.current;
     if (!c) { out[p.id] = null; return; }
+    const hourlyUv = Array.isArray(item?.hourly?.uv_index)
+      ? item.hourly.uv_index.filter((v) => typeof v === "number" && Number.isFinite(v) && v >= 0)
+      : [];
+    const uv = numeroAria(c.uv_index);
+    const uvMax = hourlyUv.length ? Math.round(Math.max(...hourlyUv) * 10) / 10 : null;
+    const polliniObj = {};
+    let haPollini = false;
+    for (const [k] of NOMI_POLLINI) {
+      const val = numeroAria(c[k]);
+      if (val != null) { polliniObj[k] = val; haPollini = true; }
+    }
     const voce = {
       id: p.id,
       nome: p.nome,
@@ -374,9 +414,12 @@ export function leggiAria(risposta, punti = METEO) {
       pm10: numeroAria(c.pm10),
       no2: numeroAria(c.nitrogen_dioxide),
       o3: numeroAria(c.ozone),
+      uv,
+      uvMax,
+      pollini: haPollini ? polliniObj : null,
       ora: typeof c.time === "string" ? c.time : null,
     };
-    const vuota = [voce.eaqi, voce.pm25, voce.pm10, voce.no2, voce.o3].every((v) => v == null);
+    const vuota = [voce.eaqi, voce.pm25, voce.pm10, voce.no2, voce.o3, voce.uv, voce.uvMax].every((v) => v == null) && !haPollini;
     out[p.id] = vuota ? null : voce;
   });
   return out;
@@ -390,7 +433,7 @@ export function formattaMicrogrammi(v) {
 
 /**
  * Dati pronti per il riquadro: null se non c'è nulla da mostrare.
- * Ritorna { titolo, classe, etichetta, eaqi, valori: [[nome, testo]], unita, fonte, descrizione }.
+ * Ritorna { titolo, classe, etichetta, eaqi, valori: [[nome, testo]], uv, pollini, unita, fonte, descrizione }.
  */
 export function riepilogoAria(voce) {
   if (!voce) return null;
@@ -398,7 +441,36 @@ export function riepilogoAria(voce) {
   const valori = [
     ["PM2.5", voce.pm25], ["PM10", voce.pm10], ["NO₂", voce.no2], ["O₃", voce.o3],
   ].filter(([, v]) => v != null).map(([n, v]) => [n, formattaMicrogrammi(v)]);
-  if (!fascia && !valori.length) return null;
+
+  let uv = null;
+  const uvRif = voce.uv ?? voce.uvMax;
+  if (uvRif != null) {
+    const fUv = classificaUv(uvRif);
+    const parti = [formattaMicrogrammi(uvRif)];
+    if (fUv) parti.push(fUv.etichetta);
+    let testo = parti.join(" · ");
+    if (voce.uv != null && voce.uvMax != null && voce.uvMax > voce.uv + 0.05) {
+      testo += " (max " + formattaMicrogrammi(voce.uvMax) + ")";
+    }
+    uv = { attuale: voce.uv ?? null, max: voce.uvMax ?? null, classe: fUv?.classe ?? null, etichetta: fUv?.etichetta ?? null, testo };
+  }
+
+  let pollini = null;
+  if (voce.pollini && typeof voce.pollini === "object") {
+    const attivi = NOMI_POLLINI
+      .map(([k, nome]) => [nome, voce.pollini[k]])
+      .filter(([, v]) => typeof v === "number" && Number.isFinite(v) && v > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([nome, v]) => [nome, formattaMicrogrammi(v)]);
+    pollini = {
+      attivi,
+      testo: attivi.length
+        ? attivi.slice(0, 3).map(([n, v]) => n + " " + v).join(" · ") + " grani/m³"
+        : "assenti",
+    };
+  }
+
+  if (!fascia && !valori.length && !uv && !pollini) return null;
   const eaqi = fascia ? Math.round(voce.eaqi) : null;
   const descrizione = "Qualità dell'aria a " + voce.nome + ": " +
     (fascia ? fascia.etichetta.toLowerCase() + ", indice europeo " + eaqi : "indice non disponibile") +
@@ -410,6 +482,8 @@ export function riepilogoAria(voce) {
     etichetta: fascia?.etichetta ?? null,
     eaqi,
     valori,
+    uv,
+    pollini,
     unita: "µg/m³",
     fonte: FONTE_ARIA,
     descrizione,

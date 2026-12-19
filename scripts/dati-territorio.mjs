@@ -172,4 +172,13 @@ await passo("pnrr-progetti-subiaco.json", async () => {
   return { scaricato: new Date().toISOString(), colonne: testa, righe: scelte };
 });
 
+
+// --- Open-Meteo Historical ERA5 (2016–2025): medie mensili di Subiaco e Monte Livata ---
+await passo("clima-subiaco.json", () => scarica(
+  "https://archive-api.open-meteo.com/v1/archive?latitude=41.926&longitude=13.095&start_date=2016-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe%2FRome"
+));
+await passo("clima-livata.json", () => scarica(
+  "https://archive-api.open-meteo.com/v1/archive?latitude=41.946&longitude=13.153&elevation=1400&start_date=2016-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe%2FRome"
+));
+
 console.log("Fatto.");

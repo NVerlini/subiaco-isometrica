@@ -70,6 +70,10 @@ La stessa lista, in forma breve, è `pipeline/src/crediti.mjs` e finisce in `wor
 - **ISPRA, piattaforma IdroGEO**: indicatori comunali di pericolosità da frana e idraulica, licenza CC BY 4.0, https://idrogeo.isprambiente.it/.
 - **ISTAT**: popolazione residente al 1° gennaio (flusso 22_289), licenza CC BY 4.0, https://esploradati.istat.it/.
 - **Dipartimento della Protezione Civile**: classificazione sismica dei comuni (maggio 2025), https://rischi.protezionecivile.gov.it/it/sismico/attivita/classificazione-sismica/.
+- **INGV**: bollettino sismico in diretta (FDSN Web Services, eventi entro 25 km da Subiaco), CC BY 4.0, https://terremoti.ingv.it/.
+- **MIMIT**: Osservaprezzi Carburanti (prezzi giornalieri e anagrafica impianti attivi di Subiaco), IODL 2.0, https://carburanti.mise.gov.it/.
+- **Open-Meteo**: meteo, qualità dell'aria (CAMS), indice UV, pollini e rianalisi climatica storica ERA5 (2016–2025), CC BY 4.0, https://open-meteo.com/.
+- **Copernicus EFFIS**: Fire Weather Index (rischio incendi giornaliero), CC BY 4.0, https://effis.jrc.ec.europa.eu/.
 - I **simboli** sulla mappa (`web/src/simboli.mjs`) sono disegnati per questo progetto.
 - **Webcam** (solo collegamento, nessuna immagine incorporata): RAMSAT / RMS Multimedia, https://ramsat.it/webcam-montelivata/; livata.it; Vedetta, https://vedetta.org/webcam/italia/lazio/roma/fiume-aniene/.
 
