@@ -83,3 +83,8 @@ La cornice a nuvole (`web/public/cornice.webp`), l'anteprima social (`web/public
 I testi delle schede dei luoghi sono originali; le date vengono dalle voci di Wikipedia in italiano su Subiaco, sulla Rocca abbaziale, sulla chiesa di Sant'Andrea Apostolo, sul monastero di Santa Scolastica e sul monastero di San Benedetto (CC BY-SA 4.0, consultate l'11 dicembre 2026), le coordinate da OpenStreetMap.
 Le JPEG in `docs/fase3-anteprima.jpg` e `docs/fase3-maschere.jpg` sono lo shading procedurale del provider mock, non un'immagine di un modello e non un ritaglio di Mondo Isometrico.
 La pittura (`pipeline/src/finestre.mjs`, `pipeline/src/paint.mjs`, `pipeline/src/vegetazione.mjs`, `pipeline/src/ponte.mjs`) non copia `paint.ts` dei riferimenti: ne segue i numeri di finestra, sovrapposizione e sfumatura.
+
+## Dati dal vivo (livello opzionale «Dal vivo»)
+- **Cotral S.p.A. / BusOne**: linee, fermate GTFS e posizioni in tempo reale dei bus Cotral (GTFS-RT), tramite il proxy pubblico [BusOne](https://proxy.busone.app/#data-terms) per uso non commerciale con attribuzione.
+- **Where The ISS At**: posizione in tempo reale della Stazione Spaziale Internazionale (`https://api.wheretheiss.at/v1/satellites/25544`), [wheretheiss.at](https://wheretheiss.at/).
+- **CelesTrak**: elementi orbitali pubblici GP/OMM (gruppi `stations` e `visual`) per il calcolo SGP4 dei satelliti nel browser tramite `satellite.js`, [celestrak.org](https://celestrak.org/).

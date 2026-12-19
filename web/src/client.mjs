@@ -19,6 +19,7 @@ import { disegnaDati, percorsoArea, trovaArea } from "./info.mjs";
 import { formattaStatoImpianti } from "../../pipeline/src/impianti-livata.mjs";
 import { urlTerremotiIngv, leggiTerremotiIngv } from "../../pipeline/src/dati-extra.mjs";
 import { ICONE, defsSimboli, latoSimbolo, zoomSimbolo, svgSimbolo, simboliSenzaSovrapposizioni, ZOOM_SENTIERI } from "./simboli.mjs";
+import { creaControlloLive } from "./live-ui.mjs";
 
 const AVIF_1PX = "data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAFwAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAfbWRhdBIACgc4AAYQENBpMgoYAAAAQAX172To";
 const $ = (s) => document.querySelector(s);
@@ -55,6 +56,7 @@ const sv = {
 const puntatori = new Map();
 const inizi = new Map();
 let gesto = null;
+let controlloLive = { disegna: () => {}, aggiornaRegione: () => {}, attivo: () => false };
 
 const scala = () => 2 ** (sv.zoom - ZOOM_NATIVO);
 const radiceTile = baseTile();
@@ -180,7 +182,7 @@ function disegnaGiro() {
 
 function disegna() {
   document.body.classList.toggle("lontano", sv.zoom < 5.6);
-  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaSentieri(); disegnaPiste(); disegnaSimboli(); disegnaEvidenza();
+  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaSentieri(); disegnaPiste(); disegnaSimboli(); disegnaEvidenza(); controlloLive.disegna();
 }
 
 /* Simboli statici sugli edifici e tracciati tratteggiati di sentieri e Parco: nessuna animazione. */
@@ -850,6 +852,7 @@ async function cambiaRegione(nuova) {
     aggiornaLayoutPannelli();
     vistaIntera();
   }
+  controlloLive.aggiornaRegione();
 }
 
 /* Meteo */
@@ -1003,7 +1006,7 @@ async function caricaAria() {
 /* Puntatori: un dito sposta, due dita fanno pinch. */
 function suPuntatore(ev) {
   if (ev.pointerType === "mouse" && ev.button !== 0) return;
-  if (ev.target.closest(".pannello, a")) return;
+  if (ev.target.closest(".pannello, a, .live-bus, .live-cielo-ogg, .live-bordo")) return;
   const suPin = Boolean(ev.target.closest(".pin"));
   // Sul pin col mouse vale il clic; col tocco il dito conta per il pinch, senza cattura (il tap resta al pin).
   if (suPin && ev.pointerType === "mouse") return;
@@ -1192,6 +1195,7 @@ try {
   if (new URLSearchParams(location.search).get("regione") === "monte-livata") {
     await cambiaRegione("monte-livata");
   }
+  controlloLive = creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayoutPannelli });
   window.vistaStato = sv;
   window.vistaPronta = true;
 } catch (err) {

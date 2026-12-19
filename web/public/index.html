@@ -38,6 +38,7 @@
     <svg id="evidenza" aria-hidden="true"><path></path><path class="linea"></path></svg>
     <svg id="simboli" aria-hidden="true"></svg>
     <div id="pin"></div>
+    <div id="strato-live" aria-live="polite"></div>
     <button type="button" id="etichetta" hidden></button>
   </main>
 
@@ -51,6 +52,7 @@
     <button type="button" id="apri-luoghi" aria-expanded="false" aria-controls="luoghi">Luoghi</button>
     <button type="button" id="apri-giro">Scopri Subiaco</button>
     <button type="button" id="apri-timbri" aria-controls="timbri">Timbri</button>
+    <button type="button" id="apri-live" class="live-attivo" aria-expanded="false" aria-controls="pannello-live"><span class="punto-live" aria-hidden="true"></span>Dal vivo</button>
   </header>
 
   <nav id="luoghi" class="pannello" aria-label="Luoghi" hidden>
@@ -124,6 +126,26 @@
     <ul class="nascosti"></ul>
   </section>
 
+
+  <section id="pannello-live" class="pannello" aria-label="Dal vivo: bus Cotral, ISS e satelliti" hidden>
+    <div class="live-testata">
+      <span class="live-titolo"><span class="punto-live" aria-hidden="true"></span>Dal vivo</span>
+      <div class="live-azioni">
+        <button type="button" id="chiudi-live" aria-label="Chiudi pannello dal vivo">×</button>
+      </div>
+    </div>
+    <div class="live-corpo">
+      <div class="live-filtri" role="group" aria-label="Sorgenti dal vivo">
+        <button type="button" data-live-filtro="bus" aria-pressed="true">Bus Cotral</button>
+        <button type="button" data-live-filtro="cielo" aria-pressed="true">ISS e satelliti</button>
+      </div>
+      <div id="live-bus" class="live-sezione"></div>
+      <div id="live-iss" class="live-sezione"></div>
+      <div id="live-sat" class="live-sezione"></div>
+      <p class="live-piede">Fonti: Cotral via BusOne, Where The ISS At, CelesTrak</p>
+    </div>
+  </section>
+
   <footer id="crediti">
     <button type="button" id="apri-crediti" aria-expanded="false" aria-controls="elenco-crediti">© OpenStreetMap, Regione Lazio e altri</button>
     <div id="elenco-crediti" hidden>
@@ -178,6 +200,12 @@
     <a href="https://www.ingv.it/" title="INGV, bollettino sismico, CC BY 4.0">INGV (CC BY 4.0)</a>
     <span>·</span>
     <a href="https://carburanti.mise.gov.it/" title="MIMIT, Osservaprezzi Carburanti, IODL 2.0">MIMIT Carburanti (IODL 2.0)</a>
+    <span>·</span>
+    <a href="https://servizi.cotralspa.it/" title="Cotral S.p.A. · posizioni bus tramite proxy BusOne (uso non commerciale)">Cotral / BusOne</a>
+    <span>·</span>
+    <a href="https://wheretheiss.at/" title="Posizione in tempo reale della Stazione Spaziale Internazionale">Where The ISS At</a>
+    <span>·</span>
+    <a href="https://celestrak.org/" title="Elementi orbitali GP/OMM per satelliti visibili">CelesTrak</a>
     <span>·</span>
     <a href="https://github.com/dg996/mondoisometrico">Mondo Isometrico</a>
     <span>·</span>

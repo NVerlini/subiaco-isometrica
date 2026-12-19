@@ -3,9 +3,11 @@
  * Dati del giorno, letti al momento della build di GitHub Pages (nessun segreto):
  * - allerta meteo-idrogeologica della zona «Aniene» dal repository ufficiale dei bollettini
  *   del Dipartimento della Protezione Civile (CC BY 4.0);
- * - neve osservata dal satellite a Monte Livata, layer NASA GIBS VIIRS_NOAA20_NDSI_Snow_Cover.
+ * - neve osservata dal satellite a Monte Livata, layer NASA GIBS VIIRS_NOAA20_NDSI_Snow_Cover;
+ * - stato impianti Monte Livata;
+ * - linee e fermate Cotral dell'area di Subiaco e Monte Livata (GTFS via BusOne, uso non commerciale);
+ * - effemeridi orbitali CelesTrak (stazioni spaziali + satelliti luminosi) per SGP4 nel browser.
  * Se una fonte non risponde, il file riporta solo ciò che è stato letto: niente valori inventati.
- * Scrive web/public/dati/oggi.json (non versionato: si rigenera a ogni build).
  * Copyright (c) 2026 NVerlini
  */
 
@@ -15,13 +17,20 @@ import sharp from "sharp";
 import { ROOT } from "../pipeline/src/config.mjs";
 import { FONTE_IMPIANTI_URL, estraiStatoImpianti } from "../pipeline/src/impianti-livata.mjs";
 import { URL_FWI_EFFIS, estraiCarburantiMimit, estraiFwiEffis } from "../pipeline/src/dati-extra.mjs";
+import {
+  URL_COTRAL_GTFS, URL_CELESTRAK_STATIONS, URL_CELESTRAK_VISUAL, HEADER_BUSONE,
+  estraiFileZip, estraiCotralSubiaco, compattaSatellitiOmm,
+} from "../pipeline/src/live-dati.mjs";
 
 const UA = "subiaco-isometrica/0.1 (https://github.com/NVerlini/subiaco-isometrica)";
 const REPO = "pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica";
-const OUT = path.join(ROOT, "web", "public", "dati", "oggi.json");
+const DIR_DATI = path.join(ROOT, "web", "public", "dati");
+const OUT = path.join(DIR_DATI, "oggi.json");
+const OUT_COTRAL = path.join(DIR_DATI, "cotral-subiaco.json");
+const OUT_SATELLITI = path.join(DIR_DATI, "satelliti.json");
 
-async function get(url, tipo = "json") {
-  const headers = { "User-Agent": UA };
+async function get(url, tipo = "json", extraHeaders = {}) {
+  const headers = { "User-Agent": UA, ...extraHeaders };
   if (url.startsWith("https://api.github.com/") && process.env.GITHUB_TOKEN) headers.Authorization = "Bearer " + process.env.GITHUB_TOKEN;
   const r = await fetch(url, { headers, signal: AbortSignal.timeout(90000) });
   if (!r.ok) throw new Error(url + " HTTP " + r.status);
@@ -131,12 +140,46 @@ async function incendi() {
   if (!dato) throw new Error("valore FWI non presente nella risposta EFFIS");
   return dato;
 }
+async function cotralSubiaco() {
+  const zip = await get(URL_COTRAL_GTFS, "buffer", HEADER_BUSONE);
+  const stopsCsv = estraiFileZip(zip, "stops.txt").toString("utf8");
+  const routesCsv = estraiFileZip(zip, "routes.txt").toString("utf8");
+  const tripsCsv = estraiFileZip(zip, "trips.txt").toString("utf8");
+  const stopTimesCsv = estraiFileZip(zip, "stop_times.txt").toString("utf8");
+  const shapesCsv = estraiFileZip(zip, "shapes.txt").toString("utf8");
+  return estraiCotralSubiaco({ stopsCsv, routesCsv, tripsCsv, stopTimesCsv, shapesCsv, generato: new Date().toISOString() });
+}
+
+async function satelliti() {
+  const [stazioni, visibili] = await Promise.all([
+    get(URL_CELESTRAK_STATIONS, "json"),
+    get(URL_CELESTRAK_VISUAL, "json"),
+  ]);
+  return compattaSatellitiOmm(stazioni, visibili, new Date().toISOString());
+}
+
+mkdirSync(DIR_DATI, { recursive: true });
 
 const esito = { generato: new Date().toISOString() };
 for (const [nome, fn] of [["allerta", allerta], ["neve", neve], ["impianti", impianti], ["carburanti", carburanti], ["incendi", incendi]]) {
   try { esito[nome] = await fn(); console.log(nome, "ok"); }
   catch (err) { esito[nome] = null; console.warn(nome, "non disponibile:", err.message); }
 }
-mkdirSync(path.dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify(esito));
 console.log(JSON.stringify(esito).slice(0, 900));
+
+try {
+  const datiCotral = await cotralSubiaco();
+  writeFileSync(OUT_COTRAL, JSON.stringify(datiCotral));
+  console.log(`cotral-subiaco ok: ${datiCotral.conteggioLinee} linee, ${datiCotral.conteggioFermate} fermate`);
+} catch (err) {
+  console.warn("cotral-subiaco non disponibile:", err.message);
+}
+
+try {
+  const datiSat = await satelliti();
+  writeFileSync(OUT_SATELLITI, JSON.stringify(datiSat));
+  console.log(`satelliti ok: ${datiSat.conteggio} oggetti orbitali`);
+} catch (err) {
+  console.warn("satelliti non disponibili:", err.message);
+}

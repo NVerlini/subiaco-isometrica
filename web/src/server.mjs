@@ -61,6 +61,13 @@ async function bundle() {
     format: "esm",
     target: "es2022",
     write: false,
+    plugins: [{
+      name: "satellite-js-pure",
+      setup(b) {
+        b.onResolve({ filter: /^#wasm-(single|multi)-thread$/ }, (a) => ({ path: a.path, namespace: "stub" }));
+        b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: "export default function(){}", loader: "js" }));
+      },
+    }],
     logLevel: "silent",
   });
   return built.outputFiles[0].text;

@@ -57,6 +57,13 @@ export async function costruisci(opt = {}) {
     target: "es2022",
     outfile: path.join(out, "app.js"),
     banner: { js: `globalThis.__TILES_PUBLIC_URL__ = ${JSON.stringify(url)};` },
+    plugins: [{
+      name: "satellite-js-pure",
+      setup(b) {
+        b.onResolve({ filter: /^#wasm-(single|multi)-thread$/ }, (a) => ({ path: a.path, namespace: "stub" }));
+        b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: "export default function(){}", loader: "js" }));
+      },
+    }],
     logLevel: "silent",
   });
   const html = htmlConBase(readFileSync(path.join(root, "web/public/index.html"), "utf8"), basePath);
