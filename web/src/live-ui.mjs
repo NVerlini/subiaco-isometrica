@@ -7,6 +7,7 @@
  */
 
 import { pixelLuogo, regioneVista } from "./vista.mjs";
+import { normalizzaLingua, t } from "./lingua.mjs";
 import { quotaDa } from "./contenuti.mjs";
 import {
   URL_COTRAL_LIVE, URL_ISS_LIVE, HEADER_BUSONE_BROWSER,
@@ -29,8 +30,9 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
   const pannello = document.querySelector("#pannello-live");
   const strato = document.querySelector("#strato-live");
   if (!btn || !pannello || !strato) {
-    return { disegna: () => {}, aggiornaRegione: () => {}, attivo: () => false, chiudiPannello: () => {} };
+    return { disegna: () => {}, aggiornaRegione: () => {}, aggiornaLingua: () => {}, attivo: () => false, chiudiPannello: () => {} };
   }
+  let lingua = normalizzaLingua(sv.lingua);
 
   const btnChiudi = pannello.querySelector("#chiudi-live");
   const chipBus = pannello.querySelector('[data-live-filtro="bus"]');
@@ -255,23 +257,23 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
       if (st.mostraBus) {
         boxBus.replaceChildren();
         const h = document.createElement("h3");
-        h.textContent = "Bus Cotral";
+        h.textContent = t("liveBusTitolo", lingua);
         boxBus.appendChild(h);
 
         if (st.erroreBus && !st.bus) {
           const p = document.createElement("p");
           p.className = "live-nota";
-          p.textContent = "Posizione dei bus temporaneamente non disponibile.";
+          p.textContent = t("liveBusErrore", lingua);
           boxBus.appendChild(p);
         } else if (!st.bus) {
           const p = document.createElement("p");
           p.className = "live-nota";
-          p.textContent = "Ricerca dei bus in servizio…";
+          p.textContent = t("liveBusCaricamento", lingua);
           boxBus.appendChild(p);
         } else if (st.bus.tutti.length === 0) {
           const p = document.createElement("p");
           p.className = "live-nota";
-          p.textContent = "Nessun bus Cotral attivo sulle tratte di Subiaco in questo momento.";
+          p.textContent = t("liveBusNessuno", lingua);
           boxBus.appendChild(p);
         } else {
           const ul = document.createElement("ul");
@@ -285,7 +287,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
             nome.textContent = b.nomeLinea;
             const meta = document.createElement("span");
             const parti = [];
-            if (b.inMappa) parti.push("Sulla mappa");
+            if (b.inMappa) parti.push(t("liveBusInMappa", lingua));
             else parti.push(numeroIt(b.distanzaKm, 1) + " km " + b.cardinale);
             if (b.velocitaKmh) parti.push(b.velocitaKmh + " km/h");
             if (b.ora) parti.push(b.ora);
@@ -312,18 +314,18 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
       if (st.mostraCielo) {
         boxIss.replaceChildren();
         const h = document.createElement("h3");
-        h.textContent = "Stazione Spaziale (ISS)";
+        h.textContent = t("liveIssTitolo", lingua);
         boxIss.appendChild(h);
 
         if (st.erroreIss && !st.iss) {
           const p = document.createElement("p");
           p.className = "live-nota";
-          p.textContent = "Posizione della ISS temporaneamente non disponibile.";
+          p.textContent = t("liveIssErrore", lingua);
           boxIss.appendChild(p);
         } else if (!st.iss) {
           const p = document.createElement("p");
           p.className = "live-nota";
-          p.textContent = "Lettura posizione ISS…";
+          p.textContent = t("liveIssCaricamento", lingua);
           boxIss.appendChild(p);
         } else {
           const iss = st.iss;
@@ -338,13 +340,13 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
           const riga = document.createElement("p");
           riga.className = "live-dati";
           const parti = [];
-          if (iss.altKm != null) parti.push("Quota " + Math.round(iss.altKm) + " km");
+          if (iss.altKm != null) parti.push(t("liveIssQuota", lingua) + " " + Math.round(iss.altKm) + " km");
           if (iss.velKmh != null) parti.push(Math.round(iss.velKmh).toLocaleString("it-IT") + " km/h");
           if (iss.visibilita) parti.push(iss.visibilita);
           riga.textContent = parti.join(" · ");
           const dist = document.createElement("p");
           dist.className = "live-sotto";
-          dist.textContent = "A " + Math.round(iss.distanzaKm).toLocaleString("it-IT") + " km " + iss.cardinale + " da " + obs.nome;
+          dist.textContent = t("liveIssDistanzaPre", lingua) + Math.round(iss.distanzaKm).toLocaleString(lingua === "en" ? "en-US" : "it-IT") + " km " + iss.cardinale + t("liveIssDistanzaMid", lingua) + obs.nome;
           boxIss.append(riga, dist);
         }
       }
@@ -355,23 +357,23 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
       if (st.mostraCielo) {
         boxSat.replaceChildren();
         const h = document.createElement("h3");
-        h.textContent = "Satelliti sopra " + obs.nome;
+        h.textContent = t("liveSatTitolo", lingua) + obs.nome;
         boxSat.appendChild(h);
 
         if (st.erroreSat) {
           const p = document.createElement("p");
           p.className = "live-nota";
-          p.textContent = "Dati orbitali temporaneamente non disponibili.";
+          p.textContent = t("liveSatErrore", lingua);
           boxSat.appendChild(p);
         } else if (!st.cielo) {
           const p = document.createElement("p");
           p.className = "live-nota";
-          p.textContent = "Calcolo orbite in corso…";
+          p.textContent = t("liveSatCaricamento", lingua);
           boxSat.appendChild(p);
         } else if (st.cielo.visibili.length === 0) {
           const p = document.createElement("p");
           p.className = "live-nota";
-          p.textContent = "Nessun satellite luminoso sopra i 10° in questo istante.";
+          p.textContent = t("liveSatNessuno", lingua);
           boxSat.appendChild(p);
         } else {
           const ul = document.createElement("ul");
@@ -616,6 +618,11 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     attivo: () => st.attivo,
     disegna: () => disegnaMappa(),
     chiudiPannello: () => apriPannello(false),
+    aggiornaLingua: (nuova) => {
+      lingua = normalizzaLingua(nuova);
+      disegnaPannello();
+      disegnaMappa();
+    },
     aggiornaRegione: () => {
       st.selezionato = null;
       interpBus.clear();

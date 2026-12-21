@@ -1298,3 +1298,33 @@ body.regione-livata #scheda { z-index: 25; }
     padding: 14px 14px calc(16px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Selettore lingua compatto IT / EN nella testata */
+#testata .lingua-btn {
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--inchiostro);
+  background: rgba(255, 250, 243, 0.72);
+  min-width: 30px;
+  text-align: center;
+}
+
+#testata .lingua-btn:hover {
+  background: #e8dccb;
+}
+
+@media (max-width: 720px) {
+  #testata h1 { width: auto; flex: 1 1 auto; order: 0; }
+  #testata > * { order: 1; }
+  #testata .lingua-btn {
+    order: 0;
+    margin-left: auto;
+    padding: 2px 7px;
+    font-size: 11px;
+    min-width: 28px;
+  }
+}

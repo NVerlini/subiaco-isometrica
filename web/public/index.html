@@ -22,6 +22,50 @@
   <meta name="theme-color" content="#e8e4dc">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icona.svg" type="image/svg+xml">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Subiaco">
+  <link rel="apple-touch-icon" sizes="180x180" href="icone/apple-touch-icon.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TouristDestination",
+    "name": "Subiaco, Monte Livata e Monti Simbruini",
+    "alternateName": "Subiaco Isometrica",
+    "description": "Mappa isometrica dipinta interattiva di Subiaco (RM), Monte Livata e del Parco Naturale Regionale dei Monti Simbruini: borgo storico, monasteri benedettini, faggete 9210*, sentieri, meteo e trasporti dal vivo.",
+    "url": "https://nverlini.github.io/subiaco-isometrica/",
+    "image": "https://nverlini.github.io/subiaco-isometrica/og-image.jpg",
+    "inLanguage": ["it", "en"],
+    "touristType": ["Cultural tourism", "Nature and hiking tourism", "Mountain tourism"],
+    "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 41.9261,
+      "longitude": 13.0948
+    },
+    "containsPlace": [
+      {
+        "@type": "LandmarksOrHistoricalBuildings",
+        "name": "Rocca Abbaziale",
+        "geo": { "@type": "GeoCoordinates", "latitude": 41.92608, "longitude": 13.09478 }
+      },
+      {
+        "@type": "LandmarksOrHistoricalBuildings",
+        "name": "Monastero di San Benedetto (Sacro Speco)",
+        "geo": { "@type": "GeoCoordinates", "latitude": 41.9163, "longitude": 13.1186 }
+      },
+      {
+        "@type": "LandmarksOrHistoricalBuildings",
+        "name": "Monastero di Santa Scolastica",
+        "geo": { "@type": "GeoCoordinates", "latitude": 41.9182, "longitude": 13.1135 }
+      },
+      {
+        "@type": "TouristAttraction",
+        "name": "Monte Livata",
+        "geo": { "@type": "GeoCoordinates", "latitude": 41.9333, "longitude": 13.1536 }
+      }
+    ]
+  }
+  </script>
   <link rel="stylesheet" href="stile.css">
 </head>
 <body>
@@ -54,6 +98,7 @@
     <button type="button" id="apri-timbri" aria-controls="timbri">Timbri</button>
     <button type="button" id="apri-natura" aria-expanded="false" aria-controls="natura">Natura</button>
     <button type="button" id="apri-live" class="live-attivo" aria-expanded="false" aria-controls="pannello-live"><span class="punto-live" aria-hidden="true"></span>Dal vivo</button>
+    <button type="button" id="cambia-lingua" class="lingua-btn" aria-label="Switch language to English" title="English / Italiano">EN</button>
   </header>
 
   <nav id="luoghi" class="pannello" aria-label="Luoghi" hidden>

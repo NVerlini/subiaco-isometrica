@@ -21,6 +21,10 @@ import { urlTerremotiIngv, leggiTerremotiIngv } from "../../pipeline/src/dati-ex
 import { ICONE, defsSimboli, latoSimbolo, zoomSimbolo, svgSimbolo, simboliSenzaSovrapposizioni, ZOOM_SENTIERI } from "./simboli.mjs";
 import { creaControlloLive } from "./live-ui.mjs";
 import { inizializzaNatura } from "./natura.mjs";
+import {
+  leggiLinguaIniziale, salvaLingua, applicaLinguaDom, t,
+  traduciCategoria, traduciSezione, traduciGrado, traduciAriaEtichetta, traduciMeteoTesto, traduciNeveSintesi, traduciFonte,
+} from "./lingua.mjs";
 
 const AVIF_1PX = "data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAFwAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAfbWRhdBIACgc4AAYQENBpMgoYAAAAQAX172To";
 const $ = (s) => document.querySelector(s);
@@ -52,12 +56,14 @@ const sv = {
   world: null, indice: null, fonte: "demo", formato: "avif", zoom: 4, cx: 0, cy: 0,
   luoghi: [], nascosti: [], area: null, corniceInfo: null, quote: null,
   aperto: null, giro: -1, categoria: null, luce: "adesso", meteo: null, info: null, oggi: null, caldo: null,
-  regione: "subiaco", stagione: "live", meteoLivata: null, neveLive: null, baseRegione: "", aria: null, ariaAperta: false, terremotiRecenti: null,
+  regione: "subiaco", stagione: "live", meteoLivata: null, neveLive: null, baseRegione: "", aria: null, ariaAperta: false, terremotiRecenti: null, lingua: "it", meteoDati: null,
 };
 const puntatori = new Map();
 const inizi = new Map();
 let gesto = null;
-let controlloLive = { disegna: () => {}, aggiornaRegione: () => {}, attivo: () => false, chiudiPannello: () => {} };
+let controlloLive = { disegna: () => {}, aggiornaRegione: () => {}, aggiornaLingua: () => {}, attivo: () => false, chiudiPannello: () => {} };
+sv.lingua = leggiLinguaIniziale();
+applicaLinguaDom(sv.lingua);
 
 const scala = () => 2 ** (sv.zoom - ZOOM_NATIVO);
 const radiceTile = baseTile();
@@ -401,15 +407,7 @@ function preparaLuoghi() {
   });
   sv.nascosti = NASCOSTI.map((l) => ({ ...l, nascosto: true, categoria: "Nascosto", ...pixelLuogo(regione, { ...l, quotaOrtometrica: quota(l) }) }));
   disegnaPinTutti();
-  const cat = $("#categorie");
-  cat.replaceChildren();
-  for (const c of [null, ...CATEGORIE]) {
-    const b = document.createElement("button");
-    b.type = "button"; b.textContent = c ?? "Tutti";
-    b.setAttribute("aria-pressed", String(sv.categoria === c));
-    b.addEventListener("click", () => { sv.categoria = c; preparaElenco(); for (const x of cat.children) x.setAttribute("aria-pressed", String(x === b)); });
-    cat.appendChild(b);
-  }
+  preparaCategorie();
   preparaElenco();
 }
 function disegnaPinTutti() {
@@ -439,6 +437,33 @@ function disegnaPinTutti() {
   }
   disegnaPin();
 }
+function preparaCategorie() {
+  const cat = $("#categorie");
+  if (!cat) return;
+  cat.replaceChildren();
+  const lista = sv.regione === "monte-livata"
+    ? [null, ...new Set((sv.info?.hotspot ?? []).map((h) => h.categoria).filter(Boolean))]
+    : [null, ...CATEGORIE];
+  for (const c of lista) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = c ? traduciCategoria(c, sv.lingua) : t("tutteCategorie", sv.lingua);
+    b.setAttribute("aria-pressed", String(sv.categoria === c));
+    b.addEventListener("click", () => {
+      sv.categoria = c;
+      preparaElenco();
+      for (const x of cat.children) x.setAttribute("aria-pressed", String(x === b));
+    });
+    cat.appendChild(b);
+  }
+}
+
+function aggiornaBottoneGiro() {
+  const btn = $("#apri-giro");
+  if (!btn) return;
+  btn.textContent = sv.giro >= 0 ? t("esciGiro", sv.lingua) : t("scopriSubiaco", sv.lingua);
+}
+
 function preparaElenco() {
   elencoEl.replaceChildren();
   if (sv.regione === "monte-livata") {
@@ -462,7 +487,7 @@ function preparaElenco() {
       });
       elencoEl.appendChild(voce);
     }
-    if (!voci.length) elencoEl.innerHTML = '<p style="font-size:13px;padding:6px 8px;margin:0">Nessun luogo trovato.</p>';
+    if (!voci.length) elencoEl.innerHTML = '<p style="font-size:13px;padding:6px 8px;margin:0">' + t("nessunLuogo", sv.lingua) + '</p>';
     return;
   }
   const lista = filtraLuoghi(sv.luoghi, $("#cerca").value, sv.categoria);
@@ -489,13 +514,13 @@ function preparaElenco() {
       const det = document.createElement("details");
       det.className = "sezione"; det.dataset.sezione = id;
       const sum = document.createElement("summary");
-      sum.textContent = titolo + " (" + voci.length + ")";
+      sum.textContent = traduciSezione(id, titolo, sv.lingua) + " (" + voci.length + ")";
       det.appendChild(sum);
       for (const e of voci) det.appendChild(voceExtra(e));
       elencoEl.appendChild(det);
     }
   }
-  if (!lista.length && !extra.length) elencoEl.innerHTML = '<p style="font-size:13px;padding:6px 8px;margin:0">Nessun luogo trovato.</p>';
+  if (!lista.length && !extra.length) elencoEl.innerHTML = '<p style="font-size:13px;padding:6px 8px;margin:0">' + t("nessunLuogo", sv.lingua) + '</p>';
 }
 
 function apriScheda(luogo) {
@@ -504,7 +529,7 @@ function apriScheda(luogo) {
   controlloLive.chiudiPannello?.();
   sv.aperto = luogo.id;
   scheda.hidden = false;
-  scheda.querySelector(".categoria").textContent = luogo.categoria;
+  scheda.querySelector(".categoria").textContent = traduciCategoria(luogo.categoria, sv.lingua);
   scheda.querySelector("h2").textContent = luogo.nome;
   scheda.querySelector(".sottotitolo").textContent = luogo.sottotitolo ?? "";
   const racconto = scheda.querySelector(".racconto");
@@ -525,7 +550,7 @@ function apriScheda(luogo) {
   nota.textContent = testoNota;
   const cur = scheda.querySelector(".curiosita");
   cur.hidden = !luogo.curiosita;
-  cur.textContent = luogo.curiosita ? "Lo sapevi? " + luogo.curiosita : "";
+  cur.textContent = luogo.curiosita ? t("loSapevi", sv.lingua) + luogo.curiosita : "";
   scheda.querySelector(".timbro").hidden = Boolean(luogo.senzaTimbro);
   if (!luogo.senzaTimbro) aggiornaRiquadroTimbro(luogo);
   disegnaDati(scheda.querySelector(".dati-aperti"), luogo.dati ?? sv.info?.schede?.[luogo.id], { terremoti: sv.info?.terremoti, terremotiRecenti: sv.terremotiRecenti, oggi: sv.oggi, meteoLivata: sv.meteoLivata, neveLive: sv.neveLive, apri: (id) => apriInfo(id) });
@@ -540,9 +565,9 @@ function apriScheda(luogo) {
   nav.hidden = !(sv.giro >= 0 && tappa >= 0);
   if (!nav.hidden) {
     sv.giro = tappa;
-    nav.querySelector(".tappa").textContent = "Tappa " + (tappa + 1) + " di " + GIRO.length;
+    nav.querySelector(".tappa").textContent = t("tappa", sv.lingua) + " " + (tappa + 1) + " " + t("di", sv.lingua) + " " + GIRO.length;
     nav.querySelector(".indietro").disabled = tappa === 0;
-    nav.querySelector(".avanti").textContent = tappa === GIRO.length - 1 ? "Fine giro" : "Avanti →";
+    nav.querySelector(".avanti").textContent = tappa === GIRO.length - 1 ? t("fineGiro", sv.lingua) : t("avanti", sv.lingua);
   }
   for (const pin of pinStrato.querySelectorAll(".pin")) pin.classList.toggle("aperto", pin.dataset.id === luogo.id);
   disegnaEvidenza();
@@ -552,10 +577,10 @@ function aggiornaRiquadroTimbro(luogo, testo) {
   const box = scheda.querySelector(".timbro");
   box.querySelector(".icona").innerHTML = svgOggetto(luogo.oggetto, 30);
   box.classList.toggle("fatto", Boolean(timbri[luogo.id]));
-  box.querySelector(".titolo-timbro").textContent = timbri[luogo.id] ? "Timbro raccolto" : "Timbro da raccogliere";
+  box.querySelector(".titolo-timbro").textContent = timbri[luogo.id] ? t("timbroRaccolto", sv.lingua) : t("timbroDaRaccogliere", sv.lingua);
   box.querySelector(".esito").textContent = testo ?? (timbri[luogo.id]
-    ? "Il " + new Date(timbri[luogo.id]).toLocaleDateString("it-IT")
-    : "Vai sul posto e premi Timbra.");
+    ? t("timbroIl", sv.lingua) + new Date(timbri[luogo.id]).toLocaleDateString(sv.lingua === "en" ? "en-US" : "it-IT")
+    : t("timbroIstruzione", sv.lingua));
   box.querySelector(".timbra").hidden = Boolean(timbri[luogo.id]);
 }
 function chiudiScheda() {
@@ -577,19 +602,19 @@ function leggiPosizione(durataMs = 6000) {
   });
 }
 async function timbra(luogo) {
-  aggiornaRiquadroTimbro(luogo, "Leggo il GPS…");
+  aggiornaRiquadroTimbro(luogo, t("gpsLettura", sv.lingua));
   const pos = await leggiPosizione();
-  if (!pos) { aggiornaRiquadroTimbro(luogo, "Posizione non disponibile: controlla i permessi del GPS."); return; }
+  if (!pos) { aggiornaRiquadroTimbro(luogo, t("gpsNonDisponibile", sv.lingua)); return; }
   const r = esitoTimbro(luogo, pos);
   if (r.esito === "ok") {
     salvaTimbro(luogo.id);
     aggiornaRiquadroTimbro(luogo);
     disegnaPinTutti(); aggiornaTimbri();
-    mostraAvviso("Timbro raccolto: " + luogo.nome);
+    mostraAvviso(t("timbroRaccoltoAvviso", sv.lingua) + luogo.nome);
   } else if (r.esito === "impreciso") {
-    aggiornaRiquadroTimbro(luogo, "GPS non abbastanza preciso. Riprova all'aperto.");
+    aggiornaRiquadroTimbro(luogo, t("gpsImpreciso", sv.lingua));
   } else {
-    aggiornaRiquadroTimbro(luogo, "Sei a circa " + r.metri + " metri dal punto.");
+    aggiornaRiquadroTimbro(luogo, t("gpsDistanzaPrefix", sv.lingua) + r.metri + t("gpsDistanzaSuffix", sv.lingua));
   }
 }
 
@@ -600,8 +625,8 @@ function aggiornaTimbri() {
   const presi = tutti.filter((l) => timbri[l.id]).length;
   const g = grado(presi);
   pannelloTimbri.querySelector(".grado").innerHTML = "<strong></strong> · <span></span>";
-  pannelloTimbri.querySelector(".grado strong").textContent = g.nome;
-  pannelloTimbri.querySelector(".grado span").textContent = presi + " timbri su " + tutti.length + (g.prossimo ? " · " + (g.prossimo.da - presi) + " per diventare «" + g.prossimo.nome + "»" : "");
+  pannelloTimbri.querySelector(".grado strong").textContent = traduciGrado(g.nome, sv.lingua);
+  pannelloTimbri.querySelector(".grado span").textContent = presi + " " + t("timbriSu", sv.lingua) + " " + tutti.length + (g.prossimo ? " · " + (g.prossimo.da - presi) + " " + t("perDiventare", sv.lingua) + " «" + traduciGrado(g.prossimo.nome, sv.lingua) + "»" : "");
   pannelloTimbri.querySelector(".barra span").style.width = Math.round((presi / tutti.length) * 100) + "%";
   const coll = pannelloTimbri.querySelector(".collezione");
   coll.replaceChildren();
@@ -641,7 +666,7 @@ function avviaGiro(tappa = 0) {
   vaiATappa(tappa);
 }
 function vaiATappa(i) {
-  if (i >= GIRO.length) { fermaGiro(); mostraAvviso("Giro completato!"); return; }
+  if (i >= GIRO.length) { fermaGiro(); mostraAvviso(t("giroCompletato", sv.lingua)); return; }
   sv.giro = Math.max(0, i);
   const l = sv.luoghi.find((x) => x.id === GIRO[sv.giro]);
   centraSu(l.x, l.y, Math.max(Math.min(sv.zoom, 6.6), 6.2));
@@ -663,9 +688,9 @@ async function condividi() {
   const url = location.href;
   const tocco = matchMedia("(pointer: coarse)").matches;
   if (tocco && navigator.share) {
-    try { await navigator.share({ title: "Subiaco Isometrica", text: "Guarda Subiaco in mappa isometrica", url }); return; } catch { /* annullato */ }
+    try { await navigator.share({ title: "Subiaco Isometrica", text: t("testoCondivisione", sv.lingua), url }); return; } catch { /* annullato */ }
   }
-  try { await navigator.clipboard.writeText(url); mostraAvviso("Link copiato"); } catch { mostraAvviso("Copia il link dalla barra degli indirizzi"); }
+  try { await navigator.clipboard.writeText(url); mostraAvviso(t("linkCopiato", sv.lingua)); } catch { mostraAvviso(t("copiaLinkManuale", sv.lingua)); }
 }
 
 
@@ -679,9 +704,10 @@ function aggiornaBottoniNeve() {
   if (sv.regione === "monte-livata" && sv.neveLive) {
     const eff = stagioneEffettiva(sv.stagione, sv.neveLive);
     statoNeveEl.hidden = false;
+    const sintesi = traduciNeveSintesi(sv.neveLive.sintesi, sv.lingua);
     statoNeveEl.textContent = sv.stagione === "live"
-      ? sv.neveLive.sintesi
-      : (eff === "inverno" ? "Vista innevata" : "Vista senza neve") + " · " + sv.neveLive.sintesi;
+      ? sintesi
+      : (eff === "inverno" ? t("vistaInnevata", sv.lingua) : t("vistaSenzaNeve", sv.lingua)) + " · " + sintesi;
   } else {
     statoNeveEl.hidden = true;
   }
@@ -696,7 +722,7 @@ function disegnaMeteoLivata() {
   const base = Array.isArray(sv.meteoLivata) ? sv.meteoLivata[0] : null;
   const partiTitolo = [];
   if (base?.temp != null) partiTitolo.push(base.temp.toFixed(1).replace(".", ",") + "°");
-  if (base?.codice != null) partiTitolo.push(testoMeteo(base.codice));
+  if (base?.codice != null) partiTitolo.push(traduciMeteoTesto(testoMeteo(base.codice), sv.lingua));
   else if (sv.neveLive?.sintesi) partiTitolo.push(sv.neveLive.sintesi.replace(/^Live:\s*/, ""));
   titolo.querySelector(".quanto").textContent = partiTitolo.length ? partiTitolo.join(" · ") : (sv.neveLive?.sintesi ?? "Live");
   meteo.appendChild(titolo);
@@ -725,7 +751,7 @@ function disegnaMeteoLivata() {
       riga.querySelector(".dove").textContent = p.nome + " (" + p.quota + " m)";
       const parti = [];
       if (p.temp != null) parti.push(p.temp.toFixed(1).replace(".", ",") + "°");
-      if (p.neveCm != null) parti.push("neve " + p.neveCm + " cm");
+      if (p.neveCm != null) parti.push(t("neveLabel", sv.lingua) + " " + p.neveCm + " cm");
       if (p.vento != null) parti.push(p.vento + " km/h");
       riga.querySelector(".quanto").textContent = parti.join(" · ") || "–";
       meteo.appendChild(riga);
@@ -733,7 +759,7 @@ function disegnaMeteoLivata() {
     const zt = sv.meteoLivata.find((p) => p.zeroTermico != null)?.zeroTermico;
     if (zt != null) {
       const rZt = document.createElement("p");
-      rZt.innerHTML = '<span class="dove">Zero termico</span><span class="quanto"></span>';
+      rZt.innerHTML = '<span class="dove">' + t("zeroTermico", sv.lingua) + '</span><span class="quanto"></span>';
       rZt.querySelector(".quanto").textContent = zt + " m";
       meteo.appendChild(rZt);
     }
@@ -742,7 +768,7 @@ function disegnaMeteoLivata() {
   if (wcs.length) {
     const div = document.createElement("div");
     div.className = "webcam-veloci";
-    div.append("Webcam live: ");
+    div.append(t("webcamLive", sv.lingua));
     wcs.forEach((wc, i) => {
       if (i) div.append(" · ");
       const a = document.createElement("a");
@@ -791,7 +817,7 @@ async function cambiaStagioneLivata(nuova) {
   const { world, indice } = await caricaPiramideRegione(baseRegione);
   sv.world = world; sv.indice = indice; sv.baseRegione = baseRegione;
   tessere.replaceChildren();
-  $("#fonte").textContent = "Monte Livata · " + (eff === "inverno" ? "innevata" : "senza neve") + (sv.formato === "avif" ? "" : " · JPEG");
+  $("#fonte").textContent = traduciFonte("Monte Livata · " + (eff === "inverno" ? "innevata" : "senza neve") + (sv.formato === "avif" ? "" : " · JPEG"), sv.lingua);
   disegna();
 }
 
@@ -809,7 +835,7 @@ async function cambiaRegione(nuova) {
   tessere.replaceChildren();
 
   if (nuova === "monte-livata") {
-    vista.setAttribute("aria-label", "Mappa isometrica di Monte Livata");
+    vista.setAttribute("aria-label", t("mappaAriaLivata", sv.lingua));
     if (!sv.neveLive) await caricaMeteoLivata();
     const eff = stagioneEffettiva(sv.stagione, sv.neveLive);
     const baseRegione = "/regioni/monte-livata-" + eff;
@@ -825,22 +851,13 @@ async function cambiaRegione(nuova) {
     cornice.src = "cornice-livata.webp";
     pinStrato.replaceChildren();
     $("#fonte").textContent = "Monte Livata · " + (eff === "inverno" ? "innevata" : "senza neve") + (sv.formato === "avif" ? "" : " · JPEG");
-    const cat = $("#categorie");
-    cat.replaceChildren();
-    const cats = [null, ...new Set(infoLivata.hotspot.map((h) => h.categoria).filter(Boolean))];
-    for (const c of cats) {
-      const b = document.createElement("button");
-      b.type = "button"; b.textContent = c ?? "Tutti";
-      b.setAttribute("aria-pressed", String(sv.categoria === c));
-      b.addEventListener("click", () => { sv.categoria = c; preparaElenco(); for (const x of cat.children) x.setAttribute("aria-pressed", String(x === b)); });
-      cat.appendChild(b);
-    }
+    preparaCategorie();
     preparaSimboli(); preparaElenco();
     aggiornaBottoniNeve();
     disegnaMeteoLivata();
     vistaIntera();
   } else {
-    vista.setAttribute("aria-label", "Mappa isometrica di Subiaco");
+    vista.setAttribute("aria-label", t("mappaAriaSubiaco", sv.lingua));
     const [pir, area, corniceInfo, quote, infoSub] = await Promise.all([
       caricaPiramideRegione(""),
       json("dati/area.json"),
@@ -852,7 +869,7 @@ async function cambiaRegione(nuova) {
     sv.perId = new Map(infoSub.hotspot.map((h) => [h.id, h]));
     cornice.src = "cornice.webp";
     sv.fonte = fontePiramide(pir.world);
-    $("#fonte").textContent = etichettaFonte(sv.fonte) + (sv.formato === "avif" ? "" : " · JPEG");
+    $("#fonte").textContent = traduciFonte(etichettaFonte(sv.fonte) + (sv.formato === "avif" ? "" : " · JPEG"), sv.lingua);
     preparaLuoghi();
     preparaSimboli(); preparaElenco();
     aggiornaBottoniNeve();
@@ -865,33 +882,40 @@ async function cambiaRegione(nuova) {
 }
 
 /* Meteo */
+function disegnaMeteoSubiaco() {
+  if (sv.regione !== "subiaco") return;
+  if (!sv.meteoDati) {
+    meteo.textContent = t("meteoNonDisponibile", sv.lingua);
+    faseEl.hidden = true;
+    disegnaAria();
+    return;
+  }
+  meteo.replaceChildren();
+  for (const voce of sv.meteoDati) {
+    const riga = document.createElement("p");
+    const gradi = voce.temperatura == null ? "–" : Math.round(voce.temperatura) + "°";
+    riga.innerHTML = '<span class="dove"></span><span class="quanto"></span>';
+    riga.querySelector(".dove").textContent = voce.nome;
+    riga.querySelector(".quanto").textContent = gradi + " · " + traduciMeteoTesto(voce.testo, sv.lingua);
+    meteo.appendChild(riga);
+  }
+  const prima = sv.meteoDati[0];
+  const codice = Number(prima?.codice);
+  document.body.classList.toggle("nebbia", codice === 45 || codice === 48);
+  faseEl.hidden = false;
+  faseEl.textContent = t("alba", sv.lingua) + " " + oraBreve(prima?.alba) + " · " + t("tramonto", sv.lingua) + " " + oraBreve(prima?.tramonto);
+  disegnaAria();
+}
+
 async function caricaMeteo() {
   try {
     const risposta = await fetch(urlMeteo(METEO), { cache: "no-store" });
     if (!risposta.ok) throw new Error(String(risposta.status));
-    const dati = leggiMeteo(await risposta.json());
-    if (sv.regione !== "subiaco") return;
-    meteo.replaceChildren();
-    for (const voce of dati) {
-      const riga = document.createElement("p");
-      const gradi = voce.temperatura == null ? "–" : Math.round(voce.temperatura) + "°";
-      riga.innerHTML = '<span class="dove"></span><span class="quanto"></span>';
-      riga.querySelector(".dove").textContent = voce.nome;
-      riga.querySelector(".quanto").textContent = gradi + " · " + voce.testo;
-      meteo.appendChild(riga);
-    }
-    const prima = dati[0];
-    const codice = Number(prima?.codice);
-    document.body.classList.toggle("nebbia", codice === 45 || codice === 48);
-    faseEl.hidden = false;
-    faseEl.textContent = "Alba " + oraBreve(prima?.alba) + " · tramonto " + oraBreve(prima?.tramonto);
+    sv.meteoDati = leggiMeteo(await risposta.json());
   } catch {
-    if (sv.regione === "subiaco") {
-      meteo.textContent = "Meteo non disponibile.";
-      faseEl.hidden = true;
-    }
+    sv.meteoDati = null;
   }
-  disegnaAria();
+  if (sv.regione === "subiaco") disegnaMeteoSubiaco();
 }
 
 /* Qualità dell'aria live (Open-Meteo · CAMS) per la regione attiva: una riga compatta, dettagli a richiesta. */
@@ -909,7 +933,7 @@ function disegnaAria() {
     testa.setAttribute("aria-label", r.descrizione);
     const titolo = document.createElement("span");
     titolo.className = "aria-titolo";
-    titolo.textContent = "Aria";
+    titolo.textContent = t("aria", sv.lingua);
     testa.appendChild(titolo);
     if (r.classe) {
       const pill = document.createElement("span");
@@ -917,12 +941,12 @@ function disegnaAria() {
       const punto = document.createElement("span");
       punto.className = "aria-punto";
       punto.setAttribute("aria-hidden", "true");
-      pill.append(punto, r.etichetta + " · " + r.eaqi);
+      pill.append(punto, traduciAriaEtichetta(r.etichetta, sv.lingua) + " · " + r.eaqi);
       testa.appendChild(pill);
     } else {
       const nd = document.createElement("span");
       nd.className = "aria-pill aria-nd";
-      nd.textContent = "Dettagli";
+      nd.textContent = t("ariaDettagli", sv.lingua);
       testa.appendChild(nd);
     }
     const freccia = document.createElement("span");
@@ -954,7 +978,7 @@ function disegnaAria() {
       const rigaPol = document.createElement("div");
       rigaPol.className = "aria-extra";
       const b = document.createElement("b");
-      b.textContent = "Pollini";
+      b.textContent = t("pollini", sv.lingua);
       rigaPol.append(b, " " + r.pollini.testo);
       box.appendChild(rigaPol);
     }
@@ -1108,12 +1132,35 @@ function mostraLuoghi(aperto) {
 }
 
 $("#apri-luoghi").addEventListener("click", () => mostraLuoghi(luoghiEl.hidden));
-$("#apri-giro").addEventListener("click", () => (sv.giro >= 0 ? fermaGiro() : avviaGiro(0)));
+$("#apri-giro").addEventListener("click", () => { if (sv.giro >= 0) fermaGiro(); else avviaGiro(0); aggiornaBottoneGiro(); });
+$("#cambia-lingua")?.addEventListener("click", () => {
+  sv.lingua = salvaLingua(sv.lingua === "en" ? "it" : "en");
+  applicaLinguaDom(sv.lingua);
+  aggiornaBottoneGiro();
+  if (sv.regione === "monte-livata") {
+    const eff = stagioneEffettiva(sv.stagione, sv.neveLive);
+    $("#fonte").textContent = traduciFonte("Monte Livata · " + (eff === "inverno" ? "innevata" : "senza neve") + (sv.formato === "avif" ? "" : " · JPEG"), sv.lingua);
+  } else {
+    $("#fonte").textContent = traduciFonte(etichettaFonte(sv.fonte) + (sv.formato === "avif" ? "" : " · JPEG"), sv.lingua);
+  }
+  vista.setAttribute("aria-label", t(sv.regione === "monte-livata" ? "mappaAriaLivata" : "mappaAriaSubiaco", sv.lingua));
+  preparaCategorie();
+  preparaElenco();
+  aggiornaTimbri();
+  aggiornaBottoniNeve();
+  if (sv.regione === "monte-livata") disegnaMeteoLivata();
+  else disegnaMeteoSubiaco();
+  controlloNatura?.aggiornaLingua(sv.lingua);
+  controlloLive.aggiornaLingua?.(sv.lingua);
+  aggiornaLayoutPannelli();
+});
+aggiornaBottoneGiro();
 $("#apri-timbri").addEventListener("click", () => (pannelloTimbri.hidden ? mostraTimbri() : (pannelloTimbri.hidden = true)));
 $("#chiudi-timbri").addEventListener("click", () => { pannelloTimbri.hidden = true; });
 const controlloNatura = inizializzaNatura({
   pannello: $("#natura"),
   bottone: $("#apri-natura"),
+  linguaIniziale: sv.lingua,
   chiudiBottone: $("#chiudi-natura"),
   suApertura: () => { chiudiAltriPannelli("natura"); },
 });
@@ -1203,7 +1250,7 @@ try {
   luciNotte.src = "luci-notte.webp";
   sv.fonte = fontePiramide(world);
   sv.formato = avif ? "avif" : "jpg";
-  $("#fonte").textContent = etichettaFonte(sv.fonte) + (avif ? "" : " · JPEG");
+  $("#fonte").textContent = traduciFonte(etichettaFonte(sv.fonte) + (avif ? "" : " · JPEG"), sv.lingua);
   preparaLuoghi();
   const hash = daHash();
   const at = daAt(location.search);
@@ -1232,6 +1279,9 @@ try {
   controlloLive = creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayoutPannelli, suApertura: () => chiudiAltriPannelli("live") });
   window.vistaStato = sv;
   window.vistaPronta = true;
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
 } catch (err) {
   stato.hidden = false;
   stato.textContent = radiceTile

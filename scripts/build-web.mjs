@@ -2,6 +2,7 @@
  * Build statico del viewer in web/dist.
  * TILES_PUBLIC_URL vuoto: le tile sono sulla stessa origine (percorsi relativi).
  * BASE_PATH è il prefisso di GitHub Pages, per esempio /subiaco-isometrica.
+ * ANALYTICS_SCRIPT_URL (opzionale, disattivato per default): script esterno senza cookie (es. GoatCounter/Umami).
  * npm run dev non usa queste variabili: in locale le tile restano in data/.
  * Copyright (c) 2026 NVerlini
  */
@@ -30,6 +31,23 @@ export function normalizzaBasePath(valore) {
   return testo;
 }
 
+/** Valida un URL HTTPS opzionale per analytics senza cookie; vuoto se assente. */
+export function normalizzaAnalyticsUrl(valore) {
+  if (valore == null) return "";
+  const testo = String(valore).trim();
+  if (!testo) return "";
+  let parsed;
+  try {
+    parsed = new URL(testo);
+  } catch {
+    throw new ErrorePrevisto(`ANALYTICS_SCRIPT_URL non valido: ${valore}`);
+  }
+  if (parsed.protocol !== "https:") {
+    throw new ErrorePrevisto("ANALYTICS_SCRIPT_URL deve usare https://.");
+  }
+  return parsed.href;
+}
+
 /** Impronta breve (SHA-256, 8 caratteri esadecimali) per forzare il rinnovo della cache a ogni deploy. */
 export function impronta(contenuto) {
   return createHash("sha256").update(contenuto).digest("hex").slice(0, 8);
@@ -41,6 +59,13 @@ export function htmlConVersioni(html, versioni = {}) {
   if (versioni.css) out = out.replaceAll('href="stile.css"', 'href="stile.css?v=' + versioni.css + '"');
   if (versioni.js) out = out.replaceAll('src="app.js"', 'src="app.js?v=' + versioni.js + '"');
   return out;
+}
+
+/** Inserisce lo script analytics opzionale (omesso completamente se vuoto). */
+export function htmlConAnalytics(html, analyticsUrl) {
+  if (!analyticsUrl) return html;
+  const escaped = analyticsUrl.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+  return html.replace("</head>", `  <script defer src="${escaped}"></script>\n</head>`);
 }
 
 export function htmlConBase(html, basePath) {
@@ -59,6 +84,7 @@ export async function costruisci(opt = {}) {
   const env = opt.env ?? process.env;
   const url = normalizzaUrlPubblico(opt.tilesUrl ?? env.TILES_PUBLIC_URL, { obbligatorio: false });
   const basePath = normalizzaBasePath(opt.basePath ?? env.BASE_PATH);
+  const analyticsUrl = normalizzaAnalyticsUrl(opt.analyticsUrl ?? env.ANALYTICS_SCRIPT_URL);
   const root = opt.root ?? ROOT;
   const out = opt.out ?? path.join(root, "web", "dist");
   rmSync(out, { recursive: true, force: true });
@@ -80,19 +106,32 @@ export async function costruisci(opt = {}) {
     }],
     logLevel: "silent",
   });
-  const html = htmlConVersioni(htmlConBase(readFileSync(path.join(root, "web/public/index.html"), "utf8"), basePath), {
-    css: impronta(readFileSync(path.join(root, "web/public/stile.css"))),
-    js: impronta(readFileSync(path.join(out, "app.js"))),
-  });
+  const cssBuf = readFileSync(path.join(root, "web/public/stile.css"));
+  const jsBuf = readFileSync(path.join(out, "app.js"));
+  const cssHash = impronta(cssBuf);
+  const jsHash = impronta(jsBuf);
+  const html = htmlConAnalytics(
+    htmlConVersioni(htmlConBase(readFileSync(path.join(root, "web/public/index.html"), "utf8"), basePath), {
+      css: cssHash,
+      js: jsHash,
+    }),
+    analyticsUrl,
+  );
+  const buildHash = impronta(cssHash + jsHash + html);
   writeFileSync(path.join(out, "index.html"), html);
   writeFileSync(path.join(out, "404.html"), html);
   cpSync(path.join(root, "web/public/stile.css"), path.join(out, "stile.css"));
-  for (const nome of ["cornice.webp", "cornice-livata.webp", "luci-notte.webp", "og-image.jpg", "manifest.webmanifest", "icona.svg", "dati"]) {
+  for (const nome of ["cornice.webp", "cornice-livata.webp", "luci-notte.webp", "og-image.jpg", "manifest.webmanifest", "icona.svg", "icone", "dati"]) {
     const src = path.join(root, "web/public", nome);
     if (existsSync(src)) cpSync(src, path.join(out, nome), { recursive: true });
   }
+  const swSrc = path.join(root, "web/public/sw.js");
+  if (existsSync(swSrc)) {
+    const swOut = readFileSync(swSrc, "utf8").replaceAll("__BUILD_HASH__", buildHash);
+    writeFileSync(path.join(out, "sw.js"), swOut);
+  }
   writeFileSync(path.join(out, ".nojekyll"), "");
-  return { out, url, basePath };
+  return { out, url, basePath, buildHash };
 }
 
 export async function completaSito(opt = {}) {
