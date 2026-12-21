@@ -1328,3 +1328,29 @@ body.regione-livata #scheda { z-index: 25; }
     min-width: 28px;
   }
 }
+
+/* Dal vivo: voci cliccabili «mostra sulla mappa» ed evidenza sulla mappa */
+.live-voce, .live-sat-bottone { cursor: pointer; position: relative; padding-right: 26px; }
+.live-sat-bottone {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%;
+  background: none; border: 0; border-radius: 6px; padding: 4px 26px 4px 4px; font: inherit; color: inherit; text-align: left;
+}
+.live-sat-bottone:hover { background: #fffaf3; }
+.live-voce:active, .live-sat-bottone:active { transform: translateY(1px); }
+.live-voce:focus-visible, .live-sat-bottone:focus-visible { outline: 2px solid #0057a8; outline-offset: 2px; }
+.live-mira { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 14px; color: #0057a8; opacity: .7; }
+.live-voce:hover .live-mira, .live-sat-bottone:hover .live-mira { opacity: 1; }
+.live-voce-iss { margin-top: 6px; width: 100%; }
+.live-evidenza { z-index: 5; }
+.live-evidenza::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px;
+  border-radius: 50%; border: 3px solid #d9822b; box-shadow: 0 0 0 3px rgba(255, 250, 243, .85);
+  animation: live-pulsa 1.4s ease-out infinite; pointer-events: none;
+}
+.live-evidenza .live-etichetta-hover { opacity: 1 !important; visibility: visible !important; }
+@keyframes live-pulsa { 0% { transform: scale(.55); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .live-evidenza::before { animation: none; } }
+.live-avviso {
+  position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); max-width: min(92vw, 420px);
+  padding: 10px 14px; font-size: 13px; text-align: center; pointer-events: none; z-index: 6;
+}

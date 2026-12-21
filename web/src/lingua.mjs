@@ -181,6 +181,11 @@ export const TESTI = {
     liveSatTitolo: "Satelliti sopra ",
     liveSatErrore: "Dati orbitali temporaneamente non disponibili.",
     liveSatCaricamento: "Calcolo orbite in corso…",
+    liveMostraMappa: "Mostra sulla mappa",
+    liveFuoriBusMid: " è ancora fuori mappa: ",
+    liveFuoriIss: "La ISS ora è sotto l'orizzonte: ",
+    liveFuoriKm: " km verso ",
+    liveSatSceso: "Satellite appena sceso sotto l'orizzonte.",
     liveSatNessuno: "Nessun satellite luminoso sopra i 10° in questo istante.",
 
     // Crediti
@@ -326,6 +331,11 @@ export const TESTI = {
     liveSatTitolo: "Satellites over ",
     liveSatErrore: "Orbital data temporarily unavailable.",
     liveSatCaricamento: "Computing orbits…",
+    liveMostraMappa: "Show on map",
+    liveFuoriBusMid: " is still off the map: ",
+    liveFuoriIss: "The ISS is below the horizon right now: ",
+    liveFuoriKm: " km to the ",
+    liveSatSceso: "Satellite has just dropped below the horizon.",
     liveSatNessuno: "No bright satellites above 10° right now.",
 
     // Credits

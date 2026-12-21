@@ -408,3 +408,51 @@ test("agganciaStrada: preferisce l'arteria principale al vicolo vicino e recuper
   const s3 = _agganciaStrada(41.9150, 13.095, rete, 90, 45);
   assert.equal(s3.agganciato, false);
 });
+
+test("risolviBersaglioLive: bus in mappa, bus fuori mappa, ISS e satelliti (mappa, volta celeste, sotto orizzonte)", async () => {
+  const { risolviBersaglioLive, coordVoltaCeleste } = await import("../../web/src/live.mjs");
+  const stato = {
+    bus: { tutti: [
+      { id: "b1", nomeLinea: "Subiaco - Roma", inMappa: true, lat: 41.92, lon: 13.09, latStrada: 41.921, lonStrada: 13.091 },
+      { id: "b2", nomeLinea: "Tivoli - Subiaco", inMappa: false, distanzaKm: 8.4, cardinale: "O" },
+    ] },
+    iss: { inMappa: false, inCielo: true, azimut: 200, elevazione: 30, distanzaKm: 900, cardinale: "S" },
+    cielo: { visibili: [
+      { id: 101, nome: "SAT A", inMappa: false, azimut: 90, elevazione: 40 },
+      { id: 102, nome: "SAT B", inMappa: true, lat: 41.93, lon: 13.1, azimut: 0, elevazione: 85 },
+    ], inCielo: [] },
+  };
+  const b1 = risolviBersaglioLive({ tipo: "bus", id: "b1" }, stato);
+  assert.equal(b1.esito, "mappa");
+  assert.equal(b1.lat, 41.921);
+  assert.equal(b1.lon, 13.091);
+  assert.ok(b1.zoomMin >= 7);
+  const b2 = risolviBersaglioLive({ tipo: "bus", id: "b2" }, stato);
+  assert.equal(b2.esito, "fuori");
+  assert.equal(b2.distanzaKm, 8.4);
+  assert.equal(risolviBersaglioLive({ tipo: "bus", id: "zzz" }, stato).esito, "assente");
+
+  const iss = risolviBersaglioLive({ tipo: "cielo", id: "iss" }, stato, "subiaco");
+  assert.equal(iss.esito, "cielo");
+  const atteso = coordVoltaCeleste("subiaco", 200, 30);
+  assert.ok(Math.abs(iss.lat - atteso.lat) < 1e-9 && Math.abs(iss.lon - atteso.lon) < 1e-9);
+  const issGiu = risolviBersaglioLive({ tipo: "cielo", id: "iss" }, { iss: { inMappa: false, inCielo: false, distanzaKm: 7000, cardinale: "NO" } });
+  assert.equal(issGiu.esito, "fuori");
+  assert.equal(issGiu.distanzaKm, 7000);
+
+  const sa = risolviBersaglioLive({ tipo: "cielo", id: "sat_101" }, stato, "monte-livata");
+  assert.equal(sa.esito, "cielo");
+  const attesoL = coordVoltaCeleste("monte-livata", 90, 40);
+  assert.ok(Math.abs(sa.lat - attesoL.lat) < 1e-9);
+  const sb = risolviBersaglioLive({ tipo: "cielo", id: "sat_102" }, stato);
+  assert.deepEqual([sb.esito, sb.lat, sb.lon], ["mappa", 41.93, 13.1]);
+  assert.equal(risolviBersaglioLive({ tipo: "cielo", id: "sat_999" }, stato).esito, "fuori");
+  assert.equal(risolviBersaglioLive(null, stato).esito, "assente");
+});
+
+test("lingua: testi «mostra sulla mappa» presenti in IT ed EN", async () => {
+  const { t } = await import("../../web/src/lingua.mjs");
+  for (const k of ["liveMostraMappa", "liveFuoriBusMid", "liveFuoriIss", "liveFuoriKm", "liveSatSceso"]) {
+    assert.ok(t(k, "it") && t(k, "en") && t(k, "it") !== t(k, "en"), k);
+  }
+});

@@ -912,3 +912,39 @@ export function interpolaPosizione(stato, oraMs) {
     lon: stato.daLon + (stato.aLon - stato.daLon) * t,
   };
 }
+
+/**
+ * Risolve dove mostrare sulla mappa un elemento selezionato nel pannello «Dal vivo».
+ * sel: { tipo: "bus", id } | { tipo: "cielo", id: "iss" | "sat_<norad>" }
+ * Esiti: "mappa" (posizione geografica nella mappa), "cielo" (proiezione sulla volta celeste
+ * dell'osservatore), "fuori" (fuori mappa / sotto l'orizzonte: solo distanza e direzione), "assente".
+ */
+export function risolviBersaglioLive(sel, stato = {}, regione = "subiaco") {
+  if (!sel || !sel.tipo) return { esito: "assente" };
+  if (sel.tipo === "bus") {
+    const b = (stato.bus?.tutti ?? []).find((x) => String(x.id) === String(sel.id));
+    if (!b) return { esito: "assente" };
+    if (b.inMappa) return { esito: "mappa", nome: b.nomeLinea, lat: b.latStrada ?? b.lat, lon: b.lonStrada ?? b.lon, quotaExtra: 0, zoomMin: 7.2 };
+    return { esito: "fuori", nome: b.nomeLinea, distanzaKm: b.distanzaKm ?? null, cardinale: b.cardinale ?? "" };
+  }
+  if (sel.tipo === "cielo") {
+    if (sel.id === "iss") {
+      const i = stato.iss;
+      if (!i) return { esito: "assente" };
+      if (i.inMappa) return { esito: "mappa", nome: "ISS", lat: i.lat, lon: i.lon, quotaExtra: 180, zoomMin: 6 };
+      if (i.inCielo) {
+        const c = coordVoltaCeleste(regione, i.azimut, Math.max(15, i.elevazione ?? 45));
+        return { esito: "cielo", nome: "ISS", lat: c.lat, lon: c.lon, quotaExtra: 180, zoomMin: 6 };
+      }
+      return { esito: "fuori", nome: "ISS", distanzaKm: i.distanzaKm ?? null, cardinale: i.cardinale ?? "" };
+    }
+    const id = String(sel.id).replace(/^sat_/, "");
+    const s = (stato.cielo?.visibili ?? []).find((x) => String(x.id) === id)
+      ?? (stato.cielo?.inCielo ?? []).find((x) => String(x.id) === id);
+    if (!s) return { esito: "fuori", nome: null, distanzaKm: null, cardinale: "" };
+    if (s.inMappa) return { esito: "mappa", nome: s.nome, lat: s.lat, lon: s.lon, quotaExtra: 180, zoomMin: 6 };
+    const c = coordVoltaCeleste(regione, s.azimut, s.elevazione);
+    return { esito: "cielo", nome: s.nome, lat: c.lat, lon: c.lon, quotaExtra: 180, zoomMin: 6 };
+  }
+  return { esito: "assente" };
+}
