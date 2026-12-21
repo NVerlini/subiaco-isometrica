@@ -1,0 +1,359 @@
+# Subiaco Isometrica · guida completa
+
+> Mappa isometrica interattiva dipinta a mano e guida civica aperta di Subiaco (RM), Valle dell'Aniene, Monte Livata e Parco Naturale Regionale dei Monti Simbruini.
+
+Mappa: https://nverlini.github.io/subiaco-isometrica/ · Catalogo JSON: https://nverlini.github.io/subiaco-isometrica/dati/agenti.json · Aggiornato il 2026-12-19
+
+## Luoghi · Subiaco e Valle dell'Aniene (140)
+
+Apri la mappa: https://nverlini.github.io/subiaco-isometrica/
+
+### Borgo
+
+- **Borgo degli Opifici**
+- **Municipio**
+- **Cinema Teatro Narzio**
+
+### Chiese
+
+- **Convento di San Francesco**
+- **Basilica di Sant'Andrea Apostolo**: edificio religioso a Subiaco
+- **Santa Maria della Valle**: chiesa a Subiaco
+- **Chiesa di San Pietro**
+
+### Comune
+
+- **Progetti finanziati**: 297 OpenCoesione · 60 PNRR · fondi pubblici
+- **Territorio e rischi**: Zona sismica, terremoti, frane, incendi, clima, popolazione
+
+### Monasteri
+
+- **Monastero di Santa Scolastica**: edificio religioso di Subiaco
+- **Monastero di San Benedetto (Sacro Speco)**: monastero bendettino a Subiaco, Italia
+
+### Natura
+
+- **Parco Naturale Regionale dei Monti Simbruini**: Area protetta · EUAP0186 · confine sulla mappa
+- **Fontanella**
+- **Fontanella**
+- **Fontanella**
+- **Fontanella**
+- **Fontanella**
+- **Fontanella**
+- **Fontanella**
+- **Fontanella**
+- **Belvedere**
+- **Fontana**
+- **Fontanella**
+- **Fontanella**
+- **Fontanella**
+- **Belvedere**
+- **Fontana**
+- **Fontanella**
+- **Fontana**
+- **Fontana**
+- **Fontana**
+- **Fontanella**
+- **Fontanella**
+- **Fontanella**
+- **Fontanella**
+- **Belvedere**
+- **Fontanella**
+- **Fontanella**
+- **Belvedere**
+- **Monte Livata e Monna dell'Orso**: Comprensorio sciistico dei Monti Simbruini
+- **Cime principali**: 48 cime con quota in OpenStreetMap
+- **Sorgenti e fontane**: 44 punti d'acqua in OpenStreetMap
+- **Belvedere, grotte e rifugi**: 23 luoghi in OpenStreetMap
+- **Natura: specie osservate**: 980 specie su iNaturalist entro 8 km
+
+### Sentieri
+
+- **Cammino di San Benedetto - Tappa 10**: Sentiero · CSB · 32,9 km · sulla mappa
+- **European Long distance path E1 - part Italy - Lazio/Abruzzo**: Sentiero · E1 · 609,1 km · sulla mappa
+- **CNP - 06 - Subiaco - Livata**: Sentiero · CNP · 10,4 km · sulla mappa
+- **CNP - 05 - Guadagnolo - Subiaco**: Sentiero · CNP · 24,7 km · sulla mappa
+- **Sentiero Coleman - Tappa 1**: Sentiero · SC · 10,1 km · sulla mappa
+- **Sentiero 653**: Sentiero · 653 · 21,3 km · sulla mappa
+- **Sentiero 674B**: Sentiero · 674B · 7,1 km · sulla mappa
+- **Sentiero 674C**: Sentiero · 674C · 7,0 km · sulla mappa
+- **Sentiero 674A**: Sentiero · 674A · 10,3 km · sulla mappa
+- **Canterano - Subiaco**: Sentiero · 570 · 10,0 km · sulla mappa
+- **Cammino di San Benedetto - Tappa 11**: Sentiero · CSB · 16,8 km · sulla mappa
+- **SICAI Ciclo · tratto 1**: MTB · SI-C · 37,7 km · sulla mappa
+- **SICAI Ciclo · tratto 2**: MTB · SI-C · 37,7 km · sulla mappa
+- **SICAI Ciclo · tratto 3**: MTB · SI-C · 17,1 km · sulla mappa
+- **SICAI Ciclo · tratto 6**: MTB · SI-C · 17,1 km · sulla mappa
+- **Cammino di San Tommaso - Tappa 4**: Sentiero · CST · 24,9 km · sulla mappa
+- **Cammino di San Tommaso - Tappa 5**: Sentiero · CST · 10,1 km · sulla mappa
+- **Cervara di Roma - Fonte Martino**: Sentiero · 661B · 2,2 km
+- **Anello Prataglia da Cervara di Roma**: Sentiero · 661 · 12,5 km
+- **Sentiero 662**: Sentiero · 662 · 7,4 km
+- **Sentiero SI · tratto 1**: Sentiero · SI · 14,5 km
+- **Sentiero SI · tratto 2**: Sentiero · SI · 15,5 km
+- **Sentiero SI · tratto 3**: Sentiero · SI · 12,5 km
+- **CNP - 07 - Livata - Camerata Nuova**: Sentiero · CNP · 18,0 km
+- **Via dei Lupi - Tappa 04**: Sentiero · VL4 · 14,7 km
+- **Via dei Lupi - Tappa 05**: Sentiero · VL5 · 17,1 km
+- **Via dei Lupi - Tappa 06**: Sentiero · VL6 · 9,7 km
+- **Via dei Lupi - Tappa 07**: Sentiero · VL7 · 13,9 km
+- **Sentiero Coleman - Tappa 3**: Sentiero · SC · 21,1 km
+- **Sentiero Coleman - Tappa 2**: Sentiero · SC · 10,5 km
+- **Sentiero AV1**: Sentiero · AV1 · 11,2 km
+- **Sentiero AV2**: Sentiero · AV2 · 18,5 km
+- **Sentiero 652**: Sentiero · 652 · 21,2 km
+- **Sentiero Frassati - Tappa 1**: Sentiero · FR · 15,3 km
+- **Grande Anello del Faito**: Sentiero · GAF · 45,3 km
+- **Sentiero 664C**: Sentiero · 664C · 12,8 km
+- **Sentiero 685**: Sentiero · 685 · 6,3 km
+- **Sentiero 683A**: Sentiero · 683A · 8,5 km
+- **Sentiero 673C**: Sentiero · 673C · 16,7 km
+- **Sentiero 672C**: Sentiero · 672C · 5,2 km
+- **Sentiero 671B**: Sentiero · 671B · 1,9 km
+- **Sentiero 671A**: Sentiero · 671A · 4,9 km
+- **Sentiero 681A**: Sentiero · 681A · 9,4 km
+- **Sentiero 682**: Sentiero · 682 · 6,6 km
+- **Vallepietra-Colle Campitellino**: Sentiero · 683B · 6,0 km
+- **Trevi nel Lazio-Ponte Castello**: Sentiero · 692A · 6,3 km
+- **Camerata Nuova-Rifugio S.A.I.F.A.R. (Campo della Pietra)**: Sentiero · 664D · 14,5 km
+- **Sentiero 672A**: Sentiero · 672A · 6,0 km
+- **Sentiero 673A**: Sentiero · 673A · 7,9 km
+- **Sentiero 673D**: Sentiero · 673D · 7,2 km
+- **Sentiero 663**: Sentiero · 663 · 10,3 km
+- **Canterano - Rocca Canterano**: Sentiero · 565 · 2,6 km
+- **Trevi nel Lazio - Le Fontane - Fontana Faito - Vallepietra**: Sentiero · 656 · 12,4 km
+- **SICAI Ciclo · tratto 4**: MTB · SI-C · 35,3 km
+- **SICAI Ciclo · tratto 5**: MTB · SI-C · 35,3 km
+- **Contrada Barili-Le Valli (Campegli)**: Sentiero · 671C · 3,6 km
+- **Alta Via Cervara di Roma - Sella del Pozzotello**: Sentiero · 651 · 46,4 km
+- **Campo dell'Osso-Fonte delle Vaglie**: Sentiero · 673E · 5,1 km
+- **Cammino di San Tommaso - Tappa 6**: Sentiero · CST · 23,2 km
+- **Sentiero 574**: Sentiero · 574 · 10,9 km
+- **Percorso MTB 03**: MTB · 03 · 24,7 km
+
+### Servizi
+
+- **Fermata autobus**
+- **Fermata autobus**
+- **Fermata autobus**
+- **Farmacia**
+- **La Nuova Posta**: Ufficio postale
+- **Farmacia**
+- **Scuola Media Statale Arnaldo Angelucci**: Scuola
+- **Capolinea Bus Cotral**: Capolinea autobus
+- **Parcheggio**
+- **Parcheggio**
+- **Bagni pubblici**
+- **Bagni pubblici**
+- **Bagni pubblici**
+- **Parcheggio**
+- **Parcheggio**
+- **Bagni pubblici**
+- **Parcheggio**
+- **Parcheggio**
+- **Parcheggio**
+- **Parcheggio**
+- **Parcheggio**
+- **Parcheggio**
+- **Ex Cartiera**: Parcheggio
+- **Parcheggio**
+- **Parcheggio**
+- **Parcheggio**
+- **Parcheggio**
+- **Parcheggio**
+- **Parcheggio**
+- **Parcheggio**
+- **Parcheggio**
+- **Servizi pratici**: Parcheggi, bagni pubblici, ricarica · OpenStreetMap
+- **Servizi essenziali di Subiaco**: Emergenze, sanità, scuole · dati ufficiali e OSM
+
+### Storia
+
+- **Rocca Abbaziale**: rocca di Subiaco
+- **Ponte San Francesco**
+
+## Luoghi · Monte Livata e Monti Simbruini (46)
+
+Apri la mappa: https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata
+
+### Area pubblica
+
+- **Anello · Area giochi**: Quota 1345 m s.l.m.
+- **Area picnic Campo dell'Osso**: Quota 1553 m s.l.m.
+- **Area picnic e giochi Monna dell'Orso**: Quota 1678 m s.l.m.
+
+### Cima · 1438 m
+
+- **Morra Rossa (1438 m)**: Quota 1438 m s.l.m. · Monti Simbruini
+
+### Cima · 1554 m
+
+- **Colle Cesone (1554 m)**: Quota 1554 m s.l.m. · Monti Simbruini
+
+### Cima · 1606 m
+
+- **La Morra (1606 m)**: Quota 1606 m s.l.m. · Monti Simbruini
+
+### Cima · 1745 m
+
+- **Monna dell'Orso (1745 m)**: Quota 1745 m s.l.m. · Monti Simbruini
+
+### Collegamento sci
+
+- **Collegamento piste**: Monna dell'Orso · difficoltà rossa (media) (56 m)
+
+### Impianto di risalita
+
+- **Seggiovia Monna dell'Orso**: Seggiovia quadriposto · 1606–1742 m
+
+### Località montana
+
+- **Monte Livata**: Frazione di Subiaco · Parco dei Monti Simbruini · 1.339 m
+
+### Panorama
+
+- **Belvedere di Monna dell'Orso**: Quota 1730 m s.l.m.
+
+### Parcheggio pubblico
+
+- **Parcheggio Monna dell'Orso**: Quota 1639 m s.l.m.
+
+### Percorso MTB
+
+- **SI-C · SICAI Ciclo**: Sigla SI-C · Monti Simbruini
+- **SI-C · SICAI Ciclo**: Sigla SI-C · Monti Simbruini
+- **SI-C · SICAI Ciclo**: Sigla SI-C · Monti Simbruini
+- **SI-C · SICAI Ciclo**: Sigla SI-C · Monti Simbruini
+
+### Pista da discesa · blu (facile)
+
+- **Pista del Topolino**: Monna dell'Orso · difficoltà blu (facile) (1401 m)
+- **Pista delle Signore**: Monna dell'Orso · difficoltà blu (facile) (709 m)
+
+### Pista da discesa · nera (difficile)
+
+- **Pista Nordica (variante nera)**: Monna dell'Orso · difficoltà nera (difficile) (373 m)
+
+### Pista da discesa · rossa (media)
+
+- **Pista Nordica (rossa)**: Monna dell'Orso · difficoltà rossa (media) (86 m)
+- **Pista Trasversale**: Monna dell'Orso · difficoltà rossa (media) (442 m)
+- **Pista del Sole**: Monna dell'Orso · difficoltà rossa (media) (720 m)
+- **Pista dell'Orso**: Monna dell'Orso · difficoltà rossa (media) (708 m)
+
+### Salute
+
+- **Farmacia di Monte Livata**: Quota 1357 m s.l.m.
+
+### Sci di fondo
+
+- **Campo dell'Osso · Sci di fondo**: Altopiano di Campo dell'Osso · 1.547 m
+
+### Sentiero escursionistico
+
+- **Sentiero SI**: Sigla SI · Monti Simbruini
+- **Sentiero SI**: Sigla SI · Monti Simbruini
+- **European Long distance path E1 - part Italy - Lazio/Abruzzo**: Sigla E1 · Monti Simbruini
+- **CNP - 07 - Livata - Camerata Nuova**: Sigla CNP · Monti Simbruini
+- **CNP - 06 - Subiaco - Livata**: Sigla CNP · Monti Simbruini
+- **VL5 · Via dei Lupi - Tappa 05**: Sigla VL5 · Monti Simbruini
+- **VL6 · Via dei Lupi - Tappa 06**: Sigla VL6 · Monti Simbruini
+- **Sentiero AV1**: Sigla AV1 · Monti Simbruini
+- **Sentiero AV2**: Sigla AV2 · Monti Simbruini
+- **Sentiero 653**: Sigla 653 · Monti Simbruini
+- **Sentiero 673C**: Sigla 673C · Monti Simbruini
+- **Sentiero 672C**: Sigla 672C · Monti Simbruini
+- **Sentiero 672A**: Sigla 672A · Monti Simbruini
+- **Sentiero 673A**: Sigla 673A · Monti Simbruini
+- **Sentiero 673D**: Sigla 673D · Monti Simbruini
+- **651 · Alta Via Cervara di Roma - Sella del Pozzotello**: Sigla 651 · Monti Simbruini
+- **673E · Campo dell'Osso-Fonte delle Vaglie**: Sigla 673E · Monti Simbruini
+- **CST · Cammino di San Tommaso - Tappa 6**: Sigla CST · Monti Simbruini
+- **CST · Cammino di San Tommaso - Tappa 5**: Sigla CST · Monti Simbruini
+
+### Servizio pubblico
+
+- **Centro visite Parco Simbruini**: Quota 1347 m s.l.m.
+
+### Sorgente
+
+- **Fonte Acquaviva (1.485 m)**: Quota 1493 m s.l.m.
+
+## Biodiversità dei Monti Simbruini
+
+1557 osservazioni verificate e 714 specie rilevate (iNaturalist · osservazioni verificate, aggiornato il 2026-12-19). Nessuna coordinata pubblicata.
+
+### Subiaco e Valle dell'Aniene (400–850 m)
+
+**Flora**
+
+- Cedracca (*Asplenium ceterach*): 11 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/82591) · foto cc-by-nc
+- Pungitopo (*Ruscus aculeatus*): 9 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/82904) · foto cc-by-nc
+- Ciclamino napoletano (*Cyclamen hederifolium*): 9 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/127355) · foto cc-by-nc
+- Lampagione (*Muscari comosum*): 9 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/165590) · foto cc-by-nc
+- Monete del Papa (*Lunaria annua*): 8 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/55886) · foto cc-by-nc-nd
+- Acero campestre (*Acer campestre*): 7 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/56193) · foto cc-by-sa
+- Sambuco (*Sambucus nigra*): 7 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/765394) · foto cc-by
+
+**Fauna**
+
+- Lucertola muraiola (*Podarcis muralis*): 12 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/55990) · foto cc-by-nc-nd
+- Tritone crestato italiano (*Triturus carnifex*): 8 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/27717) · foto cc-by
+- Istrice (*Hystrix cristata*): 6 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/44171) · foto cc-by-nc-nd
+- Ghiandaia (*Garrulus glandarius*): 4 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/8088) · foto cc-by-sa
+- Saettone (*Zamenis longissimus*): 4 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/74009) · foto cc-by-nc
+- Rana appenninica (*Rana italica*): 3 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/25616) · foto cc-by-nc
+
+**Funghi**
+
+- Cuore di strega (*Clathrus ruber*): 1 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/56534) · foto cc-by
+
+### Monte Livata e Faggete (1.300–1.850 m)
+
+**Flora**
+
+- Orchide maschia (*Orchis mascula*): 15 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/132621) · foto cc-by-sa
+- Orchidea minore (*Anacamptis morio*): 12 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/59318) · foto cc-by-nc-nd
+- Orchide sambucina (*Dactylorhiza sambucina*): 12 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/60885) · foto cc-by-nc-nd
+- Narciso selvatico (*Narcissus poeticus*): 12 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/61334) · foto cc-by-nc
+- Asfodelo macrocarpo (*Asphodelus macrocarpus*): 11 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/506777) · foto cc-by-nc
+- Sorbo degli uccellatori (*Sorbus aucuparia*): 9 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/56063) · foto cc-by-nc
+- Carlina bianca (*Carlina acaulis*): 9 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/56299) · foto cc-by-sa
+
+**Fauna**
+
+- Tritone crestato italiano (*Triturus carnifex*): 15 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/27717) · foto cc-by
+- Lucertola muraiola (*Podarcis muralis*): 11 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/55990) · foto cc-by-nc-nd
+- Grifone (*Gyps fulvus*): 7 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/5366) · foto cc-by-nc
+- Culbianco (*Oenanthe oenanthe*): 5 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/12822) · foto cc-by-nc
+- Corvo imperiale (*Corvus corax*): 4 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/8010) · foto cc-by-nc-sa
+- Fringuello (*Fringilla coelebs*): 4 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/10070) · foto cc-by-nc
+
+**Funghi**
+
+- Lichene arancione comune (*Xanthoria parietina*): 6 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/55576) · foto cc-by-nc
+- Mazza di tamburo (*Macrolepiota procera*): 5 osservazioni · [iNaturalist](https://www.inaturalist.org/taxa/63401) · foto cc-by-nc-sa
+
+## Area protetta
+
+- Parco Naturale Regionale dei Monti Simbruini
+- ZPS IT6050008 Monti Simbruini ed Ernici (52.099 ha)
+- Habitat prioritario 9210*: Faggeti degli Appennini con Taxus e Ilex
+
+### Tutela e contatti ufficiali
+
+- [Parco Naturale Regionale dei Monti Simbruini](https://www.parcomontisimbruini.it/): 0774 827221
+- Carabinieri Forestali (emergenze ambientali): 1515
+- [Regione Lazio · Rete Natura 2000](https://www.regione.lazio.it/cittadini/tutela-ambientale-difesa-suolo/parchi-rete-natura-2000/rete-europea-natura-2000)
+- [Global Forest Watch · Italia](https://www.globalforestwatch.org/dashboards/country/ITA/)
+
+## Dati dal vivo
+
+- Meteo attuale e previsioni · fonte: [Open-Meteo (CC BY 4.0)](https://open-meteo.com/)
+- Qualità dell'aria e indice UV · fonte: [Open-Meteo Air Quality / CAMS (CC BY 4.0)](https://open-meteo.com/en/docs/air-quality-api)
+- Autobus Cotral in tempo reale sulle linee per Subiaco · fonte: [Cotral (dati aperti)](https://www.cotralspa.it/)
+- Posizione in tempo reale della Stazione Spaziale Internazionale (ISS) · fonte: [WhereTheISS.at](https://wheretheiss.at/)
+
+## Uso
+
+Dati aperti in sola lettura. Foto con licenza Creative Commons e attribuzione. Nessuna coordinata GPS per le specie. Nessuna attività commerciale privata.

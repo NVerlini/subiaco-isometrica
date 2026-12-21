@@ -1,0 +1,1937 @@
+{
+  "schemaVersion": "1.0",
+  "progetto": {
+    "nome": "Subiaco Isometrica",
+    "url": "https://nverlini.github.io/subiaco-isometrica/",
+    "descrizione": "Mappa isometrica interattiva dipinta a mano e guida civica aperta di Subiaco (RM), Valle dell'Aniene, Monte Livata e Parco Naturale Regionale dei Monti Simbruini.",
+    "territorio": [
+      "Subiaco (RM)",
+      "Valle dell'Aniene",
+      "Monte Livata",
+      "Parco Naturale Regionale dei Monti Simbruini"
+    ],
+    "lingue": [
+      "it"
+    ],
+    "licenza": "Dati aperti in sola lettura; ogni fonte mantiene la propria licenza (OpenStreetMap ODbL, Wikidata CC0, Wikimedia Commons e iNaturalist con licenza per file).",
+    "aggiornatoIl": "2026-12-19",
+    "guide": {
+      "llms": "https://nverlini.github.io/subiaco-isometrica/llms.txt",
+      "llmsFull": "https://nverlini.github.io/subiaco-isometrica/llms-full.txt"
+    },
+    "mcpPlannedTools": [
+      "cerca_luoghi",
+      "dettaglio_luogo",
+      "meteo_e_aria",
+      "bus_cotral_live",
+      "biodiversita_e_area_protetta"
+    ]
+  },
+  "regioni": [
+    {
+      "id": "subiaco",
+      "nome": "Subiaco e Valle dell'Aniene",
+      "url": "https://nverlini.github.io/subiaco-isometrica/",
+      "luoghi": 140
+    },
+    {
+      "id": "monte-livata",
+      "nome": "Monte Livata e Monti Simbruini",
+      "url": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata",
+      "luoghi": 46
+    }
+  ],
+  "luoghi": [
+    {
+      "id": "rocca-abbaziale",
+      "regione": "subiaco",
+      "nome": "Rocca Abbaziale",
+      "categoria": "Storia",
+      "descrizione": "rocca di Subiaco",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "ponte-san-francesco",
+      "regione": "subiaco",
+      "nome": "Ponte San Francesco",
+      "categoria": "Storia",
+      "descrizione": "",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "san-francesco",
+      "regione": "subiaco",
+      "nome": "Convento di San Francesco",
+      "categoria": "Chiese",
+      "descrizione": "",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sant-andrea",
+      "regione": "subiaco",
+      "nome": "Basilica di Sant'Andrea Apostolo",
+      "categoria": "Chiese",
+      "descrizione": "edificio religioso a Subiaco",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "santa-maria-della-valle",
+      "regione": "subiaco",
+      "nome": "Santa Maria della Valle",
+      "categoria": "Chiese",
+      "descrizione": "chiesa a Subiaco",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "san-pietro",
+      "regione": "subiaco",
+      "nome": "Chiesa di San Pietro",
+      "categoria": "Chiese",
+      "descrizione": "",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "borgo-opifici",
+      "regione": "subiaco",
+      "nome": "Borgo degli Opifici",
+      "categoria": "Borgo",
+      "descrizione": "",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "municipio",
+      "regione": "subiaco",
+      "nome": "Municipio",
+      "categoria": "Borgo",
+      "descrizione": "",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "teatro-narzio",
+      "regione": "subiaco",
+      "nome": "Cinema Teatro Narzio",
+      "categoria": "Borgo",
+      "descrizione": "",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "santa-scolastica",
+      "regione": "subiaco",
+      "nome": "Monastero di Santa Scolastica",
+      "categoria": "Monasteri",
+      "descrizione": "edificio religioso di Subiaco",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sacro-speco",
+      "regione": "subiaco",
+      "nome": "Monastero di San Benedetto (Sacro Speco)",
+      "categoria": "Monasteri",
+      "descrizione": "monastero bendettino a Subiaco, Italia",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "srv-n9633160779",
+      "regione": "subiaco",
+      "nome": "Fermata autobus",
+      "categoria": "Servizi",
+      "descrizione": "Fermata autobus",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "srv-n9634361604",
+      "regione": "subiaco",
+      "nome": "Fermata autobus",
+      "categoria": "Servizi",
+      "descrizione": "Fermata autobus",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "srv-n9634361610",
+      "regione": "subiaco",
+      "nome": "Fermata autobus",
+      "categoria": "Servizi",
+      "descrizione": "Fermata autobus",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "srv-n9634361616",
+      "regione": "subiaco",
+      "nome": "Farmacia",
+      "categoria": "Servizi",
+      "descrizione": "Farmacia",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "srv-n9634406125",
+      "regione": "subiaco",
+      "nome": "La Nuova Posta",
+      "categoria": "Servizi",
+      "descrizione": "Ufficio postale",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "srv-n13986369124",
+      "regione": "subiaco",
+      "nome": "Farmacia",
+      "categoria": "Servizi",
+      "descrizione": "Farmacia",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "srv-w154336195",
+      "regione": "subiaco",
+      "nome": "Scuola Media Statale Arnaldo Angelucci",
+      "categoria": "Servizi",
+      "descrizione": "Scuola",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "srv-w154336198",
+      "regione": "subiaco",
+      "nome": "Capolinea Bus Cotral",
+      "categoria": "Servizi",
+      "descrizione": "Capolinea autobus",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-5562289",
+      "regione": "subiaco",
+      "nome": "Cammino di San Benedetto - Tappa 10",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · CSB · 32,9 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-9075394",
+      "regione": "subiaco",
+      "nome": "European Long distance path E1 - part Italy - Lazio/Abruzzo",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · E1 · 609,1 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-11187181",
+      "regione": "subiaco",
+      "nome": "CNP - 06 - Subiaco - Livata",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · CNP · 10,4 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-11187736",
+      "regione": "subiaco",
+      "nome": "CNP - 05 - Guadagnolo - Subiaco",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · CNP · 24,7 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12003785",
+      "regione": "subiaco",
+      "nome": "Sentiero Coleman - Tappa 1",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · SC · 10,1 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12012776",
+      "regione": "subiaco",
+      "nome": "Sentiero 653",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 653 · 21,3 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12047136",
+      "regione": "subiaco",
+      "nome": "Sentiero 674B",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 674B · 7,1 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12047224",
+      "regione": "subiaco",
+      "nome": "Sentiero 674C",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 674C · 7,0 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12047362",
+      "regione": "subiaco",
+      "nome": "Sentiero 674A",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 674A · 10,3 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-13299455",
+      "regione": "subiaco",
+      "nome": "Canterano - Subiaco",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 570 · 10,0 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-13374122",
+      "regione": "subiaco",
+      "nome": "Cammino di San Benedetto - Tappa 11",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · CSB · 16,8 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-14208824",
+      "regione": "subiaco",
+      "nome": "SICAI Ciclo · tratto 1",
+      "categoria": "Sentieri",
+      "descrizione": "MTB · SI-C · 37,7 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-14208825",
+      "regione": "subiaco",
+      "nome": "SICAI Ciclo · tratto 2",
+      "categoria": "Sentieri",
+      "descrizione": "MTB · SI-C · 37,7 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-14208840",
+      "regione": "subiaco",
+      "nome": "SICAI Ciclo · tratto 3",
+      "categoria": "Sentieri",
+      "descrizione": "MTB · SI-C · 17,1 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-14665864",
+      "regione": "subiaco",
+      "nome": "SICAI Ciclo · tratto 6",
+      "categoria": "Sentieri",
+      "descrizione": "MTB · SI-C · 17,1 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-18323645",
+      "regione": "subiaco",
+      "nome": "Cammino di San Tommaso - Tappa 4",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · CST · 24,9 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-18325332",
+      "regione": "subiaco",
+      "nome": "Cammino di San Tommaso - Tappa 5",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · CST · 10,1 km · sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "parco-simbruini",
+      "regione": "subiaco",
+      "nome": "Parco Naturale Regionale dei Monti Simbruini",
+      "categoria": "Natura",
+      "descrizione": "Area protetta · EUAP0186 · confine sulla mappa",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n3719745870",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n3719745871",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n3719746061",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n3773146375",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n3773146378",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n3773146380",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n3773146403",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n3773146412",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n4794090683",
+      "regione": "subiaco",
+      "nome": "Belvedere",
+      "categoria": "Natura",
+      "descrizione": "Belvedere",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9543040295",
+      "regione": "subiaco",
+      "nome": "Fontana",
+      "categoria": "Natura",
+      "descrizione": "Fontana",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9543087151",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9633086273",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9634361602",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9634361605",
+      "regione": "subiaco",
+      "nome": "Belvedere",
+      "categoria": "Natura",
+      "descrizione": "Belvedere",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9634361607",
+      "regione": "subiaco",
+      "nome": "Fontana",
+      "categoria": "Natura",
+      "descrizione": "Fontana",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9634361609",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9634361615",
+      "regione": "subiaco",
+      "nome": "Fontana",
+      "categoria": "Natura",
+      "descrizione": "Fontana",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9634496620",
+      "regione": "subiaco",
+      "nome": "Fontana",
+      "categoria": "Natura",
+      "descrizione": "Fontana",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9634497016",
+      "regione": "subiaco",
+      "nome": "Fontana",
+      "categoria": "Natura",
+      "descrizione": "Fontana",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9643549973",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9643549974",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9643692313",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n12029500399",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n13047956137",
+      "regione": "subiaco",
+      "nome": "Belvedere",
+      "categoria": "Natura",
+      "descrizione": "Belvedere",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n13047958747",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n13986383500",
+      "regione": "subiaco",
+      "nome": "Fontanella",
+      "categoria": "Natura",
+      "descrizione": "Fontanella",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n14144656149",
+      "regione": "subiaco",
+      "nome": "Belvedere",
+      "categoria": "Natura",
+      "descrizione": "Belvedere",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n3773128912",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n3773128917",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n4794090688",
+      "regione": "subiaco",
+      "nome": "Bagni pubblici",
+      "categoria": "Servizi",
+      "descrizione": "Bagni pubblici",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9543147238",
+      "regione": "subiaco",
+      "nome": "Bagni pubblici",
+      "categoria": "Servizi",
+      "descrizione": "Bagni pubblici",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9633124910",
+      "regione": "subiaco",
+      "nome": "Bagni pubblici",
+      "categoria": "Servizi",
+      "descrizione": "Bagni pubblici",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n9634406121",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n12312486744",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-n14144669710",
+      "regione": "subiaco",
+      "nome": "Bagni pubblici",
+      "categoria": "Servizi",
+      "descrizione": "Bagni pubblici",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w153586030",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w153586037",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w154336197",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w154336199",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w212360440",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w236976588",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w486865302",
+      "regione": "subiaco",
+      "nome": "Ex Cartiera",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w486865305",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w486865309",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w645891570",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w645891571",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w645891572",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w1035656605",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-w1035775445",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "osm-r12047598",
+      "regione": "subiaco",
+      "nome": "Parcheggio",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggio",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "monte-livata",
+      "regione": "subiaco",
+      "nome": "Monte Livata e Monna dell'Orso",
+      "categoria": "Natura",
+      "descrizione": "Comprensorio sciistico dei Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "natura-cime",
+      "regione": "subiaco",
+      "nome": "Cime principali",
+      "categoria": "Natura",
+      "descrizione": "48 cime con quota in OpenStreetMap",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "natura-acqua",
+      "regione": "subiaco",
+      "nome": "Sorgenti e fontane",
+      "categoria": "Natura",
+      "descrizione": "44 punti d'acqua in OpenStreetMap",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "natura-panorami",
+      "regione": "subiaco",
+      "nome": "Belvedere, grotte e rifugi",
+      "categoria": "Natura",
+      "descrizione": "23 luoghi in OpenStreetMap",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "natura-specie",
+      "regione": "subiaco",
+      "nome": "Natura: specie osservate",
+      "categoria": "Natura",
+      "descrizione": "980 specie su iNaturalist entro 8 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-2071203",
+      "regione": "subiaco",
+      "nome": "Cervara di Roma - Fonte Martino",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 661B · 2,2 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-2071204",
+      "regione": "subiaco",
+      "nome": "Anello Prataglia da Cervara di Roma",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 661 · 12,5 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-2071205",
+      "regione": "subiaco",
+      "nome": "Sentiero 662",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 662 · 7,4 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-7278680",
+      "regione": "subiaco",
+      "nome": "Sentiero SI · tratto 1",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · SI · 14,5 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-7278681",
+      "regione": "subiaco",
+      "nome": "Sentiero SI · tratto 2",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · SI · 15,5 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-7282596",
+      "regione": "subiaco",
+      "nome": "Sentiero SI · tratto 3",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · SI · 12,5 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-11187084",
+      "regione": "subiaco",
+      "nome": "CNP - 07 - Livata - Camerata Nuova",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · CNP · 18,0 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-11998071",
+      "regione": "subiaco",
+      "nome": "Via dei Lupi - Tappa 04",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · VL4 · 14,7 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-11998197",
+      "regione": "subiaco",
+      "nome": "Via dei Lupi - Tappa 05",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · VL5 · 17,1 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-11999941",
+      "regione": "subiaco",
+      "nome": "Via dei Lupi - Tappa 06",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · VL6 · 9,7 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12000159",
+      "regione": "subiaco",
+      "nome": "Via dei Lupi - Tappa 07",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · VL7 · 13,9 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12003783",
+      "regione": "subiaco",
+      "nome": "Sentiero Coleman - Tappa 3",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · SC · 21,1 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12003784",
+      "regione": "subiaco",
+      "nome": "Sentiero Coleman - Tappa 2",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · SC · 10,5 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12005389",
+      "regione": "subiaco",
+      "nome": "Sentiero AV1",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · AV1 · 11,2 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12005622",
+      "regione": "subiaco",
+      "nome": "Sentiero AV2",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · AV2 · 18,5 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12009974",
+      "regione": "subiaco",
+      "nome": "Sentiero 652",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 652 · 21,2 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12013723",
+      "regione": "subiaco",
+      "nome": "Sentiero Frassati - Tappa 1",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · FR · 15,3 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12014219",
+      "regione": "subiaco",
+      "nome": "Grande Anello del Faito",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · GAF · 45,3 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12017067",
+      "regione": "subiaco",
+      "nome": "Sentiero 664C",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 664C · 12,8 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12032481",
+      "regione": "subiaco",
+      "nome": "Sentiero 685",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 685 · 6,3 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12032566",
+      "regione": "subiaco",
+      "nome": "Sentiero 683A",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 683A · 8,5 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12032642",
+      "regione": "subiaco",
+      "nome": "Sentiero 673C",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 673C · 16,7 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12036002",
+      "regione": "subiaco",
+      "nome": "Sentiero 672C",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 672C · 5,2 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12040386",
+      "regione": "subiaco",
+      "nome": "Sentiero 671B",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 671B · 1,9 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12040387",
+      "regione": "subiaco",
+      "nome": "Sentiero 671A",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 671A · 4,9 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12044002",
+      "regione": "subiaco",
+      "nome": "Sentiero 681A",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 681A · 9,4 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12088584",
+      "regione": "subiaco",
+      "nome": "Sentiero 682",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 682 · 6,6 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12088735",
+      "regione": "subiaco",
+      "nome": "Vallepietra-Colle Campitellino",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 683B · 6,0 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12088881",
+      "regione": "subiaco",
+      "nome": "Trevi nel Lazio-Ponte Castello",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 692A · 6,3 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12120202",
+      "regione": "subiaco",
+      "nome": "Camerata Nuova-Rifugio S.A.I.F.A.R. (Campo della Pietra)",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 664D · 14,5 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12142118",
+      "regione": "subiaco",
+      "nome": "Sentiero 672A",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 672A · 6,0 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12142187",
+      "regione": "subiaco",
+      "nome": "Sentiero 673A",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 673A · 7,9 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12142200",
+      "regione": "subiaco",
+      "nome": "Sentiero 673D",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 673D · 7,2 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-12252556",
+      "regione": "subiaco",
+      "nome": "Sentiero 663",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 663 · 10,3 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-13299357",
+      "regione": "subiaco",
+      "nome": "Canterano - Rocca Canterano",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 565 · 2,6 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-14096442",
+      "regione": "subiaco",
+      "nome": "Trevi nel Lazio - Le Fontane - Fontana Faito - Vallepietra",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 656 · 12,4 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-14208895",
+      "regione": "subiaco",
+      "nome": "SICAI Ciclo · tratto 4",
+      "categoria": "Sentieri",
+      "descrizione": "MTB · SI-C · 35,3 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-14208896",
+      "regione": "subiaco",
+      "nome": "SICAI Ciclo · tratto 5",
+      "categoria": "Sentieri",
+      "descrizione": "MTB · SI-C · 35,3 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-14248062",
+      "regione": "subiaco",
+      "nome": "Contrada Barili-Le Valli (Campegli)",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 671C · 3,6 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-14259893",
+      "regione": "subiaco",
+      "nome": "Alta Via Cervara di Roma - Sella del Pozzotello",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 651 · 46,4 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-14261185",
+      "regione": "subiaco",
+      "nome": "Campo dell'Osso-Fonte delle Vaglie",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 673E · 5,1 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-18325331",
+      "regione": "subiaco",
+      "nome": "Cammino di San Tommaso - Tappa 6",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · CST · 23,2 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-19161885",
+      "regione": "subiaco",
+      "nome": "Sentiero 574",
+      "categoria": "Sentieri",
+      "descrizione": "Sentiero · 574 · 10,9 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "sentiero-20742443",
+      "regione": "subiaco",
+      "nome": "Percorso MTB 03",
+      "categoria": "Sentieri",
+      "descrizione": "MTB · 03 · 24,7 km",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "servizi-pratici",
+      "regione": "subiaco",
+      "nome": "Servizi pratici",
+      "categoria": "Servizi",
+      "descrizione": "Parcheggi, bagni pubblici, ricarica · OpenStreetMap",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "servizi-subiaco",
+      "regione": "subiaco",
+      "nome": "Servizi essenziali di Subiaco",
+      "categoria": "Servizi",
+      "descrizione": "Emergenze, sanità, scuole · dati ufficiali e OSM",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "progetti-finanziati",
+      "regione": "subiaco",
+      "nome": "Progetti finanziati",
+      "categoria": "Comune",
+      "descrizione": "297 OpenCoesione · 60 PNRR · fondi pubblici",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "territorio-rischi",
+      "regione": "subiaco",
+      "nome": "Territorio e rischi",
+      "categoria": "Comune",
+      "descrizione": "Zona sismica, terremoti, frane, incendi, clima, popolazione",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/"
+    },
+    {
+      "id": "seggiovia-monna-dell-orso",
+      "regione": "monte-livata",
+      "nome": "Seggiovia Monna dell'Orso",
+      "categoria": "Impianto di risalita",
+      "descrizione": "Seggiovia quadriposto · 1606–1742 m",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "pista-131304583",
+      "regione": "monte-livata",
+      "nome": "Pista Nordica (variante nera)",
+      "categoria": "Pista da discesa · nera (difficile)",
+      "descrizione": "Monna dell'Orso · difficoltà nera (difficile) (373 m)",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "pista-131304584",
+      "regione": "monte-livata",
+      "nome": "Pista Nordica (rossa)",
+      "categoria": "Pista da discesa · rossa (media)",
+      "descrizione": "Monna dell'Orso · difficoltà rossa (media) (86 m)",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "pista-131304585",
+      "regione": "monte-livata",
+      "nome": "Pista Trasversale",
+      "categoria": "Pista da discesa · rossa (media)",
+      "descrizione": "Monna dell'Orso · difficoltà rossa (media) (442 m)",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "pista-131304586",
+      "regione": "monte-livata",
+      "nome": "Pista del Sole",
+      "categoria": "Pista da discesa · rossa (media)",
+      "descrizione": "Monna dell'Orso · difficoltà rossa (media) (720 m)",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "pista-131304587",
+      "regione": "monte-livata",
+      "nome": "Pista del Topolino",
+      "categoria": "Pista da discesa · blu (facile)",
+      "descrizione": "Monna dell'Orso · difficoltà blu (facile) (1401 m)",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "pista-131304588",
+      "regione": "monte-livata",
+      "nome": "Pista dell'Orso",
+      "categoria": "Pista da discesa · rossa (media)",
+      "descrizione": "Monna dell'Orso · difficoltà rossa (media) (708 m)",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "pista-131304589",
+      "regione": "monte-livata",
+      "nome": "Pista delle Signore",
+      "categoria": "Pista da discesa · blu (facile)",
+      "descrizione": "Monna dell'Orso · difficoltà blu (facile) (709 m)",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "pista-131304590",
+      "regione": "monte-livata",
+      "nome": "Collegamento piste",
+      "categoria": "Collegamento sci",
+      "descrizione": "Monna dell'Orso · difficoltà rossa (media) (56 m)",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "campo-dell-osso-fondo",
+      "regione": "monte-livata",
+      "nome": "Campo dell'Osso · Sci di fondo",
+      "categoria": "Sci di fondo",
+      "descrizione": "Altopiano di Campo dell'Osso · 1.547 m",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "abitato-livata",
+      "regione": "monte-livata",
+      "nome": "Monte Livata",
+      "categoria": "Località montana",
+      "descrizione": "Frazione di Subiaco · Parco dei Monti Simbruini · 1.339 m",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "cima-monna-dell-orso",
+      "regione": "monte-livata",
+      "nome": "Monna dell'Orso (1745 m)",
+      "categoria": "Cima · 1745 m",
+      "descrizione": "Quota 1745 m s.l.m. · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "cima-la-morra",
+      "regione": "monte-livata",
+      "nome": "La Morra (1606 m)",
+      "categoria": "Cima · 1606 m",
+      "descrizione": "Quota 1606 m s.l.m. · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "cima-colle-cesone",
+      "regione": "monte-livata",
+      "nome": "Colle Cesone (1554 m)",
+      "categoria": "Cima · 1554 m",
+      "descrizione": "Quota 1554 m s.l.m. · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "cima-morra-rossa",
+      "regione": "monte-livata",
+      "nome": "Morra Rossa (1438 m)",
+      "categoria": "Cima · 1438 m",
+      "descrizione": "Quota 1438 m s.l.m. · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "centro-visite-livata",
+      "regione": "monte-livata",
+      "nome": "Centro visite Parco Simbruini",
+      "categoria": "Servizio pubblico",
+      "descrizione": "Quota 1347 m s.l.m.",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "farmacia-livata",
+      "regione": "monte-livata",
+      "nome": "Farmacia di Monte Livata",
+      "categoria": "Salute",
+      "descrizione": "Quota 1357 m s.l.m.",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "fonte-acquaviva",
+      "regione": "monte-livata",
+      "nome": "Fonte Acquaviva (1.485 m)",
+      "categoria": "Sorgente",
+      "descrizione": "Quota 1493 m s.l.m.",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "belvedere-monna-orso",
+      "regione": "monte-livata",
+      "nome": "Belvedere di Monna dell'Orso",
+      "categoria": "Panorama",
+      "descrizione": "Quota 1730 m s.l.m.",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "area-giochi-anello",
+      "regione": "monte-livata",
+      "nome": "Anello · Area giochi",
+      "categoria": "Area pubblica",
+      "descrizione": "Quota 1345 m s.l.m.",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "picnic-campo-osso",
+      "regione": "monte-livata",
+      "nome": "Area picnic Campo dell'Osso",
+      "categoria": "Area pubblica",
+      "descrizione": "Quota 1553 m s.l.m.",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "picnic-monna-orso",
+      "regione": "monte-livata",
+      "nome": "Area picnic e giochi Monna dell'Orso",
+      "categoria": "Area pubblica",
+      "descrizione": "Quota 1678 m s.l.m.",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "parcheggio-monna-orso",
+      "regione": "monte-livata",
+      "nome": "Parcheggio Monna dell'Orso",
+      "categoria": "Parcheggio pubblico",
+      "descrizione": "Quota 1639 m s.l.m.",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-7278680",
+      "regione": "monte-livata",
+      "nome": "Sentiero SI",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla SI · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-7282596",
+      "regione": "monte-livata",
+      "nome": "Sentiero SI",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla SI · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-9075394",
+      "regione": "monte-livata",
+      "nome": "European Long distance path E1 - part Italy - Lazio/Abruzzo",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla E1 · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-11187084",
+      "regione": "monte-livata",
+      "nome": "CNP - 07 - Livata - Camerata Nuova",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla CNP · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-11187181",
+      "regione": "monte-livata",
+      "nome": "CNP - 06 - Subiaco - Livata",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla CNP · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-11998197",
+      "regione": "monte-livata",
+      "nome": "VL5 · Via dei Lupi - Tappa 05",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla VL5 · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-11999941",
+      "regione": "monte-livata",
+      "nome": "VL6 · Via dei Lupi - Tappa 06",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla VL6 · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-12005389",
+      "regione": "monte-livata",
+      "nome": "Sentiero AV1",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla AV1 · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-12005622",
+      "regione": "monte-livata",
+      "nome": "Sentiero AV2",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla AV2 · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-12012776",
+      "regione": "monte-livata",
+      "nome": "Sentiero 653",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla 653 · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-12032642",
+      "regione": "monte-livata",
+      "nome": "Sentiero 673C",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla 673C · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-12036002",
+      "regione": "monte-livata",
+      "nome": "Sentiero 672C",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla 672C · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-12142118",
+      "regione": "monte-livata",
+      "nome": "Sentiero 672A",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla 672A · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-12142187",
+      "regione": "monte-livata",
+      "nome": "Sentiero 673A",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla 673A · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-12142200",
+      "regione": "monte-livata",
+      "nome": "Sentiero 673D",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla 673D · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "mtb-14208840",
+      "regione": "monte-livata",
+      "nome": "SI-C · SICAI Ciclo",
+      "categoria": "Percorso MTB",
+      "descrizione": "Sigla SI-C · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "mtb-14208895",
+      "regione": "monte-livata",
+      "nome": "SI-C · SICAI Ciclo",
+      "categoria": "Percorso MTB",
+      "descrizione": "Sigla SI-C · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "mtb-14208896",
+      "regione": "monte-livata",
+      "nome": "SI-C · SICAI Ciclo",
+      "categoria": "Percorso MTB",
+      "descrizione": "Sigla SI-C · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-14259893",
+      "regione": "monte-livata",
+      "nome": "651 · Alta Via Cervara di Roma - Sella del Pozzotello",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla 651 · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-14261185",
+      "regione": "monte-livata",
+      "nome": "673E · Campo dell'Osso-Fonte delle Vaglie",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla 673E · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "mtb-14665864",
+      "regione": "monte-livata",
+      "nome": "SI-C · SICAI Ciclo",
+      "categoria": "Percorso MTB",
+      "descrizione": "Sigla SI-C · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-18325331",
+      "regione": "monte-livata",
+      "nome": "CST · Cammino di San Tommaso - Tappa 6",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla CST · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    },
+    {
+      "id": "sentiero-18325332",
+      "regione": "monte-livata",
+      "nome": "CST · Cammino di San Tommaso - Tappa 5",
+      "categoria": "Sentiero escursionistico",
+      "descrizione": "Sigla CST · Monti Simbruini",
+      "deepLink": "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata"
+    }
+  ],
+  "biodiversita": {
+    "fonte": "iNaturalist · osservazioni verificate",
+    "fonteUrl": "https://www.inaturalist.org/",
+    "aggiornatoIl": "2026-12-19",
+    "osservazioniTotali": 1557,
+    "specieTotali": 714,
+    "zone": {
+      "subiaco": {
+        "etichetta": "Subiaco e Valle dell'Aniene",
+        "quota": "400–850 m",
+        "osservazioniTotali": 629,
+        "specieTotali": 327
+      },
+      "livata": {
+        "etichetta": "Monte Livata e Faggete",
+        "quota": "1.300–1.850 m",
+        "osservazioniTotali": 928,
+        "specieTotali": 387
+      }
+    },
+    "specieCurate": 29,
+    "specie": [
+      {
+        "id": 55990,
+        "nomeComune": "Lucertola muraiola",
+        "nomeScientifico": "Podarcis muralis",
+        "gruppo": "Fauna",
+        "zona": "subiaco",
+        "osservazioni": 12,
+        "licenza": "cc-by-nc-nd",
+        "attribuzione": "(c) Leon van der Noll, some rights reserved (CC BY-NC-ND)",
+        "link": "https://www.inaturalist.org/taxa/55990"
+      },
+      {
+        "id": 27717,
+        "nomeComune": "Tritone crestato italiano",
+        "nomeScientifico": "Triturus carnifex",
+        "gruppo": "Fauna",
+        "zona": "subiaco",
+        "osservazioni": 8,
+        "licenza": "cc-by",
+        "attribuzione": "(c) Andrea Battisti, some rights reserved (CC BY), uploaded by Andrea Battisti",
+        "link": "https://www.inaturalist.org/taxa/27717"
+      },
+      {
+        "id": 44171,
+        "nomeComune": "Istrice",
+        "nomeScientifico": "Hystrix cristata",
+        "gruppo": "Fauna",
+        "zona": "subiaco",
+        "osservazioni": 6,
+        "licenza": "cc-by-nc-nd",
+        "attribuzione": "(c) Howard Chalkley, some rights reserved (CC BY-NC-ND)",
+        "link": "https://www.inaturalist.org/taxa/44171"
+      },
+      {
+        "id": 8088,
+        "nomeComune": "Ghiandaia",
+        "nomeScientifico": "Garrulus glandarius",
+        "gruppo": "Fauna",
+        "zona": "subiaco",
+        "osservazioni": 4,
+        "licenza": "cc-by-sa",
+        "attribuzione": "(c) Luc Viatour, some rights reserved (CC BY-SA)",
+        "link": "https://www.inaturalist.org/taxa/8088"
+      },
+      {
+        "id": 74009,
+        "nomeComune": "Saettone",
+        "nomeScientifico": "Zamenis longissimus",
+        "gruppo": "Fauna",
+        "zona": "subiaco",
+        "osservazioni": 4,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) Robinp24, some rights reserved (CC BY-NC), uploaded by Robinp24",
+        "link": "https://www.inaturalist.org/taxa/74009"
+      },
+      {
+        "id": 25616,
+        "nomeComune": "Rana appenninica",
+        "nomeScientifico": "Rana italica",
+        "gruppo": "Fauna",
+        "zona": "subiaco",
+        "osservazioni": 3,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) Adriano Losso, some rights reserved (CC BY-NC), uploaded by Adriano Losso",
+        "link": "https://www.inaturalist.org/taxa/25616"
+      },
+      {
+        "id": 82591,
+        "nomeComune": "Cedracca",
+        "nomeScientifico": "Asplenium ceterach",
+        "gruppo": "Flora",
+        "zona": "subiaco",
+        "osservazioni": 11,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) benoitteyssendier, some rights reserved (CC BY-NC), uploaded by benoitteyssendier",
+        "link": "https://www.inaturalist.org/taxa/82591"
+      },
+      {
+        "id": 82904,
+        "nomeComune": "Pungitopo",
+        "nomeScientifico": "Ruscus aculeatus",
+        "gruppo": "Flora",
+        "zona": "subiaco",
+        "osservazioni": 9,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) rudyclaeys, some rights reserved (CC BY-NC)",
+        "link": "https://www.inaturalist.org/taxa/82904"
+      },
+      {
+        "id": 127355,
+        "nomeComune": "Ciclamino napoletano",
+        "nomeScientifico": "Cyclamen hederifolium",
+        "gruppo": "Flora",
+        "zona": "subiaco",
+        "osservazioni": 9,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) fotis-samaritakis, some rights reserved (CC BY-NC), uploaded by fotis-samaritakis",
+        "link": "https://www.inaturalist.org/taxa/127355"
+      },
+      {
+        "id": 165590,
+        "nomeComune": "Lampagione",
+        "nomeScientifico": "Muscari comosum",
+        "gruppo": "Flora",
+        "zona": "subiaco",
+        "osservazioni": 9,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) Teresa Neves, some rights reserved (CC BY-NC), uploaded by Teresa Neves",
+        "link": "https://www.inaturalist.org/taxa/165590"
+      },
+      {
+        "id": 55886,
+        "nomeComune": "Monete del Papa",
+        "nomeScientifico": "Lunaria annua",
+        "gruppo": "Flora",
+        "zona": "subiaco",
+        "osservazioni": 8,
+        "licenza": "cc-by-nc-nd",
+        "attribuzione": "(c) Nature Guy, some rights reserved (CC BY-NC-ND), uploaded by Nature Guy",
+        "link": "https://www.inaturalist.org/taxa/55886"
+      },
+      {
+        "id": 56193,
+        "nomeComune": "Acero campestre",
+        "nomeScientifico": "Acer campestre",
+        "gruppo": "Flora",
+        "zona": "subiaco",
+        "osservazioni": 7,
+        "licenza": "cc-by-sa",
+        "attribuzione": "(c) Peter O'Connor, some rights reserved (CC BY-SA)",
+        "link": "https://www.inaturalist.org/taxa/56193"
+      },
+      {
+        "id": 765394,
+        "nomeComune": "Sambuco",
+        "nomeScientifico": "Sambucus nigra",
+        "gruppo": "Flora",
+        "zona": "subiaco",
+        "osservazioni": 7,
+        "licenza": "cc-by",
+        "attribuzione": "(c) Attila Oláh, some rights reserved (CC BY), uploaded by Attila Oláh",
+        "link": "https://www.inaturalist.org/taxa/765394"
+      },
+      {
+        "id": 56534,
+        "nomeComune": "Cuore di strega",
+        "nomeScientifico": "Clathrus ruber",
+        "gruppo": "Funghi",
+        "zona": "subiaco",
+        "osservazioni": 1,
+        "licenza": "cc-by",
+        "attribuzione": "(c) Dave Gough, some rights reserved (CC BY)",
+        "link": "https://www.inaturalist.org/taxa/56534"
+      },
+      {
+        "id": 27717,
+        "nomeComune": "Tritone crestato italiano",
+        "nomeScientifico": "Triturus carnifex",
+        "gruppo": "Fauna",
+        "zona": "livata",
+        "osservazioni": 15,
+        "licenza": "cc-by",
+        "attribuzione": "(c) Andrea Battisti, some rights reserved (CC BY), uploaded by Andrea Battisti",
+        "link": "https://www.inaturalist.org/taxa/27717"
+      },
+      {
+        "id": 55990,
+        "nomeComune": "Lucertola muraiola",
+        "nomeScientifico": "Podarcis muralis",
+        "gruppo": "Fauna",
+        "zona": "livata",
+        "osservazioni": 11,
+        "licenza": "cc-by-nc-nd",
+        "attribuzione": "(c) Leon van der Noll, some rights reserved (CC BY-NC-ND)",
+        "link": "https://www.inaturalist.org/taxa/55990"
+      },
+      {
+        "id": 5366,
+        "nomeComune": "Grifone",
+        "nomeScientifico": "Gyps fulvus",
+        "gruppo": "Fauna",
+        "zona": "livata",
+        "osservazioni": 7,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) Gökçe Coşkun, some rights reserved (CC BY-NC), uploaded by Gökçe Coşkun",
+        "link": "https://www.inaturalist.org/taxa/5366"
+      },
+      {
+        "id": 12822,
+        "nomeComune": "Culbianco",
+        "nomeScientifico": "Oenanthe oenanthe",
+        "gruppo": "Fauna",
+        "zona": "livata",
+        "osservazioni": 5,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) Erik Eckstein, some rights reserved (CC BY-NC), uploaded by Erik Eckstein",
+        "link": "https://www.inaturalist.org/taxa/12822"
+      },
+      {
+        "id": 8010,
+        "nomeComune": "Corvo imperiale",
+        "nomeScientifico": "Corvus corax",
+        "gruppo": "Fauna",
+        "zona": "livata",
+        "osservazioni": 4,
+        "licenza": "cc-by-nc-sa",
+        "attribuzione": "(c) arbyreed, some rights reserved (CC BY-NC-SA)",
+        "link": "https://www.inaturalist.org/taxa/8010"
+      },
+      {
+        "id": 10070,
+        "nomeComune": "Fringuello",
+        "nomeScientifico": "Fringilla coelebs",
+        "gruppo": "Fauna",
+        "zona": "livata",
+        "osservazioni": 4,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) Jonny Andrews, some rights reserved (CC BY-NC), uploaded by Jonny Andrews",
+        "link": "https://www.inaturalist.org/taxa/10070"
+      },
+      {
+        "id": 132621,
+        "nomeComune": "Orchide maschia",
+        "nomeScientifico": "Orchis mascula",
+        "gruppo": "Flora",
+        "zona": "livata",
+        "osservazioni": 15,
+        "licenza": "cc-by-sa",
+        "attribuzione": "(c) xbejard, some rights reserved (CC BY-SA)",
+        "link": "https://www.inaturalist.org/taxa/132621"
+      },
+      {
+        "id": 59318,
+        "nomeComune": "Orchidea minore",
+        "nomeScientifico": "Anacamptis morio",
+        "gruppo": "Flora",
+        "zona": "livata",
+        "osservazioni": 12,
+        "licenza": "cc-by-nc-nd",
+        "attribuzione": "(c) Bastiaan, some rights reserved (CC BY-NC-ND)",
+        "link": "https://www.inaturalist.org/taxa/59318"
+      },
+      {
+        "id": 60885,
+        "nomeComune": "Orchide sambucina",
+        "nomeScientifico": "Dactylorhiza sambucina",
+        "gruppo": "Flora",
+        "zona": "livata",
+        "osservazioni": 12,
+        "licenza": "cc-by-nc-nd",
+        "attribuzione": "(c) Emilio, some rights reserved (CC BY-NC-ND)",
+        "link": "https://www.inaturalist.org/taxa/60885"
+      },
+      {
+        "id": 61334,
+        "nomeComune": "Narciso selvatico",
+        "nomeScientifico": "Narcissus poeticus",
+        "gruppo": "Flora",
+        "zona": "livata",
+        "osservazioni": 12,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) rachelpurchase1, some rights reserved (CC BY-NC)",
+        "link": "https://www.inaturalist.org/taxa/61334"
+      },
+      {
+        "id": 506777,
+        "nomeComune": "Asfodelo macrocarpo",
+        "nomeScientifico": "Asphodelus macrocarpus",
+        "gruppo": "Flora",
+        "zona": "livata",
+        "osservazioni": 11,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) rcaccia, some rights reserved (CC BY-NC), uploaded by rcaccia",
+        "link": "https://www.inaturalist.org/taxa/506777"
+      },
+      {
+        "id": 56063,
+        "nomeComune": "Sorbo degli uccellatori",
+        "nomeScientifico": "Sorbus aucuparia",
+        "gruppo": "Flora",
+        "zona": "livata",
+        "osservazioni": 9,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) Taylor, some rights reserved (CC BY-NC), uploaded by Taylor",
+        "link": "https://www.inaturalist.org/taxa/56063"
+      },
+      {
+        "id": 56299,
+        "nomeComune": "Carlina bianca",
+        "nomeScientifico": "Carlina acaulis",
+        "gruppo": "Flora",
+        "zona": "livata",
+        "osservazioni": 9,
+        "licenza": "cc-by-sa",
+        "attribuzione": "(c) Udo Schmidt, some rights reserved (CC BY-SA)",
+        "link": "https://www.inaturalist.org/taxa/56299"
+      },
+      {
+        "id": 55576,
+        "nomeComune": "Lichene arancione comune",
+        "nomeScientifico": "Xanthoria parietina",
+        "gruppo": "Funghi",
+        "zona": "livata",
+        "osservazioni": 6,
+        "licenza": "cc-by-nc",
+        "attribuzione": "(c) viktoria1111, some rights reserved (CC BY-NC)",
+        "link": "https://www.inaturalist.org/taxa/55576"
+      },
+      {
+        "id": 63401,
+        "nomeComune": "Mazza di tamburo",
+        "nomeScientifico": "Macrolepiota procera",
+        "gruppo": "Funghi",
+        "zona": "livata",
+        "osservazioni": 5,
+        "licenza": "cc-by-nc-sa",
+        "attribuzione": "(c) Thomas Brooks, some rights reserved (CC BY-NC-SA), uploaded by Thomas Brooks",
+        "link": "https://www.inaturalist.org/taxa/63401"
+      }
+    ],
+    "nota": "Nessuna coordinata geografica è pubblicata per le specie."
+  },
+  "areaProtetta": {
+    "parco": "Parco Naturale Regionale dei Monti Simbruini",
+    "zps": {
+      "codice": "IT6050008",
+      "nome": "Monti Simbruini ed Ernici",
+      "ettari": 52099,
+      "url": "https://www.parcomontisimbruini.it/IT6050008.php"
+    },
+    "habitat": {
+      "codice": "9210*",
+      "nome": "Faggeti degli Appennini con Taxus e Ilex",
+      "prioritario": true
+    },
+    "contatti": [
+      {
+        "nome": "Parco Naturale Regionale dei Monti Simbruini",
+        "url": "https://www.parcomontisimbruini.it/",
+        "telefono": "0774 827221"
+      },
+      {
+        "nome": "Carabinieri Forestali (emergenze ambientali)",
+        "telefono": "1515"
+      },
+      {
+        "nome": "Regione Lazio · Rete Natura 2000",
+        "url": "https://www.regione.lazio.it/cittadini/tutela-ambientale-difesa-suolo/parchi-rete-natura-2000/rete-europea-natura-2000"
+      },
+      {
+        "nome": "Global Forest Watch · Italia",
+        "url": "https://www.globalforestwatch.org/dashboards/country/ITA/"
+      }
+    ]
+  },
+  "fontiLive": [
+    {
+      "id": "meteo",
+      "descrizione": "Meteo attuale e previsioni",
+      "fonte": "Open-Meteo (CC BY 4.0)",
+      "url": "https://open-meteo.com/"
+    },
+    {
+      "id": "aria",
+      "descrizione": "Qualità dell'aria e indice UV",
+      "fonte": "Open-Meteo Air Quality / CAMS (CC BY 4.0)",
+      "url": "https://open-meteo.com/en/docs/air-quality-api"
+    },
+    {
+      "id": "bus",
+      "descrizione": "Autobus Cotral in tempo reale sulle linee per Subiaco",
+      "fonte": "Cotral (dati aperti)",
+      "url": "https://www.cotralspa.it/"
+    },
+    {
+      "id": "satelliti",
+      "descrizione": "Posizione in tempo reale della Stazione Spaziale Internazionale (ISS)",
+      "fonte": "WhereTheISS.at",
+      "url": "https://wheretheiss.at/"
+    }
+  ]
+}

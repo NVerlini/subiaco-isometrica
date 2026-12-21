@@ -1,0 +1,27 @@
+# Subiaco Isometrica
+
+> Mappa isometrica interattiva dipinta a mano e guida civica aperta di Subiaco (RM), Valle dell'Aniene, Monte Livata e Parco Naturale Regionale dei Monti Simbruini. Dati aperti in sola lettura, in italiano.
+
+## Mappa e guide
+- [Mappa interattiva](https://nverlini.github.io/subiaco-isometrica/): Subiaco e Valle dell'Aniene
+- [Mappa di Monte Livata](https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata): Monte Livata e Monti Simbruini
+- [Guida completa](https://nverlini.github.io/subiaco-isometrica/llms-full.txt): tutti i luoghi, biodiversità e area protetta in Markdown
+- [Catalogo JSON per agenti IA](https://nverlini.github.io/subiaco-isometrica/dati/agenti.json): catalogo strutturato (schemaVersion 1.0)
+
+## Dati aperti
+- [Biodiversità](https://nverlini.github.io/subiaco-isometrica/dati/biodiversita.json): 29 specie curate da iNaturalist
+- [Luoghi di Subiaco](https://nverlini.github.io/subiaco-isometrica/dati/info.json): schede, fonti e foto con licenza
+- [Luoghi di Monte Livata](https://nverlini.github.io/subiaco-isometrica/dati/info-livata.json): piste, sentieri, cime e servizi
+
+## Riferimenti istituzionali
+- [Parco Naturale Regionale dei Monti Simbruini](https://www.parcomontisimbruini.it/): tel. 0774 827221
+- [ZPS IT6050008](https://www.parcomontisimbruini.it/IT6050008.php) e habitat prioritario 9210* (Faggeti degli Appennini con Taxus e Ilex)
+- Carabinieri Forestali: 1515
+- [Regione Lazio · Rete Natura 2000](https://www.regione.lazio.it/cittadini/tutela-ambientale-difesa-suolo/parchi-rete-natura-2000/rete-europea-natura-2000)
+- [Global Forest Watch · Italia](https://www.globalforestwatch.org/dashboards/country/ITA/)
+
+## Uso
+- Dati aperti in sola lettura; citare le fonti indicate in ogni scheda.
+- Foto delle specie con licenza Creative Commons e attribuzione all'autore.
+- Nessuna coordinata GPS per le specie, in particolare quelle protette o sensibili.
+- Nessuna attività commerciale privata.
