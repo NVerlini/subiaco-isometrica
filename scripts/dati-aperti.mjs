@@ -634,7 +634,7 @@ const LUOGO_PROGETTO = [
 const collega = (testo, voce) => { for (const [id, re] of LUOGO_PROGETTO) if (re.test(testo)) (progettiLuogo[id] ??= []).push(voce); };
 const blocchiProgetti = [];
 const FONTE_OC = oc ? { t: "OpenCoesione, progetti nel comune di Subiaco (CC BY 4.0), scaricati il " + dataIt(oc.scaricato), u: "https://opencoesione.gov.it/it/territori/comuni/subiaco-comune/" } : null;
-const FONTE_PNRR = pnrr ? { t: "Italia Domani, open data PNRR: progetti e localizzazione (CC BY 4.0), estrazione del " + (pnrr.righe[0]?.["Data di Estrazione"] ?? ""), u: "https://www.italiadomani.gov.it/content/sogei-ng/it/it/catalogo-open-data.html" } : null;
+const FONTE_PNRR = pnrr ? { t: "Italia Domani, open data PNRR: progetti e localizzazione (CC BY 4.0), estrazione del " + (pnrr.righe[0]?.["Data di Estrazione"] ?? ""), u: "https://www.italiadomani.gov.it/it/home.html" } : null;
 let nOc = 0; let nPnrr = 0;
 if (oc?.progetti?.length) {
   const p = oc.progetti; nOc = p.length;
@@ -703,8 +703,8 @@ if (idrogeo?.ar_kmq) {
     ["Abitanti in aree a pericolosità idraulica media", numero(idrogeo.pop_idr_p2) + " · " + pc(idrogeo.popidp2_p)],
     ["Beni culturali in aree a pericolosità idraulica media", numero(idrogeo.bbcc_id_p2)],
   ], testo: "Indicatori statistici calcolati da ISPRA per l'intero comune (popolazione del censimento 2021): non dicono quanto sia a rischio un singolo edificio. Per il dettaglio consulta la piattaforma IdroGEO.",
-  link: { t: "Apri Subiaco su IdroGEO", u: "https://idrogeo.isprambiente.it/app/pir/c/58103" },
-  fonte: { t: "ISPRA, piattaforma IdroGEO, indicatori comunali (CC BY 4.0)", u: "https://idrogeo.isprambiente.it/" } });
+  link: { t: "Apri Subiaco su IdroGEO", u: "https://idrogeo.isprambiente.it/app/" },
+  fonte: { t: "ISPRA, piattaforma IdroGEO, indicatori comunali (CC BY 4.0)", u: "https://idrogeo.isprambiente.it/app/" } });
 }
 if (popolazione.length) blocchiRischi.push({ titolo: "Popolazione residente al 1° gennaio", righe: popolazione.map(([a, v]) => [String(a), numero(v)]), fonte: { t: "ISTAT, popolazione residente (flusso 22_289, CC BY 4.0)", u: "https://esploradati.istat.it/databrowser/#/it/dw/categories/IT1,POP,1.0/POP_POPULATION/DCIS_POPRES1" } });
 if (bloccoClimaSubiaco) blocchiRischi.push(bloccoClimaSubiaco);

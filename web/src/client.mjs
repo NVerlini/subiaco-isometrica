@@ -57,7 +57,7 @@ const sv = {
 const puntatori = new Map();
 const inizi = new Map();
 let gesto = null;
-let controlloLive = { disegna: () => {}, aggiornaRegione: () => {}, attivo: () => false };
+let controlloLive = { disegna: () => {}, aggiornaRegione: () => {}, attivo: () => false, chiudiPannello: () => {} };
 
 const scala = () => 2 ** (sv.zoom - ZOOM_NATIVO);
 const radiceTile = baseTile();
@@ -87,7 +87,7 @@ function scriviHash() {
 function aggiornaSegnala() {
   const z = livelloVista(sv.zoom, sv.world, window.devicePixelRatio || 1);
   const i = indiceTile(sv.cx, sv.cy, z);
-  segnala.href = urlSegnalazione({ x: sv.cx, y: sv.cy, zoom: sv.zoom, tile: { z, x: i.x, y: i.y }, fonte: sv.fonte });
+  segnala.href = urlSegnalazione({ x: sv.cx, y: sv.cy, zoom: sv.zoom, tile: { z, x: i.x, y: i.y }, fonte: sv.fonte, regione: sv.regione });
 }
 
 function zoomMinimo() {
@@ -500,6 +500,8 @@ function preparaElenco() {
 
 function apriScheda(luogo) {
   pannelloTimbri.hidden = true;
+  controlloNatura?.chiudi();
+  controlloLive.chiudiPannello?.();
   sv.aperto = luogo.id;
   scheda.hidden = false;
   scheda.querySelector(".categoria").textContent = luogo.categoria;
@@ -627,12 +629,13 @@ function aggiornaTimbri() {
   }
 }
 function mostraTimbri() {
-  chiudiScheda(); mostraLuoghi(false); controlloNatura?.chiudi();
+  chiudiAltriPannelli("timbri");
   aggiornaTimbri(); pannelloTimbri.hidden = false;
 }
 
 /* Giro a piedi */
 function avviaGiro(tappa = 0) {
+  chiudiAltriPannelli("giro");
   sv.giro = tappa;
   disegnaPinTutti();
   vaiATappa(tappa);
@@ -973,7 +976,15 @@ function aggiornaLayoutPannelli() {
   const barra = $("#testata").getBoundingClientRect();
   if (barra.height > 0) document.documentElement.style.setProperty("--sotto-testata", Math.ceil(barra.bottom + 8) + "px");
   const rect = meteo.getBoundingClientRect();
-  if (rect.height > 0) document.documentElement.style.setProperty("--sotto-meteo", Math.ceil(rect.bottom + 8) + "px");
+  if (rect.height > 0) {
+    const sottoMeteo = Math.ceil(rect.bottom + 8);
+    document.documentElement.style.setProperty("--sotto-meteo", sottoMeteo + "px");
+    const luceEl = $("#selettore-luce");
+    const luceRect = luceEl ? luceEl.getBoundingClientRect() : null;
+    const suDestra = window.innerWidth > 720 && !document.body.classList.contains("regione-livata") && luceRect && luceRect.height > 0;
+    const sottoDestra = suDestra ? Math.ceil(sottoMeteo + luceRect.height + 8) : sottoMeteo;
+    document.documentElement.style.setProperty("--sotto-destra", sottoDestra + "px");
+  }
 }
 window.addEventListener("resize", aggiornaLayoutPannelli);
 window.addEventListener("orientationchange", aggiornaLayoutPannelli);
@@ -1079,11 +1090,21 @@ function sposta(dx, dy) {
   nascondiEtichetta();
   sv.cx += dx / scala(); sv.cy += dy / scala(); limita(); disegna(); dopoMossa();
 }
+function chiudiAltriPannelli(tranne = null) {
+  if (tranne !== "scheda" && tranne !== "giro") {
+    if (sv.giro >= 0) fermaGiro();
+    else chiudiScheda();
+  }
+  if (tranne !== "luoghi") mostraLuoghi(false);
+  if (tranne !== "timbri") pannelloTimbri.hidden = true;
+  if (tranne !== "natura") controlloNatura?.chiudi();
+  if (tranne !== "live") controlloLive.chiudiPannello?.();
+}
 function mostraLuoghi(aperto) {
   luoghiEl.hidden = !aperto;
   document.body.classList.toggle("luoghi-aperti", aperto);
   $("#apri-luoghi").setAttribute("aria-expanded", aperto ? "true" : "false");
-  if (aperto) { pannelloTimbri.hidden = true; controlloNatura?.chiudi(); setTimeout(() => { if (!matchMedia("(pointer: coarse)").matches) $("#cerca").focus(); }, 0); }
+  if (aperto) { pannelloTimbri.hidden = true; controlloNatura?.chiudi(); controlloLive.chiudiPannello?.(); setTimeout(() => { if (!matchMedia("(pointer: coarse)").matches) $("#cerca").focus(); }, 0); }
 }
 
 $("#apri-luoghi").addEventListener("click", () => mostraLuoghi(luoghiEl.hidden));
@@ -1094,7 +1115,7 @@ const controlloNatura = inizializzaNatura({
   pannello: $("#natura"),
   bottone: $("#apri-natura"),
   chiudiBottone: $("#chiudi-natura"),
-  suApertura: () => { chiudiScheda(); mostraLuoghi(false); pannelloTimbri.hidden = true; },
+  suApertura: () => { chiudiAltriPannelli("natura"); },
 });
 $("#cerca").addEventListener("input", preparaElenco);
 scheda.querySelector(".timbra").addEventListener("click", () => {
@@ -1139,7 +1160,7 @@ vista.addEventListener("pointercancel", rilascia);
 vista.addEventListener("wheel", ruota, { passive: false });
 $("#chiudi").addEventListener("click", () => (sv.giro >= 0 ? fermaGiro() : chiudiScheda()));
 document.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape") { chiudiScheda(); mostraLuoghi(false); pannelloTimbri.hidden = true; controlloNatura?.chiudi(); if (sv.giro >= 0) fermaGiro(); }
+  if (ev.key === "Escape") { chiudiAltriPannelli(); }
   if (ev.target.closest?.("input, textarea")) return;
   const passo = 120;
   if (ev.key === "+" || ev.key === "=") zoomDi(1);
@@ -1208,7 +1229,7 @@ try {
   if (new URLSearchParams(location.search).get("regione") === "monte-livata") {
     await cambiaRegione("monte-livata");
   }
-  controlloLive = creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayoutPannelli });
+  controlloLive = creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayoutPannelli, suApertura: () => chiudiAltriPannelli("live") });
   window.vistaStato = sv;
   window.vistaPronta = true;
 } catch (err) {

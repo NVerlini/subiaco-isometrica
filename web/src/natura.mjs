@@ -168,7 +168,7 @@ export function inizializzaNatura({ pannello, bottone, chiudiBottone, suApertura
       const gruppoClasse = s.gruppo.toLowerCase();
       return `<article class="specie-card">
         <a class="specie-foto-link" href="${escapeHtml(s.link)}" target="_blank" rel="noopener noreferrer" aria-label="Apri scheda di ${escapeHtml(s.nomeComune)} su iNaturalist">
-          <img src="${escapeHtml(s.fotoUrl)}" alt="${escapeHtml(s.nomeComune)} (${escapeHtml(s.nomeScientifico)})" loading="lazy" decoding="async">
+          <img src="${escapeHtml(s.fotoUrl)}" alt="${escapeHtml(s.nomeComune)} (${escapeHtml(s.nomeScientifico)})" width="400" height="300" loading="lazy" decoding="async">
           <span class="specie-badge specie-${gruppoClasse}">${escapeHtml(s.gruppo)}</span>
         </a>
         <div class="specie-corpo">

@@ -37,7 +37,7 @@ export const WEBCAM = [
 ];
 
 /** Schede del Catalogo generale dei beni culturali (ICCD) associate per nome ai luoghi. */
-const BASE = "http://dati.beniculturali.it/iccd/schede/resource/CulturalInstituteOrSite/";
+const BASE = "https://dati.beniculturali.it/iccd/schede/resource/CulturalInstituteOrSite/";
 export const ICCD = {
   "sant-andrea": { titolo: "Chiesa di S. Andrea", uri: BASE + "S018339_Chiesa_di_S__Andrea" },
   "san-francesco": { titolo: "Chiesa di S. Francesco", uri: BASE + "S018341_Chiesa_di_S__Francesco" },

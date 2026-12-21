@@ -47,7 +47,7 @@ La stessa lista, in forma breve, è `pipeline/src/crediti.mjs` e finisce in `wor
   Citazione richiesta: «© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium».
 - **Copernicus DEM**: Copernicus DEM GLO-30 Public, © DLR e/o Airbus, fornito nell'ambito del programma Copernicus dell'Unione Europea.
   Tile `Copernicus_DSM_COG_10_N41_00_E013_00_DEM`, quote ortometriche EGM2008.
-  https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model
+  https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
 - **Luci notturne**: nessun lampione è inventato. In OpenStreetMap, nell'area di Subiaco (bbox 41.915–41.934 N, 13.078–13.122 E, API OSM consultata il 12 dicembre 2026) non c'è nessun `highway=street_lamp` o `man_made=street_lamp`; le uniche strade con `lit=yes` sono le due way di Piazza del Campo (way/154317289 e way/1337340461), elencate in `web/public/dati/strade-illuminate.json` (© contributori OpenStreetMap, ODbL) ma non più disegnate sulla mappa. Nei dati DBGT usati dal progetto non ci sono pali dell'illuminazione pubblica e non è stato trovato un open data comunale.
   Il bagliore notturno (`web/public/luci-notte.webp`) viene dalla luminosità reale del layer **NASA Black Marble 2016** (VIIRS Day/Night Band, circa 500 m), letto da NASA GIBS (layer `VIIRS_Black_Marble`, WMS EPSG:4326, bbox 41.90–41.95 N, 13.05–13.14 E), interpolato con una gaussiana e riproiettato sulla vista isometrica con il DEM. «We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).» Credito: NASA Earth Observatory / NASA Black Marble. https://earthdata.nasa.gov/gibs
 - **Open-Meteo**: previsioni, alba e tramonto nel viewer, senza chiave. Licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). https://open-meteo.com/
@@ -66,8 +66,8 @@ La stessa lista, in forma breve, è `pipeline/src/crediti.mjs` e finisce in `wor
 - **OpenStreetMap**, relazioni dei percorsi escursionistici e MTB, confine del Parco dei Monti Simbruini (relazione 17278735), sorgenti e fontane, belvedere, grotte, rifugi, cime, parcheggi, bagni pubblici, ricarica: © contributori OpenStreetMap, ODbL. Snapshot del 16 dicembre 2026 (Overpass e API `relation/full`).
 - **iNaturalist**: nomi e conteggi delle specie osservate (qualità «ricerca», entro 8 km), https://www.inaturalist.org/. Le foto sono usate solo con licenza CC0, CC BY 4.0 o CC BY-SA 4.0; ogni foto riporta autore, licenza e link all'osservazione.
 - **OpenCoesione**: progetti localizzati nel comune di Subiaco, API pubblica, licenza CC BY 4.0, https://opencoesione.gov.it/.
-- **Italia Domani – open data PNRR**: dataset «Progetti» e «Localizzazione dei progetti», licenza CC BY 4.0 (estrazione del 13/06/2026), https://www.italiadomani.gov.it/.
-- **ISPRA, piattaforma IdroGEO**: indicatori comunali di pericolosità da frana e idraulica, licenza CC BY 4.0, https://idrogeo.isprambiente.it/.
+- **Italia Domani – open data PNRR**: dataset «Progetti» e «Localizzazione dei progetti», licenza CC BY 4.0 (estrazione del 13/06/2026), https://www.italiadomani.gov.it/it/home.html.
+- **ISPRA, piattaforma IdroGEO**: indicatori comunali di pericolosità da frana e idraulica, licenza CC BY 4.0, https://idrogeo.isprambiente.it/app/.
 - **ISTAT**: popolazione residente al 1° gennaio (flusso 22_289), licenza CC BY 4.0, https://esploradati.istat.it/.
 - **Dipartimento della Protezione Civile**: classificazione sismica dei comuni (maggio 2025), https://rischi.protezionecivile.gov.it/it/sismico/attivita/classificazione-sismica/.
 - **INGV**: bollettino sismico in diretta (FDSN Web Services, eventi entro 25 km da Subiaco), CC BY 4.0, https://terremoti.ingv.it/.

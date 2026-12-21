@@ -24,12 +24,12 @@ const INTERVALLO_ISS_MS = 12000;
 const INTERVALLO_SAT_MS = 2000;
 const INTERVALLO_INTERP_MS = 100;
 
-export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayoutPannelli }) {
+export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayoutPannelli, suApertura }) {
   const btn = document.querySelector("#apri-live");
   const pannello = document.querySelector("#pannello-live");
   const strato = document.querySelector("#strato-live");
   if (!btn || !pannello || !strato) {
-    return { disegna: () => {}, aggiornaRegione: () => {}, attivo: () => false };
+    return { disegna: () => {}, aggiornaRegione: () => {}, attivo: () => false, chiudiPannello: () => {} };
   }
 
   const btnChiudi = pannello.querySelector("#chiudi-live");
@@ -91,7 +91,9 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
   }
 
   function apriPannello(aperto) {
+    const eraAperto = st.pannelloAperto;
     st.pannelloAperto = Boolean(aperto);
+    if (st.pannelloAperto && !eraAperto && typeof suApertura === "function") suApertura();
     pannello.hidden = !st.pannelloAperto;
     btn.setAttribute("aria-expanded", String(st.pannelloAperto));
     if (st.pannelloAperto) disegnaPannello();
@@ -613,6 +615,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
   return {
     attivo: () => st.attivo,
     disegna: () => disegnaMappa(),
+    chiudiPannello: () => apriPannello(false),
     aggiornaRegione: () => {
       st.selezionato = null;
       interpBus.clear();

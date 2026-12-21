@@ -190,11 +190,13 @@ export function oraBreve(iso) {
  * Issue nuova, senza token. GitHub legge titolo e corpo dalla query.
  * Le coordinate sono i pixel d'arte al centro della vista e la tile sotto quel punto.
  */
-export function urlSegnalazione({ x, y, zoom, tile, fonte }) {
-  const title = "Errore nel viewer di Subiaco";
+export function urlSegnalazione({ x, y, zoom, tile, fonte, regione }) {
+  const nomeRegione = regione === "monte-livata" ? "Monte Livata" : "Subiaco";
+  const title = `Errore nel viewer di ${nomeRegione}`;
   const body = [
     "Segnalazione dal viewer.",
     "",
+    `Regione: ${nomeRegione}`,
     `Vista: #@${Math.round(x)},${Math.round(y)},${Number(zoom).toFixed(2)}`,
     `Tile: ${tile.z}/${tile.x}/${tile.y}`,
     `Sorgente: ${fonte}`,

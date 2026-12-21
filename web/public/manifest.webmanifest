@@ -1,7 +1,7 @@
 {
   "name": "Subiaco Isometrica",
   "short_name": "Subiaco",
-  "description": "Mappa isometrica dipinta del centro di Subiaco (RM).",
+  "description": "Mappa isometrica dipinta di Subiaco (RM), Monte Livata e dei Monti Simbruini.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

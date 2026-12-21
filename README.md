@@ -18,7 +18,7 @@ Per vederlo online: nel repository, **Settings → Pages → Source: GitHub Acti
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) (© contributori OpenStreetMap, ODbL)
 - Carta Tecnica Regionale della Regione Lazio
 - [ESA WorldCover](https://esa-worldcover.org/)
-- [Copernicus DEM](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model)
+- [Copernicus DEM](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)
 - Schede dei luoghi con dati aperti, al passaggio del mouse o al tocco sugli edifici (dettaglio in [docs/dati-aperti.md](docs/dati-aperti.md)): INGV DBMI15 v4.0 (CC BY 4.0), bollettini di criticità del Dipartimento della Protezione Civile (CC BY 4.0), NASA GIBS (neve VIIRS), ISPRA Carta Geologica d'Italia 1:100.000 (CC BY 4.0), ICCD, Wikidata (CC0), Wikimedia Commons (licenza per file), Ministero della Salute, MIM e MIMIT (IODL 2.0), livata.it, webcam RAMSAT e Vedetta (solo collegamento)
 - Simboli sugli edifici, sentieri e Parco dei Monti Simbruini, natura, servizi pratici e dati del Comune: OpenStreetMap (ODbL), iNaturalist (foto solo CC0, CC BY, CC BY-SA), OpenCoesione e Italia Domani PNRR (CC BY 4.0), ISPRA IdroGEO (CC BY 4.0), ISTAT (CC BY 4.0), classificazione sismica della Protezione Civile
 

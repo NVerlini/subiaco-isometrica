@@ -420,8 +420,8 @@ button { font: inherit; color: inherit; }
 @media (max-width: 720px) {
   #testata { flex-wrap: wrap; max-width: calc(100vw - 24px); row-gap: 2px; }
   #testata h1 { width: 100%; }
-  #meteo { top: 88px !important; }
-  #luoghi { top: 88px !important; }
+  #meteo { top: var(--sotto-testata, 107px) !important; }
+  #luoghi { top: var(--sotto-testata, 107px) !important; max-height: calc(100% - var(--sotto-testata, 107px) - 132px); }
   #testata button { padding: 4px 6px; font-size: 12.5px; }
   #selettore-luce { top: auto; bottom: calc(var(--altezza-crediti, 24px) + 64px); right: auto; left: 12px; }
   #azioni-basso { right: 58px; }
@@ -617,10 +617,15 @@ body.regione-livata #scheda { z-index: 25; }
   #meteo { width: min(236px, calc(100vw - 24px)); }
   body.regione-livata #meteo { width: min(290px, calc(100vw - 24px)); }
   body:not(.regione-livata) #selettore-luce { top: var(--sotto-meteo, 72px); transition: top 0.18s ease; }
+  #scheda, #timbri { top: var(--sotto-destra, 120px); max-height: calc(100% - var(--sotto-destra, 120px) - 80px); }
 }
-/* Tablet: la testata è larga quanto lo schermo, il meteo scende sotto di essa. */
+/* Tablet: la testata resta dentro il viewport, meteo ed elenco scendono sotto di essa. */
 @media (min-width: 721px) and (max-width: 1100px) {
+  #testata { max-width: calc(100vw - 24px); flex-wrap: wrap; gap: 4px 6px; padding: 5px 8px 5px 10px; }
+  #testata h1 { font-size: 15.5px; }
+  #testata button { padding: 4px 6px; font-size: 12.5px; }
   #meteo { top: var(--sotto-testata, 72px); }
+  #luoghi { top: var(--sotto-testata, 72px); max-height: calc(100% - var(--sotto-testata, 72px) - 70px); }
 }
 @media (max-width: 720px) {
   #meteo { top: var(--sotto-testata, 107px) !important; }
@@ -928,9 +933,9 @@ body.regione-livata #scheda { z-index: 25; }
 /* --- Pannello «Natura e Area Protetta» --- */
 #natura {
   right: 12px;
-  top: 164px;
+  top: var(--sotto-destra, 164px);
   width: min(470px, calc(100vw - 24px));
-  max-height: calc(100% - 260px);
+  max-height: calc(100% - var(--sotto-destra, 164px) - 80px);
   padding: 16px 18px 18px;
   z-index: 4;
 }

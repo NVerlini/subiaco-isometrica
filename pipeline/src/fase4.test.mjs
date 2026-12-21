@@ -107,6 +107,17 @@ test("la segnalazione apre un'issue senza token e con la vista", () => {
   assert.match(corpo, /Sorgente: demo/);
   assert.equal(url.searchParams.has("token"), false);
   assert.equal(/authorization|bearer|api_key/i.test(url.href), false);
+
+  const urlLivata = new URL(urlSegnalazione({
+    x: 100,
+    y: -200,
+    zoom: 5,
+    tile: { z: 4, x: 1, y: -1 },
+    fonte: "dipinta",
+    regione: "monte-livata",
+  }));
+  assert.equal(urlLivata.searchParams.get("title"), "Errore nel viewer di Monte Livata");
+  assert.match(urlLivata.searchParams.get("body"), /Regione: Monte Livata/);
 });
 
 test("giorno e notte seguono alba e tramonto, il meteo non chiede una chiave", () => {
