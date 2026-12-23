@@ -20,7 +20,9 @@ import { formattaStatoImpianti } from "../../pipeline/src/impianti-livata.mjs";
 import { urlTerremotiIngv, leggiTerremotiIngv } from "../../pipeline/src/dati-extra.mjs";
 import { ICONE, defsSimboli, latoSimbolo, zoomSimbolo, svgSimbolo, simboliSenzaSovrapposizioni, ZOOM_SENTIERI } from "./simboli.mjs";
 import { creaControlloLive } from "./live-ui.mjs";
+import { valutaPosizioneGps, testoFuoriMappa, testoUv, riepilogoPollini } from "./gps.mjs";
 import { inizializzaNatura } from "./natura.mjs";
+import { svgProfilo, creaGpx, nomeFileGpx, formatTempo } from "./sentieri-profilo.mjs";
 import {
   leggiLinguaIniziale, salvaLingua, applicaLinguaDom, t,
   traduciCategoria, traduciSezione, traduciGrado, traduciAriaEtichetta, traduciMeteoTesto, traduciNeveSintesi, traduciFonte,
@@ -189,7 +191,7 @@ function disegnaGiro() {
 
 function disegna() {
   document.body.classList.toggle("lontano", sv.zoom < 5.6);
-  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaSentieri(); disegnaPiste(); disegnaSimboli(); disegnaEvidenza(); controlloLive.disegna();
+  disegnaTessere(); disegnaCornice(); disegnaPin(); disegnaGiro(); disegnaSentieri(); disegnaPiste(); disegnaSimboli(); disegnaEvidenza(); controlloLive.disegna(); disegnaGps();
 }
 
 /* Simboli statici sugli edifici e tracciati tratteggiati di sentieri e Parco: nessuna animazione. */
@@ -554,6 +556,7 @@ function apriScheda(luogo) {
   scheda.querySelector(".timbro").hidden = Boolean(luogo.senzaTimbro);
   if (!luogo.senzaTimbro) aggiornaRiquadroTimbro(luogo);
   disegnaDati(scheda.querySelector(".dati-aperti"), luogo.dati ?? sv.info?.schede?.[luogo.id], { terremoti: sv.info?.terremoti, terremotiRecenti: sv.terremotiRecenti, oggi: sv.oggi, meteoLivata: sv.meteoLivata, neveLive: sv.neveLive, apri: (id) => apriInfo(id) });
+  disegnaProfiloSentiero(luogo.id);
   scheda.scrollTop = 0;
   const fonte = scheda.querySelector(".fonte-scheda a");
   fonte.href = luogo.fonte ?? "https://www.openstreetmap.org/";
@@ -571,6 +574,45 @@ function apriScheda(luogo) {
   }
   for (const pin of pinStrato.querySelectorAll(".pin")) pin.classList.toggle("aperto", pin.dataset.id === luogo.id);
   disegnaEvidenza();
+}
+/* Sentieri e montagna: statistiche dal DEM, profilo altimetrico SVG e download GPX (offline, nessun file in più). */
+let sentieriDem = null;
+function caricaSentieriDem() {
+  sentieriDem ??= fetch("dati/sentieri-dem.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  return sentieriDem;
+}
+async function disegnaProfiloSentiero(id) {
+  const box = scheda.querySelector(".profilo-sentiero");
+  if (!/^sentiero-\d+$/.test(id ?? "")) { box.hidden = true; box.replaceChildren(); return; }
+  const dati = await caricaSentieriDem();
+  if (sv.aperto !== id) return;
+  const s = dati?.sentieri?.[sv.regione === "monte-livata" ? "monte-livata" : "subiaco"]?.[id];
+  if (!s) { box.hidden = true; box.replaceChildren(); return; }
+  const lang = sv.lingua;
+  const km = (x) => (lang === "en" ? x.toFixed(1) : x.toFixed(1).replace(".", ","));
+  const pillole = [
+    [t("sentLunghezza", lang), km(s.lunghezzaKm) + " km"],
+    [t("sentDislivello", lang), "+" + s.dislivelloPosM + " m / −" + s.dislivelloNegM + " m"],
+    [t("sentQuota", lang), s.quotaMinM + "–" + s.quotaMaxM + " m"],
+    [t("sentTempo", lang), formatTempo(s.tempoMin, lang)],
+  ];
+  box.innerHTML = "<h3></h3><ul class=\"sent-pillole\"></ul>" + svgProfilo(s.profilo, { lang, quotaMin: s.quotaMinM, quotaMax: s.quotaMaxM }) + "<p class=\"sent-nota\"></p><button type=\"button\" class=\"sent-gpx\"></button>";
+  box.querySelector("h3").textContent = t("sentProfilo", lang);
+  const ul = box.querySelector(".sent-pillole");
+  for (const [k, v] of pillole) { const li = document.createElement("li"); li.innerHTML = "<small></small><b></b>"; li.querySelector("small").textContent = k; li.querySelector("b").textContent = v; ul.appendChild(li); }
+  box.querySelector(".sent-nota").textContent = t("sentNotaTempo", lang);
+  const btn = box.querySelector(".sent-gpx");
+  btn.textContent = "⤓ " + t("sentScaricaGpx", lang);
+  btn.setAttribute("aria-label", t("sentScaricaGpxAria", lang) + ": " + s.nome);
+  btn.addEventListener("click", () => {
+    const gpx = creaGpx({ nome: s.nome, descrizione: dati.fonte, link: "https://www.openstreetmap.org/relation/" + id.split("-")[1], tratti: s.traccia });
+    const url = URL.createObjectURL(new Blob([gpx], { type: "application/gpx+xml" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = nomeFileGpx(s.regione, s.nome); a.hidden = true;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  });
+  box.hidden = false;
 }
 function aggiornaRiquadroTimbro(luogo, testo) {
   const timbri = leggiTimbri();
@@ -680,9 +722,9 @@ function fermaGiro() {
 
 /* Condivisione */
 let timerAvviso = 0;
-function mostraAvviso(testo) {
+function mostraAvviso(testo, durataMs = 2200) {
   avviso.textContent = testo; avviso.hidden = false;
-  clearTimeout(timerAvviso); timerAvviso = setTimeout(() => { avviso.hidden = true; }, 2200);
+  clearTimeout(timerAvviso); timerAvviso = setTimeout(() => { avviso.hidden = true; }, durataMs);
 }
 async function condividi() {
   const url = location.href;
@@ -970,8 +1012,8 @@ function disegnaAria() {
       const rigaUv = document.createElement("div");
       rigaUv.className = "aria-extra";
       const b = document.createElement("b");
-      b.textContent = "UV";
-      rigaUv.append(b, " " + r.uv.testo);
+      b.textContent = sv.lingua === "en" ? "UV index" : "Indice UV";
+      rigaUv.append(b, " " + (testoUv(r.uv.attuale, r.uv.max, sv.lingua)?.testo ?? r.uv.testo));
       box.appendChild(rigaUv);
     }
     if (r.pollini) {
@@ -979,7 +1021,7 @@ function disegnaAria() {
       rigaPol.className = "aria-extra";
       const b = document.createElement("b");
       b.textContent = t("pollini", sv.lingua);
-      rigaPol.append(b, " " + r.pollini.testo);
+      rigaPol.append(b, " " + riepilogoPollini(sv.aria?.[id]?.pollini, sv.lingua).testo);
       box.appendChild(rigaPol);
     }
     const fonte = document.createElement("div");
@@ -1136,6 +1178,7 @@ $("#apri-giro").addEventListener("click", () => { if (sv.giro >= 0) fermaGiro();
 $("#cambia-lingua")?.addEventListener("click", () => {
   sv.lingua = salvaLingua(sv.lingua === "en" ? "it" : "en");
   applicaLinguaDom(sv.lingua);
+  statoBtnGps(false);
   aggiornaBottoneGiro();
   if (sv.regione === "monte-livata") {
     const eff = stagioneEffettiva(sv.stagione, sv.neveLive);
@@ -1152,6 +1195,7 @@ $("#cambia-lingua")?.addEventListener("click", () => {
   else disegnaMeteoSubiaco();
   controlloNatura?.aggiornaLingua(sv.lingua);
   controlloLive.aggiornaLingua?.(sv.lingua);
+  if (!scheda.hidden && sv.aperto) disegnaProfiloSentiero(sv.aperto);
   aggiornaLayoutPannelli();
 });
 aggiornaBottoneGiro();
@@ -1200,6 +1244,80 @@ aggiornaAltezzaCrediti();
 $("#zoom-piu").addEventListener("click", () => zoomDi(1));
 $("#zoom-meno").addEventListener("click", () => zoomDi(-1));
 $("#zoom-casa").addEventListener("click", vistaIntera);
+$("#gps")?.addEventListener("click", attivaGps);
+
+/* --- GPS «La mia posizione»: punto blu pulsante ancorato alle coordinate, con anello di accuratezza. --- */
+const stratoGps = $("#strato-gps");
+const btnGps = $("#gps");
+let gpsInCorso = false;
+function disegnaGps() {
+  if (!stratoGps) return;
+  const g = sv.gps;
+  if (!g || g.regione !== sv.regione || !sv.world) { stratoGps.replaceChildren(); return; }
+  if (!stratoGps.firstChild) {
+    const anello = document.createElement("div"); anello.className = "gps-anello";
+    const punto = document.createElement("div"); punto.className = "gps-punto";
+    stratoGps.append(anello, punto);
+  }
+  const quota = (sv.quote && quotaDa(sv.quote, g.lat, g.lon)) ?? 420;
+  const rv = regioneVista(sv.world);
+  const p = pixelLuogo(rv, { lat: g.lat, lon: g.lon, quotaOrtometrica: quota });
+  const dLon = 100 / (111320 * Math.cos((g.lat * Math.PI) / 180));
+  const p2 = pixelLuogo(rv, { lat: g.lat, lon: g.lon + dLon, quotaOrtometrica: quota });
+  const [sx, sy] = schermo(p.x, p.y);
+  const [sx2, sy2] = schermo(p2.x, p2.y);
+  const pxM = Math.hypot(sx2 - sx, sy2 - sy) / 100;
+  const raggio = Math.max(14, Math.min(220, (g.accuratezza ?? 30) * pxM));
+  const [anello, punto] = stratoGps.children;
+  anello.style.width = anello.style.height = (raggio * 2).toFixed(1) + "px";
+  anello.style.left = anello.style.top = "0";
+  anello.style.transform = "translate(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px) translate(-50%,-50%)";
+  punto.style.transform = "translate(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px)";
+}
+function statoBtnGps(carica) {
+  if (!btnGps) return;
+  btnGps.classList.toggle("carica", carica);
+  btnGps.setAttribute("aria-busy", String(carica));
+  btnGps.setAttribute("aria-pressed", String(Boolean(sv.gps)));
+  const et = t("gps", sv.lingua);
+  btnGps.setAttribute("aria-label", et); btnGps.title = et;
+}
+async function attivaGps() {
+  if (gpsInCorso) return;
+  if (sv.gps) { sv.gps = null; statoBtnGps(false); disegna(); mostraAvviso(t("gpsSpento", sv.lingua)); return; }
+  if (!("geolocation" in navigator)) { mostraAvviso(t("gpsNonSupp", sv.lingua), 5000); return; }
+  gpsInCorso = true; statoBtnGps(true); mostraAvviso(t("gpsCarica", sv.lingua), 10000);
+  let pos = null;
+  try {
+    pos = await new Promise((ok, ko) => navigator.geolocation.getCurrentPosition(ok, ko, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }));
+  } catch (e) {
+    gpsInCorso = false; statoBtnGps(false);
+    mostraAvviso(t(e?.code === 1 ? "gpsNegato" : "gpsTimeout", sv.lingua), 6000);
+    return;
+  }
+  try {
+    const { latitude: lat, longitude: lon, accuracy } = pos.coords;
+    const v = valutaPosizioneGps(lat, lon, sv.regione);
+    if (v.esito === "mappa") {
+      if (v.cambia) await cambiaRegione(v.regione);
+      sv.gps = { lat, lon, accuratezza: accuracy, regione: v.regione };
+      const quota = (sv.quote && quotaDa(sv.quote, lat, lon)) ?? 420;
+      const p = pixelLuogo(regioneVista(sv.world), { lat, lon, quotaOrtometrica: quota });
+      centraSu(p.x, p.y, Math.max(sv.zoom, 6.8));
+      mostraAvviso(t("gpsTrovato", sv.lingua), 3000);
+    } else if (v.esito === "fuori") {
+      sv.gps = null;
+      mostraAvviso(testoFuoriMappa(v.distanzaKm, v.cardinale, sv.lingua), 7000);
+    } else {
+      mostraAvviso(t("gpsTimeout", sv.lingua), 6000);
+    }
+  } catch {
+    mostraAvviso(t("gpsTimeout", sv.lingua), 6000);
+  } finally {
+    gpsInCorso = false; statoBtnGps(false); disegna();
+  }
+}
+statoBtnGps(false);
 vista.addEventListener("pointerdown", suPuntatore);
 vista.addEventListener("pointermove", muovi);
 vista.addEventListener("pointerup", rilascia);

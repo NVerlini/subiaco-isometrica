@@ -28,7 +28,8 @@ const SHELL_ASSETS = [
   "./dati/area.json",
   "./dati/cornice.json",
   "./dati/quote.json",
-  "./dati/oggi.json"
+  "./dati/oggi.json",
+  "./dati/sentieri-dem.json"
 ];
 
 self.addEventListener("install", (event) => {

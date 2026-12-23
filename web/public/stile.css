@@ -259,7 +259,8 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
 }
 
-#zoom button:last-child { border-bottom: 0; font-size: 17px; }
+#zoom button:last-child { border-bottom: 0; }
+#zoom-casa { font-size: 17px !important; }
 #zoom button:hover { background: #e8dccb; }
 
 #segnala {
@@ -642,6 +643,16 @@ body.regione-livata #scheda { z-index: 25; }
 }
 
 #strato-live { z-index: 2; }
+#strato-gps { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
+.gps-anello { position: absolute; left: 0; top: 0; border-radius: 50%; background: rgba(37, 116, 235, 0.12); border: 1.5px solid rgba(37, 116, 235, 0.45); transform: translate(-50%, -50%); }
+.gps-punto { position: absolute; left: 0; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #2574eb; border: 2.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.gps-punto::after { content: ""; position: absolute; inset: -2.5px; border-radius: 50%; border: 2px solid #2574eb; animation: gps-pulsa 1.8s ease-out infinite; }
+@keyframes gps-pulsa { from { transform: scale(1); opacity: .8; } to { transform: scale(3.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gps-punto::after { animation: none; opacity: 0; } }
+#gps { display: grid; place-items: center; color: #4a3a2e; }
+#gps[aria-pressed="true"] { color: #2574eb; }
+#gps.carica svg { animation: gps-gira 1s linear infinite; }
+@keyframes gps-gira { to { transform: rotate(360deg); } }
 .live-sottostrato-bus { z-index: 2; }
 .live-sottostrato-cielo { z-index: 3; }
 .live-sottostrato-bordi { z-index: 3; }
@@ -1354,3 +1365,20 @@ body.regione-livata #scheda { z-index: 25; }
   position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); max-width: min(92vw, 420px);
   padding: 10px 14px; font-size: 13px; text-align: center; pointer-events: none; z-index: 6;
 }
+
+/* Sentieri e montagna: statistiche, profilo altimetrico e GPX */
+#scheda .profilo-sentiero { margin: 4px 0 10px; padding: 10px; border: 1px solid #d8cdbb; border-radius: 10px; background: #f8f3ea; }
+#scheda .profilo-sentiero h3 { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muschio); }
+#scheda .sent-pillole { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+#scheda .sent-pillole li { min-width: 0; background: #efe6d6; border-radius: 8px; padding: 5px 8px; font-size: 12px; line-height: 1.25; }
+#scheda .sent-pillole small { display: block; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: #5c564e; }
+#scheda .sent-pillole b { display: block; color: var(--inchiostro); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#scheda .profilo-svg { display: block; width: 100%; height: auto; margin: 2px 0 6px; }
+#scheda .profilo-svg .area { fill: rgba(47, 74, 58, 0.22); }
+#scheda .profilo-svg .curva { fill: none; stroke: var(--muschio); stroke-width: 1.8; stroke-linejoin: round; }
+#scheda .profilo-svg .asse { stroke: #b9a98f; stroke-width: 1; }
+#scheda .profilo-svg .griglia { stroke: #d8cdbb; stroke-width: 0.8; stroke-dasharray: 3 3; }
+#scheda .profilo-svg .etq { font-size: 10px; fill: #5c564e; font-family: inherit; }
+#scheda .profilo-sentiero .sent-nota { font-size: 11px; color: #5c564e; margin: 0 0 6px; }
+#scheda .profilo-sentiero button.sent-gpx { display: inline-flex; align-items: center; gap: 6px; background: var(--bosco); color: var(--carta); border: 0; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; }
+#scheda .profilo-sentiero button.sent-gpx:hover, #scheda .profilo-sentiero button.sent-gpx:focus-visible { background: var(--muschio); outline: 2px solid var(--terracotta); outline-offset: 2px; }

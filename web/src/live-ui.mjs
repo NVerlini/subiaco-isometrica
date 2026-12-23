@@ -9,6 +9,7 @@
 import { pixelLuogo, regioneVista } from "./vista.mjs";
 import { normalizzaLingua, t } from "./lingua.mjs";
 import { quotaDa } from "./contenuti.mjs";
+import { cardinaleLingua } from "./gps.mjs";
 import {
   URL_COTRAL_LIVE, URL_ISS_LIVE, HEADER_BUSONE_BROWSER,
   LUNGHEZZA_BUS_M, APERTURA_ISS_M, APERTURA_SAT_M,
@@ -286,7 +287,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
       if (r.nome && r.distanzaKm != null) {
         const km = Math.round(r.distanzaKm).toLocaleString(lingua === "en" ? "en-US" : "it-IT");
         const testa = sel.id === "iss" ? t("liveFuoriIss", lingua) : (lingua === "en" ? "Bus " : "Il bus ") + r.nome + t("liveFuoriBusMid", lingua);
-        mostraAvviso(testa + km + t("liveFuoriKm", lingua) + r.cardinale + ".");
+        mostraAvviso(testa + km + t("liveFuoriKm", lingua) + cardinaleLingua(r.cardinale, lingua) + ".");
       } else {
         mostraAvviso(t("liveSatSceso", lingua));
       }
@@ -343,7 +344,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
             const meta = document.createElement("span");
             const parti = [];
             if (b.inMappa) parti.push(t("liveBusInMappa", lingua));
-            else parti.push(numeroIt(b.distanzaKm, 1) + " km " + b.cardinale);
+            else parti.push((lingua === "en" ? String(Math.round(b.distanzaKm * 10) / 10) : numeroIt(b.distanzaKm, 1)) + " km " + cardinaleLingua(b.cardinale, lingua));
             if (b.velocitaKmh) parti.push(b.velocitaKmh + " km/h");
             if (b.ora) parti.push(b.ora);
             meta.textContent = parti.join(" · ");
@@ -391,12 +392,12 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
           riga.className = "live-dati";
           const parti = [];
           if (iss.altKm != null) parti.push(t("liveIssQuota", lingua) + " " + Math.round(iss.altKm) + " km");
-          if (iss.velKmh != null) parti.push(Math.round(iss.velKmh).toLocaleString("it-IT") + " km/h");
+          if (iss.velKmh != null) parti.push(Math.round(iss.velKmh).toLocaleString(lingua === "en" ? "en-US" : "it-IT") + " km/h");
           if (iss.visibilita) parti.push(iss.visibilita);
           riga.textContent = parti.join(" · ");
           const dist = document.createElement("p");
           dist.className = "live-sotto";
-          dist.textContent = t("liveIssDistanzaPre", lingua) + Math.round(iss.distanzaKm).toLocaleString(lingua === "en" ? "en-US" : "it-IT") + " km " + iss.cardinale + t("liveIssDistanzaMid", lingua) + obs.nome;
+          dist.textContent = t("liveIssDistanzaPre", lingua) + Math.round(iss.distanzaKm).toLocaleString(lingua === "en" ? "en-US" : "it-IT") + " km " + cardinaleLingua(iss.cardinale, lingua) + t("liveIssDistanzaMid", lingua) + obs.nome;
           const btIss = document.createElement("button");
           btIss.type = "button";
           btIss.className = "live-voce live-voce-iss";
@@ -444,7 +445,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
             nome.textContent = s.nome;
             const meta = document.createElement("span");
             const alt = s.altKm != null ? " · " + Math.round(s.altKm) + " km" : "";
-            meta.textContent = Math.round(s.elevazione) + "° " + s.cardinale + alt + (s.sopraTesta ? " · sopra la testa" : "");
+            meta.textContent = Math.round(s.elevazione) + "° " + cardinaleLingua(s.cardinale, lingua) + alt + (s.sopraTesta ? t("liveSopraTesta", lingua) : "");
             const btSat = document.createElement("button");
             btSat.type = "button";
             btSat.className = "live-sat-bottone";
@@ -542,9 +543,9 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
         if (st.selezionato?.tipo === "bus" && st.selezionato.id === b.id) {
           const parti = [];
           if (b.velocitaKmh) parti.push(b.velocitaKmh + " km/h");
-          if (b.fermata) parti.push("Verso " + b.fermata);
-          if (b.ora) parti.push("Agg. " + b.ora);
-          disegnaScheda(b.nomeLinea, parti.join(" · ") || "In corsa", pr.x, pr.y, w);
+          if (b.fermata) parti.push(t("liveVerso", lingua) + b.fermata);
+          if (b.ora) parti.push(t("liveAgg", lingua) + b.ora);
+          disegnaScheda(b.nomeLinea, parti.join(" · ") || t("liveInCorsa", lingua), pr.x, pr.y, w);
         }
       }
     }
@@ -640,11 +641,11 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
         el.classList.toggle("live-evidenza", evidenziato("cielo", o.chiave));
 
         if (st.selezionato?.tipo === "cielo" && st.selezionato.id === o.chiave) {
-          const parti = [Math.round(o.elevazione) + "° " + o.cardinale];
-          if (o.altKm != null) parti.push("Quota " + Math.round(o.altKm) + " km");
+          const parti = [Math.round(o.elevazione) + "° " + cardinaleLingua(o.cardinale, lingua)];
+          if (o.altKm != null) parti.push(t("liveQuota", lingua) + Math.round(o.altKm) + " km");
           if (o.velKmh != null) parti.push(Math.round(o.velKmh).toLocaleString("it-IT") + " km/h");
           if (o.visibilita) parti.push(o.visibilita);
-          disegnaScheda(o.tipo === "iss" ? "Stazione Spaziale Internazionale (ISS)" : o.nome, parti.join(" · "), pr.x, pr.y, w);
+          disegnaScheda(o.tipo === "iss" ? t("liveIssNome", lingua) : o.nome, parti.join(" · "), pr.x, pr.y, w);
         }
       }
     }

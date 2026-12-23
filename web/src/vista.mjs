@@ -390,7 +390,7 @@ export function urlAria(punti = METEO) {
   return "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + lat +
     "&longitude=" + lon +
     "&current=" + campi +
-    "&hourly=uv_index&forecast_days=1&timezone=Europe%2FRome";
+    "&hourly=uv_index&daily=uv_index_max&forecast_days=1&timezone=Europe%2FRome";
 }
 
 const numeroAria = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
@@ -407,7 +407,8 @@ export function leggiAria(risposta, punti = METEO) {
       ? item.hourly.uv_index.filter((v) => typeof v === "number" && Number.isFinite(v) && v >= 0)
       : [];
     const uv = numeroAria(c.uv_index);
-    const uvMax = hourlyUv.length ? Math.round(Math.max(...hourlyUv) * 10) / 10 : null;
+    const uvDay = numeroAria(item?.daily?.uv_index_max?.[0]);
+    const uvMax = uvDay != null ? Math.round(uvDay * 10) / 10 : hourlyUv.length ? Math.round(Math.max(...hourlyUv) * 10) / 10 : null;
     const polliniObj = {};
     let haPollini = false;
     for (const [k] of NOMI_POLLINI) {
