@@ -1,0 +1,8 @@
+name = "subiaco-isometrica-mcp"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Nessun secret richiesto: server MCP in sola lettura, piano gratuito Cloudflare Workers.
+[vars]
+DATI_BASE = "https://nverlini.github.io/subiaco-isometrica/"

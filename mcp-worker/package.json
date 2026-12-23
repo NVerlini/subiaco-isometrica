@@ -1,0 +1,12 @@
+{
+  "name": "subiaco-isometrica-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Server MCP read-only di Subiaco Isometrica per Cloudflare Workers",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  }
+}
