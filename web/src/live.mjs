@@ -913,9 +913,83 @@ export function interpolaPosizione(stato, oraMs) {
   };
 }
 
+export const URL_AEREI_LIVE = "https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/api/aerei";
+
+const numeroFinito = (v) => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+/** Nome mostrato di un aereo: nominativo del volo, altrimenti codice ICAO in maiuscolo. */
+export function nomeAereo(a) {
+  const cs = typeof a?.callsign === "string" ? a.callsign.trim() : "";
+  if (cs) return cs;
+  return String(a?.icao ?? "").trim().toUpperCase();
+}
+
+/**
+ * Analizza la risposta di /api/aerei ({ fonte, aggiornato, conteggio, aerei }).
+ * Distanza e direzione sono calcolate da Subiaco; inMappa indica se l'aereo sorvola la mappa dipinta della regione attiva.
+ * Restituisce null se la risposta non ha il formato atteso.
+ */
+export function analizzaAerei(dato, regione = "subiaco", opt = {}) {
+  const lista = Array.isArray(dato?.aerei) ? dato.aerei : null;
+  if (!lista) return null;
+  const limite = opt.limite ?? 40;
+  const bbox = bboxPer(regione);
+  const S = OSSERVATORI.subiaco;
+  const visti = new Set();
+  const tutti = [];
+  for (const a of lista) {
+    const lat = numeroFinito(a?.lat), lon = numeroFinito(a?.lon);
+    if (lat === null || lon === null || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    const icao = String(a?.icao ?? "").trim().toLowerCase();
+    const id = icao || nomeAereo(a);
+    if (!id || visti.has(id)) continue;
+    visti.add(id);
+    const dist = distanzaKm(S.lat, S.lon, lat, lon);
+    const az = azimutGradi(S.lat, S.lon, lat, lon);
+    const rotta = numeroFinito(a?.rotta);
+    const quota = numeroFinito(a?.quotaM);
+    const vel = numeroFinito(a?.velocitaKmh);
+    tutti.push({
+      id,
+      icao,
+      callsign: typeof a?.callsign === "string" && a.callsign.trim() ? a.callsign.trim() : null,
+      nome: nomeAereo(a) || id.toUpperCase(),
+      tipo: typeof a?.tipo === "string" && a.tipo.trim() ? a.tipo.trim().toUpperCase() : null,
+      lat,
+      lon,
+      quotaM: quota === null ? null : Math.round(quota),
+      velocitaKmh: vel === null ? null : Math.round(vel),
+      rotta: rotta === null ? null : ((rotta % 360) + 360) % 360,
+      distanzaKm: dist,
+      azimut: az,
+      cardinale: direzioneCardinale(az),
+      inMappa: nelBbox(lat, lon, bbox),
+    });
+  }
+  tutti.sort((x, y) => x.distanzaKm - y.distanzaKm);
+  const lista2 = tutti.slice(0, limite);
+  return {
+    fonte: typeof dato?.fonte === "string" ? dato.fonte : "",
+    aggiornato: typeof dato?.aggiornato === "string" ? dato.aggiornato : null,
+    tutti: lista2,
+    inMappa: lista2.filter((a) => a.inMappa),
+  };
+}
+
+/** Testo distanza + direzione da Subiaco, localizzato (es. "12,4 km SO" / "12.4 km SW"). */
+export function testoDistanzaAereo(a, lingua = "it", cardinaleFn = (c) => c) {
+  if (!a || !Number.isFinite(a.distanzaKm)) return "";
+  const km = lingua === "en" ? a.distanzaKm.toFixed(1) : numeroIt(a.distanzaKm, 1);
+  return km + " km " + cardinaleFn(a.cardinale ?? "", lingua);
+}
+
 /**
  * Risolve dove mostrare sulla mappa un elemento selezionato nel pannello «Dal vivo».
- * sel: { tipo: "bus", id } | { tipo: "cielo", id: "iss" | "sat_<norad>" }
+ * sel: { tipo: "bus", id } | { tipo: "cielo", id: "iss" | "sat_<norad>" } | { tipo: "aereo", id }
  * Esiti: "mappa" (posizione geografica nella mappa), "cielo" (proiezione sulla volta celeste
  * dell'osservatore), "fuori" (fuori mappa / sotto l'orizzonte: solo distanza e direzione), "assente".
  */
@@ -926,6 +1000,12 @@ export function risolviBersaglioLive(sel, stato = {}, regione = "subiaco") {
     if (!b) return { esito: "assente" };
     if (b.inMappa) return { esito: "mappa", nome: b.nomeLinea, lat: b.latStrada ?? b.lat, lon: b.lonStrada ?? b.lon, quotaExtra: 0, zoomMin: 7.2 };
     return { esito: "fuori", nome: b.nomeLinea, distanzaKm: b.distanzaKm ?? null, cardinale: b.cardinale ?? "" };
+  }
+  if (sel.tipo === "aereo") {
+    const a = (stato.aerei?.tutti ?? []).find((x) => String(x.id) === String(sel.id));
+    if (!a) return { esito: "assente" };
+    if (a.inMappa) return { esito: "mappa", nome: a.nome, lat: a.lat, lon: a.lon, quotaExtra: 0, zoomMin: 6.5 };
+    return { esito: "fuori", nome: a.nome, distanzaKm: a.distanzaKm ?? null, cardinale: a.cardinale ?? "" };
   }
   if (sel.tipo === "cielo") {
     if (sel.id === "iss") {

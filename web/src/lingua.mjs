@@ -168,12 +168,12 @@ export const TESTI = {
     naturaPiedePost: "), con fotografie in licenza Creative Commons. Per la tutela della fauna e della flora selvatica non sono mostrate coordinate esatte dei singoli avvistamenti.",
 
     // Pannello Dal vivo
-    liveAria: "Dal vivo: bus Cotral, ISS e satelliti",
+    liveAria: "Dal vivo: bus Cotral, ISS, satelliti e aerei in volo",
     liveChiudiAria: "Chiudi pannello dal vivo",
     liveFiltriAria: "Sorgenti dal vivo",
     liveChipBus: "Bus Cotral",
     liveChipCielo: "ISS e satelliti",
-    livePiede: "Fonti: Cotral via BusOne, Where The ISS At, CelesTrak",
+    livePiede: "Fonti: Cotral via BusOne, Where The ISS At, CelesTrak, adsb.lol",
     liveBusTitolo: "Bus Cotral",
     liveBusErrore: "Feed Cotral temporaneamente non raggiungibile.",
     liveBusCaricamento: "Ricerca bus in corso…",
@@ -208,6 +208,15 @@ export const TESTI = {
     liveFuoriKm: " km verso ",
     liveSatSceso: "Satellite appena sceso sotto l'orizzonte.",
     liveSatNessuno: "Nessun satellite luminoso sopra i 10° in questo istante.",
+    liveAereiTitolo: "Aerei in volo",
+    liveAereiErrore: "Dati degli aerei temporaneamente non disponibili.",
+    liveAereiCaricamento: "Ricerca aerei in corso…",
+    liveAereiNessuno: "Nessun aereo rilevato sopra Subiaco e i Monti Simbruini in questo momento.",
+    liveAereoNome: "Aereo",
+    liveAereoQuotaIgnota: "quota non disponibile",
+    liveFuoriAereoPre: "L'aereo ",
+    liveFuoriAereoMid: " è fuori mappa: ",
+    liveAereoSparito: "Questo aereo non è più rilevato nell'area.",
 
     // Crediti
     creditiBottone: "© OpenStreetMap, Regione Lazio e altri",
@@ -339,12 +348,12 @@ export const TESTI = {
     naturaPiedePost: "), with Creative Commons licensed photographs. To protect wild flora and fauna, exact sighting coordinates are never displayed.",
 
     // Live panel
-    liveAria: "Live: Cotral buses, ISS and satellites",
+    liveAria: "Live: Cotral buses, ISS, satellites and aircraft",
     liveChiudiAria: "Close live panel",
     liveFiltriAria: "Live layers",
     liveChipBus: "Cotral Buses",
     liveChipCielo: "ISS & Satellites",
-    livePiede: "Sources: Cotral via BusOne, Where The ISS At, CelesTrak",
+    livePiede: "Sources: Cotral via BusOne, Where The ISS At, CelesTrak, adsb.lol",
     liveBusTitolo: "Cotral Buses",
     liveBusErrore: "Cotral live feed temporarily unreachable.",
     liveBusCaricamento: "Looking for active buses…",
@@ -379,6 +388,15 @@ export const TESTI = {
     liveFuoriKm: " km to the ",
     liveSatSceso: "Satellite has just dropped below the horizon.",
     liveSatNessuno: "No bright satellites above 10° right now.",
+    liveAereiTitolo: "Live aircraft",
+    liveAereiErrore: "Aircraft data temporarily unavailable.",
+    liveAereiCaricamento: "Looking for aircraft…",
+    liveAereiNessuno: "No aircraft detected over Subiaco and the Simbruini Mountains right now.",
+    liveAereoNome: "Aircraft",
+    liveAereoQuotaIgnota: "altitude unavailable",
+    liveFuoriAereoPre: "Aircraft ",
+    liveFuoriAereoMid: " is off the map: ",
+    liveAereoSparito: "This aircraft is no longer detected in the area.",
 
     // Credits
     creditiBottone: "© OpenStreetMap, Regione Lazio & others",

@@ -654,6 +654,7 @@ body.regione-livata #scheda { z-index: 25; }
 #gps.carica svg { animation: gps-gira 1s linear infinite; }
 @keyframes gps-gira { to { transform: rotate(360deg); } }
 .live-sottostrato-bus { z-index: 2; }
+.live-sottostrato-aerei { z-index: 3; }
 .live-sottostrato-cielo { z-index: 3; }
 .live-sottostrato-bordi { z-index: 3; }
 .live-sottostrato-scheda { z-index: 4; }
@@ -856,6 +857,7 @@ body.regione-livata #scheda { z-index: 25; }
 
 /* Autobus Cotral in scala reale (12 m), integrato nel diorama dipinto senza aloni adesivi */
 .live-bus,
+.live-aereo,
 .live-cielo-ogg {
   position: absolute;
   left: 0;
@@ -872,6 +874,7 @@ body.regione-livata #scheda { z-index: 25; }
 }
 
 .live-bus .iso-bus-svg,
+.live-aereo svg,
 .live-cielo-ogg svg {
   display: block;
   transition: transform 0.16s ease;
@@ -879,6 +882,8 @@ body.regione-livata #scheda { z-index: 25; }
 
 .live-bus:hover .iso-bus-svg,
 .live-bus.aperto .iso-bus-svg,
+.live-aereo:hover svg,
+.live-aereo.aperto svg,
 .live-cielo-ogg:hover svg {
   transform: scale(1.12);
 }
@@ -905,7 +910,9 @@ body.regione-livata #scheda { z-index: 25; }
 .live-bus:hover .live-etichetta-hover,
 .live-bus:focus-visible .live-etichetta-hover,
 .live-cielo-ogg:hover .live-etichetta-hover,
-.live-cielo-ogg:focus-visible .live-etichetta-hover {
+.live-cielo-ogg:focus-visible .live-etichetta-hover,
+.live-aereo:hover .live-etichetta-hover,
+.live-aereo:focus-visible .live-etichetta-hover {
   opacity: 1;
 }
 
@@ -1382,3 +1389,7 @@ body.regione-livata #scheda { z-index: 25; }
 #scheda .profilo-sentiero .sent-nota { font-size: 11px; color: #5c564e; margin: 0 0 6px; }
 #scheda .profilo-sentiero button.sent-gpx { display: inline-flex; align-items: center; gap: 6px; background: var(--bosco); color: var(--carta); border: 0; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; }
 #scheda .profilo-sentiero button.sent-gpx:hover, #scheda .profilo-sentiero button.sent-gpx:focus-visible { background: var(--muschio); outline: 2px solid var(--terracotta); outline-offset: 2px; }
+
+/* Aerei in volo: sagoma vista dall'alto ruotata lungo la rotta */
+.live-aereo svg { filter: drop-shadow(0 3px 2px rgba(20, 16, 12, 0.28)); }
+.live-aereo:focus-visible { outline: 2px solid #0057a8; outline-offset: 1px; border-radius: 50%; }

@@ -1,6 +1,7 @@
 import { SITO, SERVER_INFO, PROTOCOLLI, PROTOCOLLO_DEFAULT } from "./config.mjs";
 import { TOOLS, creaTools, ErroreParametri } from "./tools.mjs";
 import { creaCache, ErroreUpstream } from "./upstream.mjs";
+import { rispostaAerei } from "./aerei.mjs";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -9,14 +10,52 @@ const CORS = {
   "access-control-expose-headers": "mcp-session-id, mcp-protocol-version",
   "access-control-max-age": "86400",
 };
+/** Intestazioni di sicurezza applicate a ogni risposta. */
+export const SICUREZZA = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "permissions-policy": "geolocation=(), camera=(), microphone=()",
+  "x-frame-options": "DENY",
+};
+/** Limite del corpo delle richieste POST su /mcp (64 KiB). */
+export const MAX_CORPO_BYTE = 64 * 1024;
+
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", ...CORS } });
 const errRpc = (id, code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+
+function conSicurezza(res) {
+  const h = new Headers(res.headers);
+  for (const [k, v] of Object.entries(SICUREZZA)) h.set(k, v);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
+/** Legge il corpo come testo rispettando il limite in byte; null se troppo grande. */
+async function leggiCorpoLimitato(request, max) {
+  const dichiarato = Number(request.headers.get("content-length"));
+  if (Number.isFinite(dichiarato) && dichiarato > max) return null;
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const pezzi = [];
+  let totale = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totale += value.byteLength;
+    if (totale > max) { try { await reader.cancel(); } catch {} return null; }
+    pezzi.push(value);
+  }
+  const buf = new Uint8Array(totale);
+  let off = 0;
+  for (const p of pezzi) { buf.set(p, off); off += p.byteLength; }
+  return new TextDecoder().decode(buf);
+}
 
 export function metadati() {
   return {
     nome: SERVER_INFO.name, versione: SERVER_INFO.version, protocollo: "MCP Streamable HTTP",
     protocolVersion: PROTOCOLLO_DEFAULT, endpoint: "/mcp", sola_lettura: true,
     tools: TOOLS.map((t) => t.name), mappa: SITO, llms: SITO + "llms.txt", catalogo: SITO + "dati/agenti.json",
+    api: { aerei: "/api/aerei" },
   };
 }
 
@@ -38,7 +77,7 @@ export function creaServer({ fetchFn = (...a) => fetch(...a), base = SITO, cache
           protocolVersion: PROTOCOLLI.includes(chiesto) ? chiesto : PROTOCOLLO_DEFAULT,
           capabilities: { tools: { listChanged: false } },
           serverInfo: SERVER_INFO,
-          instructions: "Server in sola lettura di Subiaco Isometrica: luoghi, sentieri con metriche DEM, meteo/aria/UV/pollini, bus Cotral live e biodiversità dei Monti Simbruini. Mappa: " + SITO,
+          instructions: "Server in sola lettura di Subiaco Isometrica: luoghi, sentieri con metriche DEM, meteo/aria/UV/pollini, bus Cotral live, aerei in volo e biodiversità dei Monti Simbruini. Mappa: " + SITO,
         } };
       }
       case "ping": return { jsonrpc: "2.0", id, result: {} };
@@ -59,18 +98,25 @@ export function creaServer({ fetchFn = (...a) => fetch(...a), base = SITO, cache
     }
   }
 
-  return async function fetchHandler(request) {
+  async function instrada(request) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
       return json(url.pathname === "/health" ? { stato: "ok", ...metadati() } : metadati());
     }
+    if (url.pathname === "/api/aerei" || url.pathname === "/api/aerei/") {
+      if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD, OPTIONS", ...CORS } });
+      const r = await rispostaAerei({ fetchFn, cache }, CORS);
+      return request.method === "HEAD" ? new Response(null, { status: r.status, headers: r.headers }) : r;
+    }
     if (url.pathname === "/mcp") {
       if (request.method === "GET") return new Response(null, { status: 405, headers: { allow: "POST, OPTIONS", ...CORS } });
       if (request.method === "DELETE") return new Response(null, { status: 405, headers: CORS });
       if (request.method !== "POST") return new Response(null, { status: 405, headers: CORS });
+      const testo = await leggiCorpoLimitato(request, MAX_CORPO_BYTE);
+      if (testo === null) return json({ ...errRpc(null, -32600, "Richiesta troppo grande (massimo 64 KiB)"), errore: "Richiesta troppo grande" }, 413);
       let corpo;
-      try { corpo = JSON.parse(await request.text()); } catch { return json(errRpc(null, -32700, "JSON non valido"), 400); }
+      try { corpo = JSON.parse(testo); } catch { return json(errRpc(null, -32700, "JSON non valido"), 400); }
       if (Array.isArray(corpo)) {
         if (!corpo.length) return json(errRpc(null, -32600, "Batch vuoto"), 400);
         const r = (await Promise.all(corpo.map(gestisci))).filter(Boolean);
@@ -80,6 +126,10 @@ export function creaServer({ fetchFn = (...a) => fetch(...a), base = SITO, cache
       return r ? json(r) : new Response(null, { status: 202, headers: CORS });
     }
     return json({ errore: "Non trovato", ...metadati() }, 404);
+  }
+
+  return async function fetchHandler(request) {
+    return conSicurezza(await instrada(request));
   };
 }
 

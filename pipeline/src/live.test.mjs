@@ -456,3 +456,77 @@ test("lingua: testi «mostra sulla mappa» presenti in IT ed EN", async () => {
     assert.ok(t(k, "it") && t(k, "en") && t(k, "it") !== t(k, "en"), k);
   }
 });
+
+test("analizzaAerei: normalizza la risposta di /api/aerei, distanza e direzione da Subiaco, in mappa per regione", async () => {
+  const { analizzaAerei, nomeAereo, testoDistanzaAereo, URL_AEREI_LIVE, nelBbox, bboxPer } = await import("../../web/src/live.mjs");
+  assert.match(URL_AEREI_LIVE, /^https:\/\/subiaco-isometrica-mcp\.nicolaverlini\.workers\.dev\/api\/aerei$/);
+  const dato = { fonte: "adsb.lol (ODbL)", aggiornato: "2026-12-23T22:00:00Z", conteggio: 5, aerei: [
+    { icao: "4d220b", callsign: "RYR36KC", lat: 41.849, lon: 12.727, quotaM: 11278, velocitaKmh: 844, rotta: 137, tipo: "B738", distanzaKm: 31.7 },
+    { icao: "AA0001", callsign: null, lat: 41.9225, lon: 13.1, quotaM: 3000, velocitaKmh: 400, rotta: 370, tipo: null },
+    { icao: "bb0002", callsign: "  ", lat: "x", lon: 13.1 },
+    { icao: "cc0003", callsign: "ITY1", lat: 41.9455, lon: 13.168, quotaM: null, velocitaKmh: null, rotta: null, tipo: "a320" },
+    { icao: "aa0001", callsign: "DUP", lat: 41.92, lon: 13.1 },
+  ] };
+  const r = analizzaAerei(dato, "subiaco");
+  assert.equal(r.tutti.length, 3);
+  assert.equal(r.fonte, "adsb.lol (ODbL)");
+  const ids = r.tutti.map((a) => a.id);
+  assert.deepEqual([...ids].sort(), ["4d220b", "aa0001", "cc0003"]);
+  assert.deepEqual(r.tutti.map((a) => a.distanzaKm), [...r.tutti.map((a) => a.distanzaKm)].sort((a, b) => a - b));
+  const centro = r.tutti.find((a) => a.id === "aa0001");
+  assert.equal(centro.nome, "AA0001", "senza nominativo si usa il codice ICAO");
+  assert.equal(centro.inMappa, nelBbox(41.9225, 13.1, bboxPer("subiaco")));
+  assert.equal(centro.inMappa, true);
+  assert.ok(Math.abs(centro.rotta - 10) < 1e-9);
+  const liv = r.tutti.find((a) => a.id === "cc0003");
+  assert.equal(liv.tipo, "A320");
+  assert.equal(liv.quotaM, null);
+  assert.equal(liv.inMappa, false, "Monte Livata non è nella mappa di Subiaco");
+  const rl = analizzaAerei(dato, "monte-livata");
+  assert.equal(rl.tutti.find((a) => a.id === "cc0003").inMappa, true);
+  assert.deepEqual(rl.inMappa.map((a) => a.id), ["cc0003"]);
+  const lontano = r.tutti.find((a) => a.id === "4d220b");
+  assert.ok(lontano.distanzaKm > 28 && lontano.distanzaKm < 34);
+  assert.ok(["O", "SO"].includes(lontano.cardinale), lontano.cardinale);
+  assert.equal(nomeAereo({ callsign: " RYR1 ", icao: "abcdef" }), "RYR1");
+  assert.equal(nomeAereo({ callsign: null, icao: "abcdef" }), "ABCDEF");
+  assert.equal(testoDistanzaAereo(lontano, "it", (c, l) => (l === "en" && c === "O" ? "W" : c)), lontano.distanzaKm.toFixed(1).replace(".", ",") + " km " + lontano.cardinale);
+  assert.match(testoDistanzaAereo({ distanzaKm: 12.44, cardinale: "O" }, "en", () => "W"), /^12\.4 km W$/);
+  assert.equal(analizzaAerei(null), null);
+  assert.equal(analizzaAerei({ errore: "x", aerei: "no" }), null);
+  assert.deepEqual(analizzaAerei({ aerei: [] }).tutti, []);
+});
+
+test("risolviBersaglioLive: aereo in mappa, fuori mappa e scomparso", async () => {
+  const { risolviBersaglioLive } = await import("../../web/src/live.mjs");
+  const stato = { aerei: { tutti: [
+    { id: "aa0001", nome: "AA0001", inMappa: true, lat: 41.9225, lon: 13.1 },
+    { id: "4d220b", nome: "RYR36KC", inMappa: false, distanzaKm: 31.7, cardinale: "O" },
+  ] } };
+  const dentro = risolviBersaglioLive({ tipo: "aereo", id: "aa0001" }, stato);
+  assert.deepEqual([dentro.esito, dentro.lat, dentro.lon, dentro.nome], ["mappa", 41.9225, 13.1, "AA0001"]);
+  const fuori = risolviBersaglioLive({ tipo: "aereo", id: "4d220b" }, stato);
+  assert.deepEqual([fuori.esito, fuori.distanzaKm, fuori.cardinale, fuori.nome], ["fuori", 31.7, "O", "RYR36KC"]);
+  assert.equal(risolviBersaglioLive({ tipo: "aereo", id: "zz" }, stato).esito, "assente");
+  assert.equal(risolviBersaglioLive({ tipo: "aereo", id: "aa0001" }, {}).esito, "assente");
+});
+
+test("aerei: testi IT/EN, sagoma SVG ruotata e sezione nel pannello Dal vivo", async () => {
+  const { t } = await import("../../web/src/lingua.mjs");
+  for (const k of ["liveAereiTitolo", "liveAereiErrore", "liveAereiCaricamento", "liveAereiNessuno", "liveAereoNome", "liveAereoQuotaIgnota", "liveFuoriAereoPre", "liveFuoriAereoMid", "liveAereoSparito"]) {
+    assert.ok(t(k, "it") && t(k, "en") && t(k, "it") !== t(k, "en"), k);
+  }
+  assert.equal(t("liveAereiTitolo", "it"), "Aerei in volo");
+  assert.equal(t("liveAereiTitolo", "en"), "Live aircraft");
+  assert.doesNotMatch(t("liveAereiNessuno", "en") + t("liveAereiErrore", "en"), /\b(aerei|volo|non)\b/);
+  const { svgAereo } = await import("../../web/src/live-illustrazioni.mjs");
+  const svg = svgAereo(135, 30);
+  assert.match(svg, /^<svg/);
+  assert.match(svg, /rotate\(135\.0 32 32\)/);
+  assert.match(svg, /width="30\.0"/);
+  const html = readFileSync(path.join(ROOT, "web/public/index.html"), "utf8");
+  assert.match(html, /id="live-aerei"/);
+  const ui = readFileSync(path.join(ROOT, "web/src/live-ui.mjs"), "utf8");
+  assert.match(ui, /URL_AEREI_LIVE/);
+  assert.doesNotMatch(ui, /console\.(error|warn)/);
+});

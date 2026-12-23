@@ -8,6 +8,11 @@
 - [Guida completa](https://nverlini.github.io/subiaco-isometrica/llms-full.txt): tutti i luoghi, biodiversità e area protetta in Markdown
 - [Catalogo JSON per agenti IA](https://nverlini.github.io/subiaco-isometrica/dati/agenti.json): catalogo strutturato (schemaVersion 1.0)
 
+## Server MCP
+- [Endpoint MCP](https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp): server Model Context Protocol in sola lettura (Streamable HTTP, POST JSON-RPC 2.0)
+- [Stato del server](https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/health): metadati e strumenti disponibili
+- Strumenti: cerca_luoghi, dettaglio_luogo, meteo_e_aria, bus_cotral_live, biodiversita_e_area_protetta, aerei_live
+
 ## Dati aperti
 - [Biodiversità](https://nverlini.github.io/subiaco-isometrica/dati/biodiversita.json): 29 specie curate da iNaturalist
 - [Luoghi di Subiaco](https://nverlini.github.io/subiaco-isometrica/dati/info.json): schede, fonti e foto con licenza

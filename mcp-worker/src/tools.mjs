@@ -1,5 +1,6 @@
 import { SITO, ZONE, POLLINI, TTL, URL_COTRAL_LIVE, HEADER_BUSONE } from "./config.mjs";
-import { fetchJson } from "./upstream.mjs";
+import { fetchJson, ErroreUpstream } from "./upstream.mjs";
+import { datiAereiCondivisi, ErroreAerei, MAX_AEREI } from "./aerei.mjs";
 
 export class ErroreParametri extends Error {}
 
@@ -58,6 +59,15 @@ export const TOOLS = [
       sezione: { type: "string", enum: ["specie", "area-protetta", "tutto"], default: "tutto" },
       zona: { type: "string", enum: ["subiaco", "monte-livata"] },
       gruppo: { type: "string", enum: ["flora", "fauna", "funghi"] },
+    } },
+    annotations: ANN,
+  },
+  {
+    name: "aerei_live",
+    title: "Aerei in volo",
+    description: "Aerei in volo ora entro 35 miglia nautiche da Subiaco e dai Monti Simbruini (ADS-B aperto: adsb.lol, riserva adsb.fi), con nominativo, tipo, quota in metri, velocità, rotta e distanza da Subiaco, dal più vicino.",
+    inputSchema: { type: "object", additionalProperties: false, properties: {
+      limite: { type: "integer", minimum: 1, maximum: 40, default: 20 },
     } },
     annotations: ANN,
   },
@@ -207,6 +217,18 @@ export function creaTools({ fetchFn = fetch, cache, base = SITO }) {
         fonte: "Cotral GTFS-RT via BusOne", aggiornato: new Date().toISOString(), totaleFeed: feed?.entity?.length ?? 0,
         conteggio: bus.length, bus: bus.slice(0, limite),
         nota: bus.length ? undefined : "Nessun bus Cotral in movimento nell'area in questo momento.",
+      };
+    },
+    async aerei_live({ limite = 20 }) {
+      let d;
+      try { d = await datiAereiCondivisi({ fetchFn, cache }); } catch (e) {
+        if (e instanceof ErroreAerei) throw new ErroreUpstream(e.message, "ADS-B");
+        throw e;
+      }
+      const aerei = d.aerei.slice(0, Math.min(limite, MAX_AEREI));
+      return {
+        fonte: d.fonte, aggiornato: d.aggiornato, raggioMigliaNautiche: 35, conteggio: aerei.length, aerei,
+        nota: aerei.length ? undefined : "Nessun aereo rilevato nell'area in questo momento.",
       };
     },
     async biodiversita_e_area_protetta({ sezione = "tutto", zona, gruppo }) {

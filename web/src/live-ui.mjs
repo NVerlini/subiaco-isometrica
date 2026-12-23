@@ -11,20 +11,24 @@ import { normalizzaLingua, t } from "./lingua.mjs";
 import { quotaDa } from "./contenuti.mjs";
 import { cardinaleLingua } from "./gps.mjs";
 import {
-  URL_COTRAL_LIVE, URL_ISS_LIVE, HEADER_BUSONE_BROWSER,
+  URL_COTRAL_LIVE, URL_ISS_LIVE, HEADER_BUSONE_BROWSER, URL_AEREI_LIVE,
   LUNGHEZZA_BUS_M, APERTURA_ISS_M, APERTURA_SAT_M,
   osservatorePer, distanzaKm, classificaBusCotral, analizzaIss, preparaSatelliti, calcolaSatelliti,
   calcolaRottaBus, preparaReteStradale, scalaBusZoom, agganciaStrada, calcolaPercorsoStradale,
   interpolaLungoStrada, interpolaAngolo, scalaMetriInPixel, coordVoltaCeleste, numeroIt, risolviBersaglioLive,
+  analizzaAerei, testoDistanzaAereo,
 } from "./live.mjs";
 import {
-  svgBusIsometrico, svgIss, svgSatellite,
+  svgBusIsometrico, svgIss, svgSatellite, svgAereo,
 } from "./live-illustrazioni.mjs";
 
 const INTERVALLO_BUS_MS = 18000;
 const INTERVALLO_ISS_MS = 12000;
 const INTERVALLO_SAT_MS = 2000;
 const INTERVALLO_INTERP_MS = 100;
+const INTERVALLO_AEREI_MS = 15000;
+const TIMEOUT_AEREI_MS = 20000;
+const DIMENSIONE_AEREO_PX = 30;
 
 export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayoutPannelli, suApertura }) {
   const btn = document.querySelector("#apri-live");
@@ -41,11 +45,14 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
   const boxBus = pannello.querySelector("#live-bus");
   const boxIss = pannello.querySelector("#live-iss");
   const boxSat = pannello.querySelector("#live-sat");
+  const boxAerei = pannello.querySelector("#live-aerei");
 
   const stratoBus = document.createElement("div");
   stratoBus.className = "live-sottostrato live-sottostrato-bus";
   const stratoCielo = document.createElement("div");
   stratoCielo.className = "live-sottostrato live-sottostrato-cielo";
+  const stratoAerei = document.createElement("div");
+  stratoAerei.className = "live-sottostrato live-sottostrato-aerei";
   const stratoScheda = document.createElement("div");
   stratoScheda.className = "live-sottostrato live-sottostrato-scheda";
   const avviso = document.createElement("div");
@@ -53,13 +60,14 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
   avviso.setAttribute("role", "status");
   avviso.setAttribute("aria-live", "polite");
   avviso.hidden = true;
-  strato.replaceChildren(stratoBus, stratoCielo, stratoScheda, avviso);
+  strato.replaceChildren(stratoBus, stratoAerei, stratoCielo, stratoScheda, avviso);
   let timerAvviso = null;
   let timerEvidenza = null;
   const DURATA_EVIDENZA_MS = 7000;
 
   const nodiBus = new Map();
   const nodiCielo = new Map();
+  const nodiAerei = new Map();
   const posizioniBusPrec = new Map();
   const interpBus = new Map();
 
@@ -77,18 +85,24 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     erroreIss: false,
     cielo: null,
     erroreSat: false,
+    aereiDati: null,
+    aerei: null,
+    erroreAerei: false,
+    mostraAerei: true,
     selezionato: null,
     evidenza: null,
     timerBus: null,
     timerIss: null,
     timerSat: null,
+    timerAerei: null,
     timerInterp: null,
   };
 
   function aggiornaBadgeBottone() {
     const nBus = st.mostraBus ? (st.bus?.tutti?.length ?? 0) : 0;
     const nSat = st.mostraCielo ? (st.cielo?.totaleOrizzonte ?? 0) : 0;
-    const tot = nBus + nSat;
+    const nAerei = st.mostraAerei ? (st.aerei?.tutti?.length ?? 0) : 0;
+    const tot = nBus + nSat + nAerei;
     let badge = btn.querySelector(".live-conteggio");
     if (tot > 0) {
       if (!badge) {
@@ -250,6 +264,30 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     disegnaMappa();
   }
 
+  function ricalcolaAerei() {
+    if (st.aereiDati) st.aerei = analizzaAerei(st.aereiDati, sv.regione);
+  }
+
+  async function aggiornaAerei() {
+    if (!st.attivo || !st.mostraAerei) return;
+    try {
+      const r = await fetch(URL_AEREI_LIVE, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_AEREI_MS) });
+      if (!r.ok) throw new Error(String(r.status));
+      const dato = await r.json();
+      const ris = analizzaAerei(dato, sv.regione);
+      if (!ris) throw new Error("formato");
+      st.aereiDati = dato;
+      st.aerei = ris;
+      st.erroreAerei = false;
+    } catch {
+      // Sorgente esterna non raggiungibile: degradazione silenziosa (nessun errore in console).
+      st.erroreAerei = true;
+    }
+    aggiornaBadgeBottone();
+    if (st.pannelloAperto) disegnaPannello();
+    disegnaMappa();
+  }
+
   function aggiornaSatelliti() {
     if (!st.attivo || !st.mostraCielo || !st.satelliti?.length) return;
     st.cielo = calcolaSatelliti(st.satelliti, new Date(), sv.regione, { minElevazione: 10, minElevazioneCielo: 25, limite: 5 });
@@ -286,8 +324,12 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
       st.selezionato = null;
       if (r.nome && r.distanzaKm != null) {
         const km = Math.round(r.distanzaKm).toLocaleString(lingua === "en" ? "en-US" : "it-IT");
-        const testa = sel.id === "iss" ? t("liveFuoriIss", lingua) : (lingua === "en" ? "Bus " : "Il bus ") + r.nome + t("liveFuoriBusMid", lingua);
+        const testa = sel.id === "iss" ? t("liveFuoriIss", lingua)
+          : sel.tipo === "aereo" ? t("liveFuoriAereoPre", lingua) + r.nome + t("liveFuoriAereoMid", lingua)
+          : (lingua === "en" ? "Bus " : "Il bus ") + r.nome + t("liveFuoriBusMid", lingua);
         mostraAvviso(testa + km + t("liveFuoriKm", lingua) + cardinaleLingua(r.cardinale, lingua) + ".");
+      } else if (sel.tipo === "aereo") {
+        mostraAvviso(t("liveAereoSparito", lingua));
       } else {
         mostraAvviso(t("liveSatSceso", lingua));
       }
@@ -460,6 +502,58 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
         }
       }
     }
+    disegnaSezioneAerei();
+  }
+
+  function dettagliAereo(a) {
+    const parti = [];
+    if (a.tipo) parti.push(a.tipo);
+    if (a.quotaM != null) parti.push(a.quotaM.toLocaleString(lingua === "en" ? "en-US" : "it-IT") + " m");
+    else parti.push(t("liveAereoQuotaIgnota", lingua));
+    if (a.velocitaKmh != null) parti.push(a.velocitaKmh + " km/h");
+    if (a.inMappa) parti.push(t("liveBusInMappa", lingua));
+    parti.push(testoDistanzaAereo(a, lingua, cardinaleLingua));
+    return parti;
+  }
+
+  function disegnaSezioneAerei() {
+    if (!boxAerei) return;
+    boxAerei.hidden = !st.mostraAerei;
+    if (!st.mostraAerei) return;
+    boxAerei.replaceChildren();
+    const h = document.createElement("h3");
+    h.textContent = t("liveAereiTitolo", lingua);
+    boxAerei.appendChild(h);
+    const nota = (testo) => {
+      const p = document.createElement("p");
+      p.className = "live-nota";
+      p.textContent = testo;
+      boxAerei.appendChild(p);
+    };
+    if (!st.aerei && st.erroreAerei) return nota(t("liveAereiErrore", lingua));
+    if (!st.aerei) return nota(t("liveAereiCaricamento", lingua));
+    if (st.aerei.tutti.length === 0) return nota(t("liveAereiNessuno", lingua));
+    const ul = document.createElement("ul");
+    ul.className = "live-lista live-lista-aerei";
+    for (const a of st.aerei.tutti.slice(0, 10)) {
+      const li = document.createElement("li");
+      const bt = document.createElement("button");
+      bt.type = "button";
+      bt.className = "live-voce live-voce-aereo" + (a.inMappa ? " in-mappa" : "");
+      bt.dataset.liveId = a.id;
+      const nome = document.createElement("strong");
+      nome.textContent = a.nome;
+      const meta = document.createElement("span");
+      meta.textContent = dettagliAereo(a).join(" · ");
+      bt.append(nome, meta);
+      bt.setAttribute("aria-label", t("liveAereoNome", lingua) + " " + a.nome + " · " + meta.textContent + " — " + t("liveMostraMappa", lingua));
+      aggiungiMira(bt);
+      bt.addEventListener("click", () => focalizza({ tipo: "aereo", id: a.id }));
+      li.appendChild(bt);
+      ul.appendChild(li);
+    }
+    boxAerei.appendChild(ul);
+    if (st.erroreAerei) nota(t("liveAereiErrore", lingua));
   }
 
   function disegnaScheda(titolo, dettagli, x, y, w) {
@@ -551,6 +645,49 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     }
     for (const [id, el] of nodiBus) {
       if (!busVisti.has(id)) { el.remove(); nodiBus.delete(id); }
+    }
+
+    // 1b. Aerei in volo sopra la mappa dipinta, ruotati lungo la rotta
+    const aereiVisti = new Set();
+    if (st.mostraAerei && st.aerei) {
+      for (const a of st.aerei.inMappa) {
+        const pr = proiettaPunto(a.lat, a.lon, obs.quotaM);
+        if (!pr || pr.x < -60 || pr.y < -60 || pr.x > w + 60 || pr.y > h + 60) continue;
+        aereiVisti.add(a.id);
+        const angSchermo = ((((a.rotta ?? 0) - headingDeg) % 360) + 360) % 360;
+        let el = nodiAerei.get(a.id);
+        if (!el) {
+          el = document.createElement("button");
+          el.type = "button";
+          el.className = "live-aereo";
+          el.dataset.liveId = a.id;
+          el.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const gia = st.selezionato?.tipo === "aereo" && st.selezionato.id === a.id;
+            st.selezionato = gia ? null : { tipo: "aereo", id: a.id };
+            if (!gia) st.evidenza = { tipo: "aereo", id: a.id, fino: Date.now() + DURATA_EVIDENZA_MS };
+            disegnaMappa();
+          });
+          stratoAerei.appendChild(el);
+          nodiAerei.set(a.id, el);
+        }
+        const rotKey = String(Math.round(angSchermo / 3) * 3);
+        if (el.dataset.rot !== rotKey) {
+          el.dataset.rot = rotKey;
+          el.innerHTML = svgAereo(angSchermo, DIMENSIONE_AEREO_PX) + '<span class="live-etichetta-hover"></span>';
+          el.querySelector(".live-etichetta-hover").textContent = a.nome;
+        }
+        el.setAttribute("aria-label", t("liveAereoNome", lingua) + " " + a.nome);
+        el.style.transform = "translate(" + pr.x.toFixed(1) + "px," + pr.y.toFixed(1) + "px) translate(-50%,-50%)";
+        el.classList.toggle("aperto", st.selezionato?.tipo === "aereo" && st.selezionato.id === a.id);
+        el.classList.toggle("live-evidenza", evidenziato("aereo", a.id));
+        if (st.selezionato?.tipo === "aereo" && st.selezionato.id === a.id) {
+          disegnaScheda(t("liveAereoNome", lingua) + " " + a.nome, dettagliAereo(a).join(" · "), pr.x, pr.y, w);
+        }
+      }
+    }
+    for (const [id, el] of nodiAerei) {
+      if (!aereiVisti.has(id)) { el.remove(); nodiAerei.delete(id); }
     }
 
     // 2. ISS (109 m) e satelliti (~16 m) ancorati in coordinate mondo della mappa (si muovono con pan e zoom!)
@@ -677,7 +814,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
   });
 
   vista.addEventListener("pointerdown", (ev) => {
-    if (st.selezionato && !ev.target.closest(".live-bus, .live-cielo-ogg, .live-scheda")) {
+    if (st.selezionato && !ev.target.closest(".live-bus, .live-cielo-ogg, .live-aereo, .live-scheda")) {
       st.selezionato = null;
       st.evidenza = null;
       disegnaMappa();
@@ -689,6 +826,8 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
     aggiornaSatelliti();
     aggiornaBus();
     aggiornaIss();
+    aggiornaAerei();
+    st.timerAerei = setInterval(aggiornaAerei, INTERVALLO_AEREI_MS);
     st.timerBus = setInterval(aggiornaBus, INTERVALLO_BUS_MS);
     st.timerIss = setInterval(aggiornaIss, INTERVALLO_ISS_MS);
     st.timerSat = setInterval(aggiornaSatelliti, INTERVALLO_SAT_MS);
@@ -710,6 +849,8 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
       aggiornaSatelliti();
       aggiornaBus();
       aggiornaIss();
+      ricalcolaAerei();
+      aggiornaBadgeBottone();
     },
   };
 }

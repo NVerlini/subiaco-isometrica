@@ -7,6 +7,9 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUB = path.join(ROOT, "web/public");
 const BASE = "https://nverlini.github.io/subiaco-isometrica/";
+export const MCP_URL = "https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp";
+export const MCP_HEALTH_URL = "https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/health";
+export const MCP_TOOLS = ["cerca_luoghi", "dettaglio_luogo", "meteo_e_aria", "bus_cotral_live", "biodiversita_e_area_protetta", "aerei_live"];
 const leggi = (f) => JSON.parse(readFileSync(path.join(PUB, "dati", f), "utf8"));
 
 // Esclusi: attività commerciali private
@@ -53,7 +56,11 @@ export function costruisciCatalogo() {
       licenza: "Dati aperti in sola lettura; ogni fonte mantiene la propria licenza (OpenStreetMap ODbL, Wikidata CC0, Wikimedia Commons e iNaturalist con licenza per file).",
       aggiornatoIl: [info.generato, livata.generato, bio.aggiornatoIl].sort().at(-1),
       guide: { llms: BASE + "llms.txt", llmsFull: BASE + "llms-full.txt" },
-      mcpPlannedTools: ["cerca_luoghi", "dettaglio_luogo", "meteo_e_aria", "bus_cotral_live", "biodiversita_e_area_protetta"],
+      mcp: {
+        url: MCP_URL, health: MCP_HEALTH_URL, trasporto: "Streamable HTTP", protocollo: "JSON-RPC 2.0",
+        solaLettura: true, tools: MCP_TOOLS,
+      },
+      mcpPlannedTools: MCP_TOOLS,
     },
     regioni: [
       { id: "subiaco", nome: "Subiaco e Valle dell'Aniene", url: BASE, luoghi: conta("subiaco") },
@@ -77,6 +84,7 @@ export function costruisciCatalogo() {
       { id: "aria", descrizione: "Qualità dell'aria e indice UV", fonte: "Open-Meteo Air Quality / CAMS (CC BY 4.0)", url: "https://open-meteo.com/en/docs/air-quality-api" },
       { id: "bus", descrizione: "Autobus Cotral in tempo reale sulle linee per Subiaco", fonte: "Cotral (dati aperti)", url: "https://www.cotralspa.it/" },
       { id: "satelliti", descrizione: "Posizione in tempo reale della Stazione Spaziale Internazionale (ISS)", fonte: "WhereTheISS.at", url: "https://wheretheiss.at/" },
+      { id: "aerei", descrizione: "Aerei in volo in tempo reale sopra Subiaco e i Monti Simbruini", fonte: "adsb.lol / adsb.fi (ADS-B aperto)", url: "https://adsb.lol/" },
     ],
   };
 }
@@ -92,6 +100,10 @@ export function llmsTxt(c) {
     "- [Mappa di Monte Livata](" + BASE + "?regione=monte-livata): Monte Livata e Monti Simbruini",
     "- [Guida completa](" + BASE + "llms-full.txt): tutti i luoghi, biodiversità e area protetta in Markdown",
     "- [Catalogo JSON per agenti IA](" + BASE + "dati/agenti.json): catalogo strutturato (schemaVersion " + c.schemaVersion + ")", "",
+    "## Server MCP",
+    "- [Endpoint MCP](" + MCP_URL + "): server Model Context Protocol in sola lettura (Streamable HTTP, POST JSON-RPC 2.0)",
+    "- [Stato del server](" + MCP_HEALTH_URL + "): metadati e strumenti disponibili",
+    "- Strumenti: " + MCP_TOOLS.join(", "), "",
     "## Dati aperti",
     "- [Biodiversità](" + BASE + "dati/biodiversita.json): " + c.biodiversita.specieCurate + " specie curate da iNaturalist",
     "- [Luoghi di Subiaco](" + BASE + "dati/info.json): schede, fonti e foto con licenza",
@@ -112,7 +124,11 @@ export function llmsTxt(c) {
 
 export function llmsFullTxt(c) {
   const out = ["# Subiaco Isometrica · guida completa", "", "> " + c.progetto.descrizione, "",
-    "Mappa: " + BASE + " · Catalogo JSON: " + BASE + "dati/agenti.json · Aggiornato il " + c.progetto.aggiornatoIl, ""];
+    "Mappa: " + BASE + " · Catalogo JSON: " + BASE + "dati/agenti.json · Aggiornato il " + c.progetto.aggiornatoIl, "",
+    "## Server MCP", "",
+    "- Endpoint MCP (sola lettura, Streamable HTTP): " + MCP_URL,
+    "- Stato del server: " + MCP_HEALTH_URL,
+    "- Strumenti: " + MCP_TOOLS.join(", "), ""];
   for (const r of c.regioni) {
     out.push("## Luoghi · " + r.nome + " (" + r.luoghi + ")", "", "Apri la mappa: " + r.url, "");
     const perCat = new Map();

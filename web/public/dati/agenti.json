@@ -19,12 +19,28 @@
       "llms": "https://nverlini.github.io/subiaco-isometrica/llms.txt",
       "llmsFull": "https://nverlini.github.io/subiaco-isometrica/llms-full.txt"
     },
+    "mcp": {
+      "url": "https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp",
+      "health": "https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/health",
+      "trasporto": "Streamable HTTP",
+      "protocollo": "JSON-RPC 2.0",
+      "solaLettura": true,
+      "tools": [
+        "cerca_luoghi",
+        "dettaglio_luogo",
+        "meteo_e_aria",
+        "bus_cotral_live",
+        "biodiversita_e_area_protetta",
+        "aerei_live"
+      ]
+    },
     "mcpPlannedTools": [
       "cerca_luoghi",
       "dettaglio_luogo",
       "meteo_e_aria",
       "bus_cotral_live",
-      "biodiversita_e_area_protetta"
+      "biodiversita_e_area_protetta",
+      "aerei_live"
     ]
   },
   "regioni": [
@@ -1932,6 +1948,12 @@
       "descrizione": "Posizione in tempo reale della Stazione Spaziale Internazionale (ISS)",
       "fonte": "WhereTheISS.at",
       "url": "https://wheretheiss.at/"
+    },
+    {
+      "id": "aerei",
+      "descrizione": "Aerei in volo in tempo reale sopra Subiaco e i Monti Simbruini",
+      "fonte": "adsb.lol / adsb.fi (ADS-B aperto)",
+      "url": "https://adsb.lol/"
     }
   ]
 }

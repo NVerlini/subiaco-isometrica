@@ -4,6 +4,12 @@
 
 Mappa: https://nverlini.github.io/subiaco-isometrica/ · Catalogo JSON: https://nverlini.github.io/subiaco-isometrica/dati/agenti.json · Aggiornato il 2026-12-19
 
+## Server MCP
+
+- Endpoint MCP (sola lettura, Streamable HTTP): https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp
+- Stato del server: https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/health
+- Strumenti: cerca_luoghi, dettaglio_luogo, meteo_e_aria, bus_cotral_live, biodiversita_e_area_protetta, aerei_live
+
 ## Luoghi · Subiaco e Valle dell'Aniene (140)
 
 Apri la mappa: https://nverlini.github.io/subiaco-isometrica/
@@ -353,6 +359,7 @@ Apri la mappa: https://nverlini.github.io/subiaco-isometrica/?regione=monte-liva
 - Qualità dell'aria e indice UV · fonte: [Open-Meteo Air Quality / CAMS (CC BY 4.0)](https://open-meteo.com/en/docs/air-quality-api)
 - Autobus Cotral in tempo reale sulle linee per Subiaco · fonte: [Cotral (dati aperti)](https://www.cotralspa.it/)
 - Posizione in tempo reale della Stazione Spaziale Internazionale (ISS) · fonte: [WhereTheISS.at](https://wheretheiss.at/)
+- Aerei in volo in tempo reale sopra Subiaco e i Monti Simbruini · fonte: [adsb.lol / adsb.fi (ADS-B aperto)](https://adsb.lol/)
 
 ## Uso
 

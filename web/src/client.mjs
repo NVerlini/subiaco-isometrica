@@ -1089,7 +1089,7 @@ async function caricaAria() {
 /* Puntatori: un dito sposta, due dita fanno pinch. */
 function suPuntatore(ev) {
   if (ev.pointerType === "mouse" && ev.button !== 0) return;
-  if (ev.target.closest(".pannello, a, .live-bus, .live-cielo-ogg, .live-bordo")) return;
+  if (ev.target.closest(".pannello, a, .live-bus, .live-cielo-ogg, .live-aereo, .live-bordo")) return;
   const suPin = Boolean(ev.target.closest(".pin"));
   // Sul pin col mouse vale il clic; col tocco il dito conta per il pinch, senza cattura (il tap resta al pin).
   if (suPin && ev.pointerType === "mouse") return;

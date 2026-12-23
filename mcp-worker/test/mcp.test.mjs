@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { creaServer } from "../src/index.mjs";
 import worker from "../src/index.mjs";
+import { sanitizzaAereo, normalizzaAerei, normalizzaOpenSky, azzeraUltimoBuono } from "../src/aerei.mjs";
+import { creaCache } from "../src/upstream.mjs";
 
 const dati = (f) => JSON.parse(readFileSync(new URL("../../web/public/dati/" + f, import.meta.url), "utf8"));
 const AGENTI = dati("agenti.json"), DEM = dati("sentieri-dem.json"), COTRAL = dati("cotral-subiaco.json");
@@ -43,7 +45,7 @@ test("GET / e /health, OPTIONS CORS", async () => {
     const j = await r.json();
     assert.equal(j.nome, "subiaco-isometrica-mcp");
     assert.match(j.llms, /llms\.txt$/);
-    assert.equal(j.tools.length, 5);
+    assert.equal(j.tools.length, 6);
   }
   const o = await h(new Request("https://x/mcp", { method: "OPTIONS" }));
   assert.equal(o.status, 204);
@@ -61,7 +63,7 @@ test("initialize, notifica, ping, tools/list", async () => {
   assert.equal(n.status, 202);
   assert.deepEqual((await rpc(h, "ping")).result, {});
   const l = (await rpc(h, "tools/list")).result.tools;
-  assert.deepEqual(l.map((t) => t.name).sort(), ["biodiversita_e_area_protetta", "bus_cotral_live", "cerca_luoghi", "dettaglio_luogo", "meteo_e_aria"]);
+  assert.deepEqual(l.map((t) => t.name).sort(), ["aerei_live", "biodiversita_e_area_protetta", "bus_cotral_live", "cerca_luoghi", "dettaglio_luogo", "meteo_e_aria"]);
   for (const t of l) {
     assert.equal(t.inputSchema.type, "object");
     assert.deepEqual(t.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
@@ -185,4 +187,170 @@ test("smoke live: agenti.json pubblico e Open-Meteo", { skip: !LIVE, timeout: 30
   if (m.isError) return t.skip("Open-Meteo non raggiungibile: " + m.content[0].text);
   assert.equal(m.structuredContent.zone.length, 2);
   assert.equal(typeof m.structuredContent.zone[0].meteo.temperaturaC, "number");
+});
+
+const ADSB = { ac: [
+  { hex: "4D220B", flight: "RYR36KC ", t: "b738", alt_baro: 37000, gs: 455.6, track: 359.7, lat: 41.849019, lon: 12.726831, squawk: "1000", r: "9H-QCS" },
+  { hex: "4ca741", flight: "", t: "B738", alt_baro: "ground", gs: 12, track: 90, lat: 41.823927, lon: 13.363207 },
+  { hex: "abc123", flight: "NOPOS  ", lat: null, lon: 13.1 },
+  { hex: "zzz", lat: 41.9, lon: 13.1 },
+  { hex: "aa0001", alt_geom: 10000, lat: 41.93, lon: 13.1 },
+], msg: "No error" };
+const ADSB_FI = { aircraft: [{ hex: "bbbbbb", flight: "ITY123 ", t: "A320", alt_baro: 20000, gs: 400, track: 10, lat: 41.95, lon: 13.2 }] };
+
+const OPENSKY = { time: 1798065104, states: [
+  ["440c32", "EJU79BL ", "Austria", 1798065103, 1798065103, 12.446, 41.6379, 708.66, false, 117.31, 250.53, -0.33, null, 815.34, "1000", false, 0],
+  ["4d2187", "WMT32FE ", "Malta", 1798065104, 1798065104, 12.3154, 41.8998, 10972.8, true, 215.48, 66.8, 0, null, 10995.66, "0216", false, 0],
+  ["4d9999", "LONTANO ", "Italia", 1798065104, 1798065104, 12.30, 41.34, 5000, false, 200, 10, 0, null, 5000, "1000", false, 0],
+] };
+
+function fintoAerei({ lol = "ok", fi = "ok", os = "ko" } = {}) {
+  azzeraUltimoBuono();
+  const chiamate = [];
+  const fetchFn = async (url) => {
+    chiamate.push(url);
+    const modo = url.includes("adsb.lol") ? lol : url.includes("adsb.fi") ? fi : url.includes("opensky") ? os : "nf";
+    if (modo === "ko") return new Response("ko", { status: 503 });
+    if (modo === "rete") throw new TypeError("fetch failed");
+    if (modo === "ok") return new Response(JSON.stringify(url.includes("adsb.lol") ? ADSB : url.includes("opensky") ? OPENSKY : ADSB_FI), { headers: { "content-type": "application/json" } });
+    return new Response("nf", { status: 404 });
+  };
+  return { h: creaServer({ fetchFn, cache: creaCache() }), chiamate };
+}
+const SIC = { "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "permissions-policy": "geolocation=(), camera=(), microphone=()" };
+const verificaSic = (r) => { for (const [k, v] of Object.entries(SIC)) assert.equal(r.headers.get(k), v, k); };
+
+test("intestazioni di sicurezza su ogni risposta", async () => {
+  const { h } = fintoAerei();
+  for (const req of [
+    new Request("https://x/health"), new Request("https://x/"),
+    new Request("https://x/mcp", { method: "OPTIONS" }),
+    new Request("https://x/api/aerei", { method: "OPTIONS" }),
+    new Request("https://x/mcp", { method: "POST", body: "{}" }),
+    new Request("https://x/mcp", { method: "GET" }),
+    new Request("https://x/inesistente"),
+    new Request("https://x/api/aerei"),
+  ]) verificaSic(await h(req));
+});
+
+test("POST /mcp: limite 64 KiB => 413", async () => {
+  const { h } = fintoAerei();
+  const grande = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping", params: { pad: "x".repeat(70 * 1024) } });
+  const r = await h(new Request("https://x/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: grande }));
+  assert.equal(r.status, 413);
+  verificaSic(r);
+  assert.equal((await r.json()).error.code, -32600);
+  const ok = await h(new Request("https://x/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping", params: { pad: "x".repeat(60 * 1024) } }) }));
+  assert.equal(ok.status, 200);
+  // anche senza content-length (stream) il limite è rispettato
+  const stream = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(grande)); c.close(); } });
+  const rs = await h(new Request("https://x/mcp", { method: "POST", body: stream, duplex: "half" }));
+  assert.equal(rs.status, 413);
+});
+
+test("sanitizzaAereo / normalizzaAerei: campi pubblici, unità e scarti", () => {
+  const a = sanitizzaAereo(ADSB.ac[0]);
+  assert.deepEqual(a, { icao: "4d220b", callsign: "RYR36KC", lat: 41.84902, lon: 12.72683, quotaM: Math.round(37000 * 0.3048), velocitaKmh: Math.round(455.6 * 1.852), rotta: 0, tipo: "B738", distanzaKm: a.distanzaKm });
+  assert.ok(a.distanzaKm > 25 && a.distanzaKm < 35);
+  assert.equal(sanitizzaAereo(ADSB.ac[1]).quotaM, 0);
+  assert.equal(sanitizzaAereo(ADSB.ac[1]).callsign, null);
+  const g = sanitizzaAereo(ADSB.ac[4]);
+  assert.equal(g.quotaM, Math.round(10000 * 0.3048));
+  assert.equal(g.velocitaKmh, null);
+  assert.equal(g.rotta, null);
+  assert.equal(g.tipo, null);
+  assert.equal(sanitizzaAereo(ADSB.ac[2]), null);
+  assert.equal(sanitizzaAereo(ADSB.ac[3]), null);
+  const n = normalizzaAerei(ADSB);
+  assert.equal(n.length, 3);
+  assert.deepEqual(n.map((x) => x.distanzaKm), [...n.map((x) => x.distanzaKm)].sort((p, q) => p - q));
+  assert.equal(n[0].icao, "aa0001");
+  assert.equal(normalizzaAerei(ADSB_FI)[0].tipo, "A320");
+  assert.equal(normalizzaAerei({}), null);
+  const tanti = { ac: Array.from({ length: 60 }, (_, i) => ({ hex: (0x100000 + i).toString(16), lat: 41.9 + i * 0.001, lon: 13.1 })) };
+  assert.equal(normalizzaAerei(tanti).length, 40);
+});
+
+test("GET /api/aerei: 200, cache 15 s, OPTIONS e metodi non ammessi", async () => {
+  const { h, chiamate } = fintoAerei();
+  const r = await h(new Request("https://x/api/aerei"));
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("cache-control"), "public, max-age=15");
+  assert.equal(r.headers.get("access-control-allow-origin"), "*");
+  const j = await r.json();
+  assert.match(j.fonte, /adsb\.lol/);
+  assert.equal(j.conteggio, 3);
+  assert.equal(j.aerei.length, 3);
+  assert.ok(j.aggiornato);
+  for (const a of j.aerei) assert.deepEqual(Object.keys(a).sort(), ["callsign", "distanzaKm", "icao", "lat", "lon", "quotaM", "rotta", "tipo", "velocitaKmh"]);
+  await h(new Request("https://x/api/aerei"));
+  assert.equal(chiamate.length, 1, "seconda richiesta servita dalla cache");
+  const o = await h(new Request("https://x/api/aerei", { method: "OPTIONS" }));
+  assert.equal(o.status, 204);
+  assert.equal(o.headers.get("access-control-allow-origin"), "*");
+  const p = await h(new Request("https://x/api/aerei", { method: "POST" }));
+  assert.equal(p.status, 405);
+});
+
+test("GET /api/aerei: riserva adsb.fi e 502 gentile se entrambe falliscono", async () => {
+  const { h, chiamate } = fintoAerei({ lol: "ko" });
+  const r = await h(new Request("https://x/api/aerei"));
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.match(j.fonte, /adsb\.fi/);
+  assert.equal(j.aerei[0].callsign, "ITY123");
+  assert.equal(chiamate.length, 2);
+  const { h: h2 } = fintoAerei({ lol: "rete", fi: "ko" });
+  const e = await h2(new Request("https://x/api/aerei"));
+  assert.equal(e.status, 502);
+  verificaSic(e);
+  const je = await e.json();
+  assert.deepEqual(je.aerei, []);
+  assert.equal(typeof je.errore, "string");
+  assert.doesNotMatch(JSON.stringify(je), /stack|\bat \w+/);
+});
+
+test("aerei_live: tool MCP in sola lettura con riserva e isError", async () => {
+  const { h } = fintoAerei();
+  const r = (await call(h, "aerei_live", { limite: 2 })).structuredContent;
+  assert.equal(r.conteggio, 2);
+  assert.equal(r.aerei[0].icao, "aa0001");
+  assert.equal((await rpc(h, "tools/call", { name: "aerei_live", arguments: { limite: 41 } })).error.code, -32602);
+  const { h: hf } = fintoAerei({ lol: "ko" });
+  assert.match((await call(hf, "aerei_live", {})).structuredContent.fonte, /adsb\.fi/);
+  const { h: hk } = fintoAerei({ lol: "ko", fi: "ko" });
+  const e = await call(hk, "aerei_live", {});
+  assert.equal(e.isError, true);
+  assert.match(e.content[0].text, /non disponibile/);
+});
+
+test("seconda riserva OpenSky Network e riuso dell'ultimo dato buono", async () => {
+  const os = normalizzaOpenSky(OPENSKY);
+  assert.equal(os.length, 2, "l'aereo oltre 35 NM viene escluso");
+  const e = os.find((a) => a.icao === "440c32");
+  assert.equal(e.callsign, "EJU79BL");
+  assert.equal(e.quotaM, 709);
+  assert.equal(e.velocitaKmh, Math.round(117.31 * 3.6));
+  assert.equal(e.rotta, 251);
+  assert.equal(e.tipo, null);
+  assert.equal(os.find((a) => a.icao === "4d2187").quotaM, 0);
+  assert.equal(normalizzaOpenSky({}), null);
+
+  const { h, chiamate } = fintoAerei({ lol: "ko", fi: "ko", os: "ok" });
+  const r = await h(new Request("https://x/api/aerei"));
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.match(j.fonte, /OpenSky/);
+  assert.equal(chiamate.length, 3);
+
+  // tutte le fonti giù: si riusa l'ultimo dato buono recente
+  const ko = creaServer({ fetchFn: async () => new Response("ko", { status: 503 }), cache: creaCache() });
+  const r2 = await ko(new Request("https://x/api/aerei"));
+  assert.equal(r2.status, 200);
+  assert.equal((await r2.json()).conteggio, 2);
+
+  azzeraUltimoBuono();
+  const ko2 = creaServer({ fetchFn: async () => new Response("ko", { status: 503 }), cache: creaCache() });
+  const r3 = await ko2(new Request("https://x/api/aerei"));
+  assert.equal(r3.status, 502);
 });

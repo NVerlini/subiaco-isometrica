@@ -390,3 +390,23 @@ export function svgSatellite(angoloSchermo = 0, dimensionePx = 22, mini = false)
     </g>
   </svg>`;
 }
+
+/** Apertura alare tipica di un aereo di linea (m), per la scala sulla mappa. */
+export const APERTURA_AEREO_M = 36;
+
+/**
+ * Aereo di linea visto dall'alto, muso verso l'alto a 0°, ruotato di angoloSchermo gradi in senso orario
+ * (angolo relativo alla camera: rotta geografica − heading). Colori coerenti con il diorama dipinto.
+ */
+export function svgAereo(angoloSchermo = 0, dimensionePx = 26) {
+  const ang = Number.isFinite(angoloSchermo) ? angoloSchermo : 0;
+  const dim = Math.max(12, Number(dimensionePx) || 26);
+  return '<svg class="iso-aereo-svg" viewBox="0 0 64 64" width="' + dim.toFixed(1) + '" height="' + dim.toFixed(1) + '" aria-hidden="true" focusable="false">'
+    + '<g transform="rotate(' + ang.toFixed(1) + ' 32 32)">'
+    + '<ellipse cx="33.5" cy="35" rx="22" ry="15" fill="rgba(20,16,12,0.18)"/>'
+    + '<path d="M32 4 C34.6 4 36 8.5 36 14 L36 25 L58 37.5 L58 42 L36 35.5 L36 49 L43 54.5 L43 57.5 L32 54.8 L21 57.5 L21 54.5 L28 49 L28 35.5 L6 42 L6 37.5 L28 25 L28 14 C28 8.5 29.4 4 32 4 Z" fill="#f4efe4" stroke="#3b4a5a" stroke-width="1.6" stroke-linejoin="round"/>'
+    + '<path d="M32 6.5 C33.6 6.5 34.4 9.5 34.4 13.5 L29.6 13.5 C29.6 9.5 30.4 6.5 32 6.5 Z" fill="#5b8fc4"/>'
+    + '<path d="M30.4 17 L30.4 50" stroke="#c9bfae" stroke-width="0.9"/>'
+    + '<circle cx="22.5" cy="34.6" r="1.9" fill="#8a2f2f"/><circle cx="41.5" cy="34.6" r="1.9" fill="#8a2f2f"/>'
+    + '</g></svg>';
+}

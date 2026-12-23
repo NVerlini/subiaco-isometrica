@@ -8,11 +8,12 @@ Server **Model Context Protocol** (Streamable HTTP, JSON-RPC 2.0, protocollo `20
 |---|---|---|
 | `POST` | `/mcp` | Endpoint MCP (JSON-RPC 2.0) |
 | `GET` | `/`, `/health` | Metadati del server in JSON |
+| `GET` | `/api/aerei` | Aerei in volo ora entro 35 miglia nautiche da Subiaco e dai Monti Simbruini (ADS-B aperto: adsb.lol, riserva adsb.fi, seconda riserva OpenSky Network), JSON in cache per 15 s |
 | `OPTIONS` | qualsiasi | Preflight CORS |
 
-Dopo il deploy l'indirizzo sarà del tipo `https://subiaco-isometrica-mcp.<account>.workers.dev/mcp`.
+Il server è online su `https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp` (stato: `https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/health`, aerei: `https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/api/aerei`).
 
-## I 5 tool
+## I 6 tool
 
 Tutti hanno `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`.
 
@@ -22,12 +23,16 @@ Tutti hanno `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: tru
 4. **`bus_cotral_live`**: bus Cotral in movimento ora nell'area di Subiaco e Valle dell'Aniene (GTFS-RT via BusOne), con linea, direzione, posizione, distanza da Subiaco e orario. Se non ci sono bus in corsa restituisce una lista vuota.
 5. **`biodiversita_e_area_protetta`**: specie curate dei Monti Simbruini (filtri `zona` e `gruppo` `flora` | `fauna` | `funghi`) e informazioni su Habitat prioritario UE 9210*, ZPS IT6050008 e contatti istituzionali (Parco Naturale Regionale dei Monti Simbruini, Carabinieri Forestali 1515, Regione Lazio Natura 2000). `sezione`: `specie` | `area-protetta` | `tutto`. **Per tutelare le specie non vengono mai fornite coordinate.**
 
-Cache: 15 min per i dati statici, 5 min per Open-Meteo, 30 s per i bus. Timeout di 8 s verso ogni fonte. Se una fonte live non risponde, il tool restituisce `isError: true` con un messaggio chiaro.
+6. **`aerei_live`**: aerei in volo ora entro 35 miglia nautiche da Subiaco e dai Monti Simbruini (ADS-B aperto), con nominativo, tipo, quota in metri, velocità, rotta e distanza da Subiaco, dal più vicino. Parametro `limite` (predefinito 20, massimo 40).
+
+Ogni risposta include le intestazioni di sicurezza `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` e `Permissions-Policy: geolocation=(), camera=(), microphone=`. Le richieste POST su `/mcp` oltre 64 KiB ricevono HTTP 413. Se le fonti ADS-B non rispondono, `/api/aerei` restituisce HTTP 502 con un JSON di errore e la lista degli aerei vuota.
+
+Cache: 15 min per i dati statici, 5 min per Open-Meteo, 30 s per i bus, 15 s per gli aerei. Timeout di 8 s verso ogni fonte. Se una fonte live non risponde, il tool restituisce `isError: true` con un messaggio chiaro.
 
 ## Esempi curl
 
 ```bash
-URL=https://subiaco-isometrica-mcp.<account>.workers.dev/mcp
+URL=https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp
 
 curl -s $URL -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
@@ -46,10 +51,10 @@ curl -s $URL -H 'content-type: application/json' \
 **Cursor** (`~/.cursor/mcp.json`) o qualsiasi client che supporti HTTP remoto:
 
 ```json
-{ "mcpServers": { "subiaco-isometrica": { "url": "https://subiaco-isometrica-mcp.<account>.workers.dev/mcp" } } }
+{ "mcpServers": { "subiaco-isometrica": { "url": "https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp" } } }
 ```
 
-**Claude**: Impostazioni → Connettori → *Aggiungi connettore personalizzato* e incolla l'URL `/mcp`. Per Claude Desktop con soli server locali: `npx mcp-remote https://subiaco-isometrica-mcp.<account>.workers.dev/mcp`.
+**Claude**: Impostazioni → Connettori → *Aggiungi connettore personalizzato* e incolla l'URL `/mcp`. Per Claude Desktop con soli server locali: `npx mcp-remote https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp`.
 
 ## Sviluppo e deploy
 
