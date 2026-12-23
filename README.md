@@ -4,15 +4,30 @@ Mappa isometrica interattiva di **Subiaco (RM)** e **Monte Livata**, costruita d
 
 Ispirata a [Mondo Isometrico](https://github.com/dg996/mondoisometrico) a sua volta basato su [isometricworld](https://github.com/krasun/isometricworld).
 
-> FASE 5: il sito è GitHub Pages, [nverlini.github.io/subiaco-isometrica](https://nverlini.github.io/subiaco-isometrica/). In locale il viewer legge ancora le tile da `data/`.
+> Il sito è pubblicato su GitHub Pages: [nverlini.github.io/subiaco-isometrica](https://nverlini.github.io/subiaco-isometrica/). In locale il viewer legge ancora le tile da `data/`.
 
 Per vederlo online: nel repository, **Settings → Pages → Source: GitHub Actions**. Non servono token. Il dettaglio è in [docs/fase5-pubblicazione.md](docs/fase5-pubblicazione.md).
 
-## Cosa sarà
-- Il centro storico di Subiaco, la Rocca Abbaziale, il Ponte San Francesco e il fiume Aniene
-- I monasteri benedettini di Santa Scolastica e del Sacro Speco
-- Monte Livata, le piste di sci alpino a Monna dell'Orso e la pista di sci di fondo di Campo dell'Osso, immerse nella faggeta più estesa d'Europa.
-- Viewer web con zoom e pan, meteo in tempo reale e ciclo giorno/notte
+## Cosa trovi sulla mappa
+**Sito live: [nverlini.github.io/subiaco-isometrica](https://nverlini.github.io/subiaco-isometrica/)**
+
+Due regioni dipinte, navigabili con zoom e pan:
+- **Subiaco**: il centro storico, la Rocca Abbaziale, il Ponte San Francesco, il fiume Aniene e i monasteri benedettini di Santa Scolastica e del Sacro Speco.
+- **Monte Livata**: le piste di sci alpino di Monna dell'Orso e la pista di sci di fondo di Campo dell'Osso, immerse nella faggeta più estesa d'Europa, con variante **innevata** guidata dalla neve reale (Live / Senza neve / Innevata).
+
+Funzioni disponibili:
+- **Nitidezza Retina** su schermi HiDPI e mobile.
+- **Natura**: biodiversità verificata dei Monti Simbruini da iNaturalist (foto con licenza libera CC, senza coordinate GPS per le specie) e **Area Protetta 9210\*** (ZPS `IT6050008`, Parco Naturale Regionale dei Monti Simbruini) con i contatti istituzionali.
+- **Dal vivo / Live**: meteo Open-Meteo, qualità dell'aria CAMS, indice UV e pollini europei, stato degli impianti di Monte Livata, bus Cotral, satelliti e ISS. Bus e satelliti si possono toccare per centrarli subito sulla mappa.
+- **Sentieri e montagna**: per i 36 sentieri mappati (17 a Subiaco e 19 a Monte Livata) profilo altimetrico dal DEM Copernicus, dislivello D+/D−, tempo stimato (regola CAI/DAV) e download **GPX 1.1** anche offline.
+- **La mia posizione**: pulsante GPS che ti mostra sulla mappa.
+- **Interfaccia bilingue IT/EN**.
+- **App installabile e fruibile offline** (PWA, `sw.js`) e dati strutturati **JSON-LD** (`TouristDestination`).
+- Ciclo giorno/notte, luoghi con schede, ricerca, giro a piedi e condivisione della vista.
+
+### Accesso per agenti IA
+- Endpoint statici: [`/llms.txt`](https://nverlini.github.io/subiaco-isometrica/llms.txt), [`/llms-full.txt`](https://nverlini.github.io/subiaco-isometrica/llms-full.txt) e [`/dati/agenti.json`](https://nverlini.github.io/subiaco-isometrica/dati/agenti.json).
+- Server MCP remoto in sola lettura pronto in [`mcp-worker/`](mcp-worker/README.md) per Cloudflare Workers: 5 tool read-only (luoghi, meteo e aria, bus Cotral live, biodiversità e area protetta), nessuna coordinata GPS per le specie protette.
 
 ## Fonti dati
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) (© contributori OpenStreetMap, ODbL)
@@ -48,7 +63,7 @@ npm run check:osm
 | Comando | Cosa fa |
 |---|---|
 | `npm run dati:territorio` | Scarica (con cache e tentativi) gli snapshot di sentieri, Parco, natura, servizi pratici, iNaturalist, OpenCoesione, PNRR, IdroGEO, ISTAT e classificazione sismica in `data/raw/dintorni/`. `-- --aggiorna` li riscarica. |
-| `npm test` | Controlli locali: Overpass, quote, render, finestre di pittura, faggeta, arco del ponte, proiezione del viewer, schema e server. |
+| `npm test` | Controlli locali: pipeline, viewer, dati live, biodiversità, PWA e bilingue, GPS, sentieri, agenti IA e server MCP. |
 | `npm run check:osm` | Conta edifici, strade e altre categorie sull'area predefinita (`centro-storico`) e controlla i landmark. Non salva dati. |
 | `npm run check:osm -- monte-livata` | Stessa verifica su un'altra area (`centro-storico`, `centro-monasteri`, `monte-livata`). |
 | `npm run check:osm -- --list` | Elenca aree e landmark, senza rete. |
@@ -70,6 +85,10 @@ npm run check:osm
 | `npm run dati:aperti` | Rigenera `web/public/dati/info.json` (aree sensibili sugli edifici, schede dei luoghi, Monte Livata, servizi). `-- --aggiorna` riscarica gli snapshot. Vedi [docs/dati-aperti.md](docs/dati-aperti.md). |
 | `npm run dati:oggi` | Allerta DPC della zona Aniene e neve NASA GIBS a Monte Livata in `web/public/dati/oggi.json`. Lo esegue anche il workflow Pages. |
 | `npm run osm:diff` | Confronta gli edifici scaricati con `config/osm-baseline.json` e segnala i landmark assenti. Non pubblica. |
+| `npm run dati:biodiversita` | Aggiorna le specie verificate dei Monti Simbruini (iNaturalist, solo foto con licenza libera, senza coordinate). |
+| `npm run dati:sentieri` | Arricchisce i sentieri con profilo altimetrico DEM, dislivelli e tempi stimati. |
+| `npm run dati:agenti` | Rigenera `llms.txt`, `llms-full.txt` e `dati/agenti.json` per gli agenti IA. |
+| `npm run build` | Prepara il sito statico in `web/dist`. |
 
 Senza argomenti `fetch`, `ground`, `scene`, `render`, `paint` ed `export` usano `centro-storico`. Un'altra area si passa come argomento (`npm run scene -- monte-livata`); `--all` esegue le tre finestre su fetch, ground e scene. I dati scaricati e il render restano in `data/` e non vanno committati. Fa eccezione la piramide leggera del centro storico in `web/tiles/centro-storico/`, quella che GitHub Pages pubblica. `paint` non chiama un'API se `PAINT_API_KEY` è vuota: usa il provider mock. `npm run dev` serve il viewer in locale e, se la piramide manca, genera solo uno schema in `data/`. Il meteo, a pagina aperta, chiama Open-Meteo senza chiave. `npm run build` prepara `web/dist`: percorsi relativi, e se `TILES_PUBLIC_URL` è vuoto le tile sono sulla stessa origine. Le PNG da 1024 px in `tiles/dipinte/centro-storico/` sostituiscono lo schema. `npm run publish:tiles` carica le tile su R2 solo se `.env` ha le variabili; non è il percorso in uso. `npm run deploy` non chiama alcun servizio. La pipeline prevista resta: fetch → ground → scene → render → paint → export → viewer → publish → deploy.
 
@@ -89,6 +108,7 @@ Non serve un fork di Mondo Isometrico né di isometricworld. I due progetti sono
 - `pipeline/src` — fetch, suolo, scena, render, pittura, export, DEM, WorldCover, CTR
 - `pipeline/page` — pagina Three.js del render. `pipeline/style` resta vuoto: lo stile è il testo in `config/paint.json`
 - `config/altezze.json` — default di tipologia quando la CTR non ha un volume
+- `mcp-worker/` — server MCP in sola lettura per Cloudflare Workers (vedi il suo README)
 - `web/src`, `web/public` — viewer statico (pan, zoom, luoghi, meteo, giorno/notte). Le tile del sito stanno in `web/tiles/`, non in `web/public`
 
 ## Licenza

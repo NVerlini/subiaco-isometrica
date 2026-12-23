@@ -55,7 +55,7 @@ Esito (18 novembre 2026, dettaglio in `docs/fase3-painting.md`): `npm run paint`
 - [x] Illuminazione giorno/notte
 - [ ] (Opzionale) traffico semplificato o animazioni leggere
 - [x] Cornice a nuvole, limiti di navigazione, pinch e frecce della tastiera
-- [x] Luce Adesso / Giorno / Pomeriggio / Notte, foschia statica e luci notturne da fonti reali (la pioggia animata è stata tolta) (NASA Black Marble, OSM lit=yes)
+- [x] Luce Adesso / Giorno / Pomeriggio / Notte, foschia statica e luci notturne da fonti reali (NASA Black Marble, OSM lit=yes)
 - [x] Condividi, anteprima social, manifest
 - [x] Luoghi con ricerca e categorie, schede racconto, giro a piedi «Scopri Subiaco» e gioco dei timbri GPS (dettaglio in docs/fase6-viewer-contenuti.md)
 - [x] Bottone segnalazione bug/idee verso GitHub issues
@@ -63,11 +63,19 @@ Esito (18 novembre 2026, dettaglio in `docs/fase3-painting.md`): `npm run paint`
 - [x] Simboli statici sugli edifici (croce sulle chiese, croce verde sulle farmacie, H, scuola, posta, banca, bus…) con legenda nel pannello «Luoghi»
 - [x] Sentieri e cammini OSM (61, di cui 17 sulla mappa tratteggiati) e confine del Parco dei Monti Simbruini
 - [x] Natura: sorgenti e fontane, belvedere, grotte, rifugi, cime con quota, specie osservate su iNaturalist
-- [x] Servizi pratici (parcheggi, bagni, ricarica) da OSM; gli esercenti privati (bar, ristoranti, negozi, alloggi, campeggi) non sono sulla mappa né negli elenchi
+- [x] Servizi pratici (parcheggi, bagni, ricarica) da OSM
 - [x] Comune: progetti finanziati (OpenCoesione, PNRR) e «Territorio e rischi» (zona sismica, IdroGEO, ISTAT)
 - [x] Qualità dell'aria live (Open-Meteo · CAMS Europa: EAQI, PM2.5, PM10, NO₂, O₃) nel riquadro compatto di Subiaco e Monte Livata
 - [x] Stato apertura impianti di Monte Livata in diretta (aggiornamento automatico 4 volte al giorno) e link diretti alle webcam verificate
+- [x] Nitidezza Retina su schermi HiDPI e mobile
+- [x] Natura e biodiversità verificata dei Monti Simbruini (iNaturalist, foto CC, senza coordinate GPS per le specie) e Area Protetta 9210* (ZPS IT6050008, contatti del Parco)
+- [x] Dal vivo / Live: bus Cotral, satelliti e ISS cliccabili per centrarli sulla mappa
+- [x] Pulsante GPS «La mia posizione»
+- [x] Indice UV e pollini europei live (Open-Meteo)
+- [x] Profili altimetrici dal DEM Copernicus, dislivelli D+/D−, tempi stimati CAI/DAV e download GPX 1.1 sui 36 sentieri (17 Subiaco + 19 Monte Livata)
+- [x] Interfaccia bilingue IT/EN
 - [ ] Sezione produttori agricoli e allevatori locali di Subiaco e dintorni (vendita diretta e mercati, inserimento su adesione)
+- [ ] Prezzi carburanti MIMIT, rischio incendi EFFIS e clima ERA5
 
 Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apre una pagina statica. Legge la piramide AVIF in `data/web` (dipinta se `world.json` lo dice, altrimenti il render) e, se non c'è, genera uno schema di circa 60 KB. I sei luoghi di `config/areas.json` sono pin con scheda in italiano; il pixel usa la stessa proiezione ENU della FASE 2, heading 315°, alla quota del suolo. Open-Meteo, senza chiave, copre Subiaco e Monte Livata; il filtro notte segue alba e tramonto. «Segnala un errore» apre un'issue GitHub già compilata, senza token. I crediti stanno nel piè di pagina. Il traffico non c'è. Le tile non sono nel repository.
 
@@ -77,6 +85,12 @@ Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apr
 - [x] Documentazione: ATTRIBUTION, crediti OSM / Regione Lazio DBGT / Copernicus / ESA WorldCover / Open-Meteo / Mondo Isometrico / isometricworld
 - [x] Post di lancio pubblicati su X (Subiaco + monasteri con tag a @dom_gag_96, e Monte Livata con clip video interattiva)
 - [x] Aggiornamenti OSM: workflow manuale (cron mensile commentato) che rilancia fetch e check e segnala le differenze, senza pubblicare
+
+- [x] PWA installabile e fruibile offline (`sw.js`) e dati strutturati JSON-LD (`TouristDestination`)
+- [x] Agenti IA, passo 1: `/llms.txt`, `/llms-full.txt` e `/dati/agenti.json`
+- [x] Agenti IA, passo 2: server MCP remoto in sola lettura in `mcp-worker/` (5 tool read-only), pronto per Cloudflare Workers
+- [ ] Deploy del server MCP su Cloudflare Workers e URL pubblico in `llms.txt` e `agenti.json`
+- [ ] Presentazione del progetto a Comune di Subiaco, Pro Loco e Parco dei Monti Simbruini
 
 ## FASE 6 – Estensioni ad altri comuni (dopo Subiaco)
 - [ ] Dolo (VE): Riviera del Brenta, ville venete, terreno pianeggiante; dati cartografici Regione Veneto
@@ -95,4 +109,4 @@ Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apr
 - Scala dedicata `0,5 m/px` sull'area `[41.936, 13.1435, 41.9545, 13.194]` (41 tile: abitato di Livata, Campo dell'Osso, seggiovia e piste di Monna dell'Orso).
 - Doppia piramide dipinta allineata al pixel (**senza neve** e **innevata**) con cornice a nuvole dedicata (`cornice-livata.webp`) e peso complessivo del sito entro il limite di 50 MB.
 - Viewer multi-regione (**Subiaco** ↔ **Monte Livata**) con selettore neve **Live (default) / Senza neve / Innevata** guidato dai dati reali Open-Meteo alle 3 quote (1.339 m, 1.547 m, 1.758 m) con fallback NASA GIBS.
-- Interattività zoom-gated: seggiovia attiva Monna dell'Orso (esclusi i 3 skilift dismessi Bandita), 7 piste da discesa + 1 collegamento, 19 sentieri escursionistici, 4 percorsi MTB, 4 cime con quote, servizi pubblici (zero esercenti privati), scheda dedicata per la pista di sci di fondo di Campo dell'Osso e link diretti alle webcam verificate.
+- Interattività zoom-gated: seggiovia attiva Monna dell'Orso, 7 piste da discesa + 1 collegamento, 19 sentieri escursionistici, 4 percorsi MTB, 4 cime con quote, servizi pubblici, scheda dedicata per la pista di sci di fondo di Campo dell'Osso e link diretti alle webcam verificate.
