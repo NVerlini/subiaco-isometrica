@@ -60,7 +60,9 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
   avviso.setAttribute("role", "status");
   avviso.setAttribute("aria-live", "polite");
   avviso.hidden = true;
-  strato.replaceChildren(stratoBus, stratoAerei, stratoCielo, stratoScheda, avviso);
+  strato.replaceChildren(stratoBus, stratoAerei, stratoCielo, stratoScheda);
+  document.querySelectorAll(".live-avviso").forEach((el) => el.remove());
+  document.body.appendChild(avviso);
   let timerAvviso = null;
   let timerEvidenza = null;
   const DURATA_EVIDENZA_MS = 7000;

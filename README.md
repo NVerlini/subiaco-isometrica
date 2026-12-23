@@ -18,7 +18,7 @@ Due regioni dipinte, navigabili con zoom e pan:
 Funzioni disponibili:
 - **Nitidezza Retina** su schermi HiDPI e mobile.
 - **Natura**: biodiversità verificata dei Monti Simbruini da iNaturalist (foto con licenza libera CC, senza coordinate GPS per le specie) e **Area Protetta 9210\*** (ZPS `IT6050008`, Parco Naturale Regionale dei Monti Simbruini) con i contatti istituzionali.
-- **Dal vivo / Live**: meteo Open-Meteo, qualità dell'aria CAMS, indice UV e pollini europei, stato degli impianti di Monte Livata, bus Cotral, satelliti e ISS. Bus e satelliti si possono toccare per centrarli subito sulla mappa.
+- **Dal vivo / Live**: meteo Open-Meteo, qualità dell'aria CAMS, indice UV e pollini europei, stato degli impianti di Monte Livata, bus Cotral, aerei in volo (ADS-B), satelliti e ISS. Bus, aerei e satelliti si possono toccare per centrarli subito sulla mappa.
 - **Sentieri e montagna**: per i 36 sentieri mappati (17 a Subiaco e 19 a Monte Livata) profilo altimetrico dal DEM Copernicus, dislivello D+/D−, tempo stimato (regola CAI/DAV) e download **GPX 1.1** anche offline.
 - **La mia posizione**: pulsante GPS che ti mostra sulla mappa.
 - **Interfaccia bilingue IT/EN**.
@@ -27,7 +27,7 @@ Funzioni disponibili:
 
 ### Accesso per agenti IA
 - Endpoint statici: [`/llms.txt`](https://nverlini.github.io/subiaco-isometrica/llms.txt), [`/llms-full.txt`](https://nverlini.github.io/subiaco-isometrica/llms-full.txt) e [`/dati/agenti.json`](https://nverlini.github.io/subiaco-isometrica/dati/agenti.json).
-- Server MCP remoto in sola lettura pronto in [`mcp-worker/`](mcp-worker/README.md) per Cloudflare Workers: 5 tool read-only (luoghi, meteo e aria, bus Cotral live, biodiversità e area protetta), nessuna coordinata GPS per le specie protette.
+- Server MCP remoto in sola lettura attivo su Cloudflare Workers: [`https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp`](https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp) ([`/health`](https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/health), sorgente in [`mcp-worker/`](mcp-worker/README.md)). Espone 6 tool read-only (luoghi, meteo e aria, bus Cotral live, aerei live, biodiversità e area protetta senza coordinate GPS) e il proxy `/api/aerei` con cache da 15 s.
 
 ## Fonti dati
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) (© contributori OpenStreetMap, ODbL)
@@ -35,7 +35,7 @@ Funzioni disponibili:
 - [ESA WorldCover](https://esa-worldcover.org/)
 - [Copernicus DEM](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)
 - Schede dei luoghi con dati aperti, al passaggio del mouse o al tocco sugli edifici (dettaglio in [docs/dati-aperti.md](docs/dati-aperti.md)): INGV DBMI15 v4.0 (CC BY 4.0), bollettini di criticità del Dipartimento della Protezione Civile (CC BY 4.0), NASA GIBS (neve VIIRS), ISPRA Carta Geologica d'Italia 1:100.000 (CC BY 4.0), ICCD, Wikidata (CC0), Wikimedia Commons (licenza per file), Ministero della Salute, MIM e MIMIT (IODL 2.0), livata.it, webcam RAMSAT e Vedetta (solo collegamento)
-- Simboli sugli edifici, sentieri e Parco dei Monti Simbruini, natura, servizi pratici e dati del Comune: OpenStreetMap (ODbL), iNaturalist (foto solo CC0, CC BY, CC BY-SA), OpenCoesione e Italia Domani PNRR (CC BY 4.0), ISPRA IdroGEO (CC BY 4.0), ISTAT (CC BY 4.0), classificazione sismica della Protezione Civile
+- Simboli sugli edifici, sentieri e Parco dei Monti Simbruini, natura, servizi pratici, traffico aereo live e dati del Comune: OpenStreetMap (ODbL), iNaturalist (foto solo CC0, CC BY, CC BY-SA), adsb.lol / adsb.fi / OpenSky Network (ADS-B live), OpenCoesione e Italia Domani PNRR (CC BY 4.0), ISPRA IdroGEO (CC BY 4.0), ISTAT (CC BY 4.0), classificazione sismica della Protezione Civile
 
 ## Roadmap
 Vedi [ROADMAP.md](ROADMAP.md). L'analisi iniziale dei dati OpenStreetMap è in [docs/fase0-dati-osm.md](docs/fase0-dati-osm.md). La geometria è in [docs/fase1-geometria.md](docs/fase1-geometria.md). Il render a tile e l'heading congelato sono in [docs/fase2-render.md](docs/fase2-render.md). La pittura è in [docs/fase3-painting.md](docs/fase3-painting.md). Il viewer è in [docs/fase4-viewer.md](docs/fase4-viewer.md). La pubblicazione è in [docs/fase5-pubblicazione.md](docs/fase5-pubblicazione.md). Le bounding box e i landmark stanno in [config/areas.json](config/areas.json). Camera, zoom, cache e quote stanno in [docs/riferimenti-pipeline.md](docs/riferimenti-pipeline.md) e in [config/pipeline.json](config/pipeline.json). Lo stile della pittura sta in [config/paint.json](config/paint.json).
@@ -108,7 +108,7 @@ Non serve un fork di Mondo Isometrico né di isometricworld. I due progetti sono
 - `pipeline/src` — fetch, suolo, scena, render, pittura, export, DEM, WorldCover, CTR
 - `pipeline/page` — pagina Three.js del render. `pipeline/style` resta vuoto: lo stile è il testo in `config/paint.json`
 - `config/altezze.json` — default di tipologia quando la CTR non ha un volume
-- `mcp-worker/` — server MCP in sola lettura per Cloudflare Workers (vedi il suo README)
+- `mcp-worker/` — server MCP in sola lettura e proxy `/api/aerei` per Cloudflare Workers (vedi il suo README)
 - `web/src`, `web/public` — viewer statico (pan, zoom, luoghi, meteo, giorno/notte). Le tile del sito stanno in `web/tiles/`, non in `web/public`
 
 ## Licenza

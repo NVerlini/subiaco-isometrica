@@ -69,7 +69,7 @@ Esito (18 novembre 2026, dettaglio in `docs/fase3-painting.md`): `npm run paint`
 - [x] Stato apertura impianti di Monte Livata in diretta (aggiornamento automatico 4 volte al giorno) e link diretti alle webcam verificate
 - [x] Nitidezza Retina su schermi HiDPI e mobile
 - [x] Natura e biodiversità verificata dei Monti Simbruini (iNaturalist, foto CC, senza coordinate GPS per le specie) e Area Protetta 9210* (ZPS IT6050008, contatti del Parco)
-- [x] Dal vivo / Live: bus Cotral, satelliti e ISS cliccabili per centrarli sulla mappa
+- [x] Dal vivo / Live: bus Cotral, aerei in volo (ADS-B via Worker Cloudflare), satelliti e ISS cliccabili per centrarli sulla mappa
 - [x] Pulsante GPS «La mia posizione»
 - [x] Indice UV e pollini europei live (Open-Meteo)
 - [x] Profili altimetrici dal DEM Copernicus, dislivelli D+/D−, tempi stimati CAI/DAV e download GPX 1.1 sui 36 sentieri (17 Subiaco + 19 Monte Livata)
@@ -88,8 +88,8 @@ Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apr
 
 - [x] PWA installabile e fruibile offline (`sw.js`) e dati strutturati JSON-LD (`TouristDestination`)
 - [x] Agenti IA, passo 1: `/llms.txt`, `/llms-full.txt` e `/dati/agenti.json`
-- [x] Agenti IA, passo 2: server MCP remoto in sola lettura in `mcp-worker/` (5 tool read-only), pronto per Cloudflare Workers
-- [ ] Deploy del server MCP su Cloudflare Workers e URL pubblico in `llms.txt` e `agenti.json`
+- [x] Agenti IA, passo 2: server MCP remoto in sola lettura in `mcp-worker/` (6 tool read-only, inclusi aerei live) e proxy `/api/aerei` su Cloudflare Workers
+- [x] Deploy del server MCP su Cloudflare Workers (`https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp`) e URL pubblico in `llms.txt`, `llms-full.txt` e `agenti.json`
 - [ ] Presentazione del progetto a Comune di Subiaco, Pro Loco e Parco dei Monti Simbruini
 
 ## FASE 6 – Estensioni ad altri comuni (dopo Subiaco)

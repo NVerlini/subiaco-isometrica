@@ -382,7 +382,7 @@ button { font: inherit; color: inherit; }
 #azioni-basso { position: fixed; z-index: 3; right: 58px; bottom: calc(var(--altezza-crediti, 24px) + 20px); display: flex; gap: 8px; }
 #azioni-basso #segnala { position: static; }
 #condividi { position: static; border: 1px solid var(--linea); padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-#avviso { left: 50%; bottom: 90px; transform: translateX(-50%); margin: 0; padding: 7px 14px; font-size: 13px; font-weight: 600; }
+#avviso { left: 50%; bottom: 90px; transform: translateX(-50%); margin: 0; padding: 7px 14px; font-size: 13px; font-weight: 600; z-index: 20; max-width: calc(100vw - 24px); text-align: center; }
 
 .foglio { overflow: auto; }
 #scheda { left: auto; right: 12px; top: 120px; bottom: auto; width: min(360px, calc(100vw - 24px)); max-height: calc(100% - 200px); padding: 16px 16px 12px; }
@@ -1369,8 +1369,19 @@ body.regione-livata #scheda { z-index: 25; }
 @keyframes live-pulsa { 0% { transform: scale(.55); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .live-evidenza::before { animation: none; } }
 .live-avviso {
-  position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); max-width: min(92vw, 420px);
-  padding: 10px 14px; font-size: 13px; text-align: center; pointer-events: none; z-index: 6;
+  position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); max-width: min(calc(100vw - 24px), 420px);
+  padding: 10px 14px; font-size: 13px; line-height: 1.35; text-align: center; pointer-events: none; z-index: 20;
+  box-shadow: 0 4px 16px rgba(32, 24, 16, 0.16);
+}
+@media (max-width: 720px) {
+  .live-avviso, #avviso {
+    bottom: calc(var(--altezza-crediti, 24px) + 172px);
+    width: max-content;
+    max-width: calc(100vw - 24px);
+  }
+  body.regione-livata .live-avviso, body.regione-livata #avviso {
+    bottom: calc(var(--altezza-crediti, 36px) + 172px);
+  }
 }
 
 /* Sentieri e montagna: statistiche, profilo altimetrico e GPX */
