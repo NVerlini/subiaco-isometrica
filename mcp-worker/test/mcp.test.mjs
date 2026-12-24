@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { creaServer } from "../src/index.mjs";
 import worker from "../src/index.mjs";
-import { sanitizzaAereo, normalizzaAerei, normalizzaOpenSky, azzeraUltimoBuono } from "../src/aerei.mjs";
+import { sanitizzaAereo, normalizzaAerei, normalizzaOpenSky, azzeraUltimoBuono, azzeraPausaErrore, caricaAerei as caricaAereiDiretto, datiAereiCondivisi } from "../src/aerei.mjs";
 import { creaCache } from "../src/upstream.mjs";
 import { deflateSync } from "node:zlib";
 import { decodificaPng, decodificaTiffU8, decidiInnevata, pixelMercatore, QUOTE_LIVATA, azzeraUltimoNeve } from "../src/neve.mjs";
@@ -277,11 +277,11 @@ test("sanitizzaAereo / normalizzaAerei: campi pubblici, unità e scarti", () => 
   assert.equal(normalizzaAerei(tanti).length, 40);
 });
 
-test("GET /api/aerei: 200, cache 15 s, OPTIONS e metodi non ammessi", async () => {
+test("GET /api/aerei: 200, cache 30 s, OPTIONS e metodi non ammessi", async () => {
   const { h, chiamate } = fintoAerei();
   const r = await h(new Request("https://x/api/aerei"));
   assert.equal(r.status, 200);
-  assert.equal(r.headers.get("cache-control"), "public, max-age=15");
+  assert.equal(r.headers.get("cache-control"), "public, max-age=30");
   assert.equal(r.headers.get("access-control-allow-origin"), "*");
   const j = await r.json();
   assert.match(j.fonte, /adsb\.lol/);
@@ -290,7 +290,7 @@ test("GET /api/aerei: 200, cache 15 s, OPTIONS e metodi non ammessi", async () =
   assert.ok(j.aggiornato);
   for (const a of j.aerei) assert.deepEqual(Object.keys(a).sort(), ["callsign", "distanzaKm", "icao", "lat", "lon", "quotaM", "rotta", "tipo", "velocitaKmh"]);
   await h(new Request("https://x/api/aerei"));
-  assert.equal(chiamate.length, 1, "seconda richiesta servita dalla cache");
+  assert.equal(chiamate.length, 2, "seconda richiesta servita dalla cache (prima richiesta: adsb.lol e adsb.fi in parallelo)");
   const o = await h(new Request("https://x/api/aerei", { method: "OPTIONS" }));
   assert.equal(o.status, 204);
   assert.equal(o.headers.get("access-control-allow-origin"), "*");
@@ -359,6 +359,64 @@ test("seconda riserva OpenSky Network e riuso dell'ultimo dato buono", async () 
   const ko2 = creaServer({ fetchFn: async () => new Response("ko", { status: 503 }), cache: creaCache() });
   const r3 = await ko2(new Request("https://x/api/aerei"));
   assert.equal(r3.status, 502);
+});
+
+
+test("aerei: fonti ADS-B in parallelo, timeout breve e cache condivisa 30 s", async () => {
+  const { TTL_AEREI_MS, TIMEOUT_AEREI_MS, TIMEOUT_OPENSKY_MS, STALE_MAX_MS } = await import("../src/aerei.mjs");
+  assert.equal(TTL_AEREI_MS, 30000);
+  assert.ok(TIMEOUT_AEREI_MS <= 5000);
+  assert.ok(TIMEOUT_OPENSKY_MS <= 6000);
+  assert.equal(STALE_MAX_MS, 600000);
+  // adsb.lol lento: adsb.fi risponde subito e vince senza aspettare
+  azzeraUltimoBuono(); azzeraPausaErrore();
+  const chiamate = [];
+  const lento = creaServer({ cache: creaCache(), fetchFn: async (url, init) => {
+    chiamate.push(url);
+    if (url.includes("adsb.lol")) {
+      return new Promise((_, rej) => init.signal.addEventListener("abort", () => rej(Object.assign(new Error("t"), { name: "TimeoutError" }))));
+    }
+    if (url.includes("adsb.fi")) return new Response(JSON.stringify(ADSB_FI));
+    return new Response("ko", { status: 503 });
+  } });
+  const t0 = Date.now();
+  const r = await lento(new Request("https://x/api/aerei"));
+  assert.equal(r.status, 200);
+  assert.match((await r.json()).fonte, /adsb\.fi/);
+  assert.ok(Date.now() - t0 < 1000, "non attende la fonte lenta");
+  assert.equal(chiamate.filter((u) => u.includes("opensky")).length, 0);
+
+  // tutte le fonti ADS-B giù e OpenSky giù, senza dati precedenti: 502
+  azzeraUltimoBuono(); azzeraPausaErrore();
+  const { h: hk } = fintoAerei({ lol: "ko", fi: "ko", os: "ko" });
+  assert.equal((await hk(new Request("https://x/api/aerei"))).status, 502);
+  azzeraUltimoBuono(); azzeraPausaErrore();
+});
+
+test("aerei: dopo un errore si riusa l'ultimo dato buono senza richiamare subito le fonti", async () => {
+  azzeraUltimoBuono(); azzeraPausaErrore();
+  let modo = "ok", chiamate = 0;
+  const fetchFn = async (url) => {
+    chiamate++;
+    if (modo === "ko") return new Response("ko", { status: 429 });
+    return new Response(JSON.stringify(url.includes("adsb.fi") ? ADSB_FI : ADSB));
+  };
+  const h = creaServer({ fetchFn, cache: creaCache() });
+  assert.equal((await h(new Request("https://x/api/aerei"))).status, 200);
+  // la cache in memoria non è passata: si richiama direttamente il caricatore
+  modo = "ko";
+  const prima = chiamate;
+  const d = await caricaAereiDiretto({ fetchFn });
+  assert.ok(d.aerei.length > 0, "riusa l'ultimo dato buono");
+  assert.ok(chiamate > prima);
+  const d2 = await datiAereiCondivisi({ fetchFn, cache: creaCache() });
+  assert.ok(d2.aerei.length > 0);
+  const dopo = chiamate;
+  const d3 = await datiAereiCondivisi({ fetchFn, cache: creaCache() });
+  assert.equal(d3.aggiornato, d2.aggiornato);
+  assert.equal((await creaServer({ fetchFn, cache: creaCache() })(new Request("https://x/api/aerei"))).status, 200);
+  assert.equal(chiamate, dopo, "in pausa dopo l'errore non richiama le fonti");
+  azzeraUltimoBuono(); azzeraPausaErrore();
 });
 
 /* Helper PNG palette 256x256 per testare NASA GIBS VIIRS senza file esterni */

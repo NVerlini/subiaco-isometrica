@@ -58,7 +58,7 @@ const sv = {
   world: null, indice: null, fonte: "demo", formato: "avif", zoom: 4, cx: 0, cy: 0,
   luoghi: [], nascosti: [], area: null, corniceInfo: null, quote: null,
   aperto: null, giro: -1, categoria: null, meteo: null, info: null, oggi: null, caldo: null,
-  regione: "subiaco", meteoLivata: null, neveSat: null, neveLive: null, impiantiLive: null, baseRegione: "", aria: null, ariaAperta: false, clima: {}, climaAperto: false, terremotiRecenti: null, lingua: "it", meteoDati: null,
+  regione: "subiaco", meteoLivata: null, neveSat: null, neveLive: null, impiantiLive: null, baseRegione: "", aria: null, ariaAperta: false, clima: {}, climaAperto: false, meteoDettagliAperti: false, terremotiRecenti: null, lingua: "it", meteoDati: null,
 };
 const puntatori = new Map();
 const inizi = new Map();
@@ -746,10 +746,18 @@ function aggiornaStatoNeve() {
   }
 }
 
+function testoBadgeImpianti(badge) {
+  if (sv.lingua !== "en") return badge;
+  return badge.replace(/^Impianti: Aperti/, "Lifts: Open").replace(/^Impianti: Chiusi/, "Lifts: Closed").replace(/^Impianti$/, "Lifts");
+}
+
+/* Riquadro meteo di Monte Livata compatto: intestazione + ora/alba/tramonto sempre visibili,
+   il resto (impianti, quote, zero termico, webcam, aria, clima) dentro «Dettagli», chiuso all'avvio. */
 function disegnaMeteoLivata() {
   if (sv.regione !== "monte-livata") return;
   meteo.replaceChildren();
-  const titolo = document.createElement("p");
+  const titolo = document.createElement("div");
+  titolo.className = "meteo-testa-livata";
   titolo.innerHTML = '<span class="dove"></span><span class="quanto"></span>';
   titolo.querySelector(".dove").textContent = "Monte Livata";
   const base = Array.isArray(sv.meteoLivata) ? sv.meteoLivata[0] : null;
@@ -758,15 +766,42 @@ function disegnaMeteoLivata() {
   if (base?.codice != null) partiTitolo.push(traduciMeteoTesto(testoMeteo(base.codice), sv.lingua));
   else if (sv.neveLive?.sintesi) partiTitolo.push(sv.neveLive.sintesi.replace(/^Live:\s*/, ""));
   titolo.querySelector(".quanto").textContent = partiTitolo.length ? partiTitolo.join(" · ") : (sv.neveLive?.sintesi ?? "Live");
-  meteo.appendChild(titolo);
   const imp = formattaStatoImpianti(sv.impiantiLive ?? sv.oggi?.impianti);
+  const badgeTesta = document.createElement("span");
+  badgeTesta.className = "badge-impianti badge-compatto " + imp.classe;
+  badgeTesta.textContent = testoBadgeImpianti(imp.badge);
+  const btnDet = document.createElement("button");
+  btnDet.type = "button";
+  btnDet.className = "meteo-apri-dettagli";
+  btnDet.setAttribute("aria-controls", "meteo-dettagli");
+  btnDet.setAttribute("aria-label", t("meteoDettagli", sv.lingua));
+  btnDet.setAttribute("aria-expanded", String(Boolean(sv.meteoDettagliAperti)));
+  const txtDet = document.createElement("span");
+  txtDet.className = "meteo-dettagli-testo";
+  txtDet.textContent = t("meteoDettagli", sv.lingua);
+  const frecciaDet = document.createElement("span");
+  frecciaDet.className = "aria-freccia";
+  frecciaDet.setAttribute("aria-hidden", "true");
+  btnDet.append(txtDet, frecciaDet);
+  btnDet.addEventListener("click", () => {
+    sv.meteoDettagliAperti = !sv.meteoDettagliAperti;
+    applicaDettagliMeteo();
+    aggiornaLayoutPannelli();
+  });
+  titolo.append(badgeTesta, btnDet);
+  meteo.appendChild(titolo);
+  aggiungiRigaSole();
+  const dettagli = document.createElement("div");
+  dettagli.className = "meteo-dettagli";
+  dettagli.id = "meteo-dettagli";
+  meteo.appendChild(dettagli);
   const rImp = document.createElement("p");
   rImp.className = "riga-impianti";
   const sDove = document.createElement("span");
   sDove.className = "dove";
   const badge = document.createElement("span");
   badge.className = "badge-impianti " + imp.classe;
-  badge.textContent = imp.badge;
+  badge.textContent = testoBadgeImpianti(imp.badge);
   sDove.append(badge);
   const sQuanto = document.createElement("span");
   sQuanto.className = "quanto";
@@ -776,7 +811,6 @@ function disegnaMeteoLivata() {
   aImp.textContent = imp.linkTesto;
   sQuanto.append(aImp);
   rImp.append(sDove, sQuanto);
-  meteo.appendChild(rImp);
   if (Array.isArray(sv.meteoLivata)) {
     for (const p of sv.meteoLivata) {
       const riga = document.createElement("p");
@@ -787,14 +821,14 @@ function disegnaMeteoLivata() {
       if (p.neveCm != null) parti.push(t("neveLabel", sv.lingua) + " " + p.neveCm + " cm");
       if (p.vento != null) parti.push(p.vento + " km/h");
       riga.querySelector(".quanto").textContent = parti.join(" · ") || "–";
-      meteo.appendChild(riga);
+      dettagli.appendChild(riga);
     }
     const zt = sv.meteoLivata.find((p) => p.zeroTermico != null)?.zeroTermico;
     if (zt != null) {
       const rZt = document.createElement("p");
       rZt.innerHTML = '<span class="dove">' + t("zeroTermico", sv.lingua) + '</span><span class="quanto"></span>';
       rZt.querySelector(".quanto").textContent = zt + " m";
-      meteo.appendChild(rZt);
+      dettagli.appendChild(rZt);
     }
   }
   const wcs = (sv.info?.webcam ?? []).filter((w) => w.zona === "livata");
@@ -809,10 +843,20 @@ function disegnaMeteoLivata() {
       a.textContent = wc.fornitore;
       div.append(a);
     });
-    meteo.appendChild(div);
+    dettagli.appendChild(div);
   }
-  aggiungiRigaSole();
+  dettagli.prepend(rImp);
+  applicaDettagliMeteo();
   disegnaAria();
+}
+
+function applicaDettagliMeteo() {
+  const d = meteo.querySelector(".meteo-dettagli");
+  const b = meteo.querySelector(".meteo-apri-dettagli");
+  const aperto = Boolean(sv.meteoDettagliAperti);
+  if (d) d.hidden = !aperto;
+  if (b) b.setAttribute("aria-expanded", String(aperto));
+  meteo.classList.toggle("meteo-espanso", aperto && Boolean(d));
 }
 
 async function caricaMeteoLivata() {
@@ -960,6 +1004,7 @@ function aggiornaOraEsatta() {
 /* Meteo */
 function disegnaMeteoSubiaco() {
   if (sv.regione !== "subiaco") return;
+  meteo.classList.remove("meteo-espanso");
   if (!sv.meteoDati) {
     meteo.textContent = t("meteoNonDisponibile", sv.lingua);
     aggiungiRigaSole();
@@ -996,6 +1041,7 @@ async function caricaMeteo() {
 /* Qualità dell'aria live (Open-Meteo · CAMS) per la regione attiva: una riga compatta, dettagli a richiesta. */
 function disegnaAria() {
   meteo.querySelector(".aria-live")?.remove();
+  const contenitore = meteo.querySelector(".meteo-dettagli") ?? meteo;
   const id = sv.regione === "monte-livata" ? "monte-livata" : "subiaco";
   const r = riepilogoAria(sv.aria?.[id]);
   if (r) {
@@ -1065,9 +1111,9 @@ function disegnaAria() {
       sv.ariaAperta = box.open;
       aggiornaLayoutPannelli();
     });
-    meteo.appendChild(box);
+    contenitore.appendChild(box);
   }
-  disegnaClimaMeteo(meteo, sv, aggiornaLayoutPannelli);
+  disegnaClimaMeteo(contenitore, sv, aggiornaLayoutPannelli);
   aggiornaLayoutPannelli();
 }
 
@@ -1083,6 +1129,14 @@ function aggiornaLayoutPannelli() {
   }
 }
 window.addEventListener("resize", aggiornaLayoutPannelli);
+const vistaStretta = window.matchMedia("(max-width: 720px)");
+vistaStretta.addEventListener?.("change", (e) => {
+  if (e.matches && sv.meteoDettagliAperti) {
+    sv.meteoDettagliAperti = false;
+    applicaDettagliMeteo();
+    aggiornaLayoutPannelli();
+  }
+});
 window.addEventListener("orientationchange", aggiornaLayoutPannelli);
 if (typeof ResizeObserver === "function") {
   const osservaPannelli = new ResizeObserver(() => aggiornaLayoutPannelli());

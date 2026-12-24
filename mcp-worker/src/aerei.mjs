@@ -1,6 +1,7 @@
 /**
  * Aerei in volo sopra Subiaco e i Monti Simbruini (ADS-B aperto).
- * Fonte primaria: adsb.lol · riserva: adsb.fi · seconda riserva: OpenSky Network.
+ * Fonti ADS-B interrogate in parallelo: adsb.lol e adsb.fi (vince la prima risposta valida);
+ * riserva: OpenSky Network. Se tutte falliscono si riusa l'ultimo dato buono fino a 10 minuti.
  * Solo telemetria pubblica, in sola lettura.
  */
 
@@ -13,16 +14,18 @@ export const URL_OPENSKY = "https://opensky-network.org/api/states/all?lamin=41.
 export const FONTI_AEREI = [
   { id: "adsb.lol", nome: "adsb.lol (ODbL)", url: URL_ADSB_LOL },
   { id: "adsb.fi", nome: "adsb.fi (dati aperti)", url: URL_ADSB_FI },
-  // Seconda riserva: le due fonti ADS-B a volte limitano o bloccano le richieste provenienti da Cloudflare Workers.
+  // Riserva: le fonti ADS-B a volte limitano o bloccano le richieste provenienti da Cloudflare Workers.
   { id: "opensky", nome: "OpenSky Network", url: URL_OPENSKY, formato: "opensky" },
 ];
 export const RAGGIO_KM = RAGGIO_NM * 1.852;
-/** Se tutte le fonti falliscono, si riusa l'ultimo dato buono se ha meno di 2 minuti. */
-export const STALE_MAX_MS = 120000;
-export const STALE_PREFERITO_MS = 60000;
-export const TIMEOUT_AEREI_MS = 6000;
-export const TIMEOUT_OPENSKY_MS = 12000;
-export const TTL_AEREI_MS = 15000;
+/** Se tutte le fonti falliscono, si riusa l'ultimo dato buono se ha meno di 10 minuti. */
+export const STALE_MAX_MS = 600000;
+export const STALE_PREFERITO_MS = STALE_MAX_MS;
+export const TIMEOUT_AEREI_MS = 4500;
+export const TIMEOUT_OPENSKY_MS = 6000;
+export const TTL_AEREI_MS = 30000;
+export const TTL_AEREI_S = TTL_AEREI_MS / 1000;
+export const USER_AGENT_AEREI = "SubiacoIsometrica/1.0 (+https://nverlini.github.io/subiaco-isometrica/)";
 export const MAX_AEREI = 40;
 
 const PIEDI_M = 0.3048;
@@ -105,11 +108,10 @@ export function normalizzaOpenSky(dati, limite = MAX_AEREI) {
 }
 
 async function leggiFonte(fetchFn, fonte, timeoutMs) {
-  if (fonte.formato === "opensky") timeoutMs = Math.max(timeoutMs, TIMEOUT_OPENSKY_MS);
   let r;
   try {
     r = await fetchFn(fonte.url, {
-      headers: { accept: "application/json", "user-agent": "subiaco-isometrica-mcp/1.0 (+https://nverlini.github.io/subiaco-isometrica/)" },
+      headers: { accept: "application/json", "user-agent": USER_AGENT_AEREI },
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
@@ -125,21 +127,21 @@ async function leggiFonte(fetchFn, fonte, timeoutMs) {
 
 export class ErroreAerei extends Error {}
 
-/** Carica gli aerei con riserva automatica e cache di 15 s. Lancia ErroreAerei se entrambe le fonti falliscono. */
+const RIUSATI = new WeakSet();
+function segnaRiuso(d) { if (d && typeof d === "object") RIUSATI.add(d); return d; }
+
+/** Ultimo dato buono in memoria dell'isolate, con l'ora in cui è stato ottenuto. */
 let ultimoBuono = null;
 
 /** Solo per i test: dimentica l'ultimo dato buono conservato. */
 export function azzeraUltimoBuono() { ultimoBuono = null; }
 
-async function tentaFonti(fetchFn, fonti, timeoutMs, ora, errori) {
-  for (const fonte of fonti) {
-    try {
-      const d = await leggiFonte(fetchFn, fonte, timeoutMs);
-      ultimoBuono = { dati: d, quando: ora() };
-      return d;
-    } catch (e) { errori.push(e.message); }
-  }
-  return null;
+/** Interroga le fonti ADS-B in parallelo: vince la prima risposta valida. */
+async function primaRisposta(fetchFn, fonti, timeoutMs, errori) {
+  try {
+    return await Promise.any(fonti.map((fonte) =>
+      leggiFonte(fetchFn, fonte, timeoutMs).catch((e) => { errori.push(e.message); throw e; })));
+  } catch { return null; }
 }
 
 export async function caricaAerei({ fetchFn = fetch, cache, timeoutMs = TIMEOUT_AEREI_MS, ora = () => Date.now(), ultimoCondiviso = null } = {}) {
@@ -147,16 +149,24 @@ export async function caricaAerei({ fetchFn = fetch, cache, timeoutMs = TIMEOUT_
     const errori = [];
     const ads = FONTI_AEREI.filter((f) => f.formato !== "opensky");
     const riserva = FONTI_AEREI.filter((f) => f.formato === "opensky");
-    let d = await tentaFonti(fetchFn, ads, timeoutMs, ora, errori);
-    if (d) return d;
-    // Prima di attendere la riserva lenta, riusa un dato recente (meno di 60 s) se disponibile.
-    if (ultimoBuono && ora() - ultimoBuono.quando <= STALE_PREFERITO_MS) return ultimoBuono.dati;
-    const condiviso = ultimoCondiviso ? await ultimoCondiviso() : null;
-    if (condiviso && Date.now() - Date.parse(condiviso.aggiornato ?? "") <= STALE_PREFERITO_MS) return condiviso;
-    d = await tentaFonti(fetchFn, riserva, timeoutMs, ora, errori);
-    if (d) return d;
-    if (condiviso) return condiviso;
-    if (ultimoBuono && ora() - ultimoBuono.quando <= STALE_MAX_MS) return ultimoBuono.dati;
+    let d = await primaRisposta(fetchFn, ads, timeoutMs, errori);
+    if (d) { ultimoBuono = { dati: d, quando: ora() }; return d; }
+    // Tutte le fonti ADS-B hanno fallito: prima di attendere OpenSky (lento o in timeout dagli IP Cloudflare)
+    // si riusa l'ultimo dato buono entro 10 minuti, se disponibile.
+    let condiviso;
+    const leggiCondiviso = async () => {
+      if (condiviso === undefined) condiviso = ultimoCondiviso ? await ultimoCondiviso() : null;
+      return condiviso;
+    };
+    if (ultimoBuono && ora() - ultimoBuono.quando <= STALE_MAX_MS) return segnaRiuso(ultimoBuono.dati);
+    if (await leggiCondiviso()) return segnaRiuso(condiviso);
+    for (const fonte of riserva) {
+      try {
+        d = await leggiFonte(fetchFn, fonte, TIMEOUT_OPENSKY_MS);
+        ultimoBuono = { dati: d, quando: ora() };
+        return d;
+      } catch (e) { errori.push(e.message); }
+    }
     throw new ErroreAerei("Dati ADS-B temporaneamente non disponibili (" + errori.join("; ") + ")");
   };
   return cache ? cache.ottieni("aerei", TTL_AEREI_MS, carica) : carica();
@@ -194,18 +204,48 @@ async function scriviEdge(chiave, dati, ttlS) {
 
 /**
  * Dati aerei condivisi tra le richieste dello stesso nodo Cloudflare:
- * cache edge di 15 s; se tutte le fonti falliscono, ultimo dato buono entro 2 minuti.
+ * cache edge di 30 s; se tutte le fonti falliscono, ultimo dato buono entro 10 minuti.
+ * Dopo un tentativo fallito si attende PAUSA_DOPO_ERRORE_MS prima di richiamare le fonti,
+ * servendo nel frattempo l'ultimo dato buono (riduce i limiti di frequenza sugli IP condivisi).
  */
+export const PAUSA_DOPO_ERRORE_MS = 20000;
+const CHIAVE_EDGE_ERRORE = "https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/api/aerei?ultimo-errore=1";
+let ultimoErrore = 0;
+
+/** Solo per i test: dimentica la pausa dopo un errore. */
+export function azzeraPausaErrore() { ultimoErrore = 0; }
+
+async function inPausaDopoErrore() {
+  if (ultimoErrore && Date.now() - ultimoErrore <= PAUSA_DOPO_ERRORE_MS) return true;
+  return (await leggiEdge(CHIAVE_EDGE_ERRORE, PAUSA_DOPO_ERRORE_MS)) !== null;
+}
+
+function appenaOttenuto(d) { return !RIUSATI.has(d); }
+
 export async function datiAereiCondivisi(opts = {}) {
   const fresco = await leggiEdge(CHIAVE_EDGE, TTL_AEREI_MS);
   if (fresco) return fresco;
+  const leggiUltimo = () => leggiEdge(CHIAVE_EDGE_ULTIMO, STALE_MAX_MS);
+  if (await inPausaDopoErrore()) {
+    const ultimo = (ultimoBuono && Date.now() - ultimoBuono.quando <= STALE_MAX_MS ? ultimoBuono.dati : null) || (await leggiUltimo());
+    if (ultimo) return ultimo;
+  }
   try {
-    const d = await caricaAerei({ ...opts, ultimoCondiviso: () => leggiEdge(CHIAVE_EDGE_ULTIMO, STALE_MAX_MS) });
-    await scriviEdge(CHIAVE_EDGE, d, 15);
-    await scriviEdge(CHIAVE_EDGE_ULTIMO, d, STALE_MAX_MS / 1000);
+    const d = await caricaAerei({ ...opts, ultimoCondiviso: leggiUltimo });
+    if (appenaOttenuto(d)) {
+      ultimoErrore = 0;
+      await scriviEdge(CHIAVE_EDGE, d, TTL_AEREI_S);
+      await scriviEdge(CHIAVE_EDGE_ULTIMO, d, STALE_MAX_MS / 1000);
+    } else {
+      // Dato riusato (non fresco): pausa prima del prossimo tentativo, senza prolungare la finestra di 10 minuti.
+      ultimoErrore = Date.now();
+      await scriviEdge(CHIAVE_EDGE_ERRORE, { aerei: [], pausa: true }, PAUSA_DOPO_ERRORE_MS / 1000);
+    }
     return d;
   } catch (e) {
-    const ultimo = await leggiEdge(CHIAVE_EDGE_ULTIMO, STALE_MAX_MS);
+    ultimoErrore = Date.now();
+    await scriviEdge(CHIAVE_EDGE_ERRORE, { aerei: [], pausa: true }, PAUSA_DOPO_ERRORE_MS / 1000);
+    const ultimo = await leggiUltimo();
     if (ultimo) return ultimo;
     throw e;
   }
@@ -217,7 +257,7 @@ export async function rispostaAerei(opts, intestazioni = {}) {
     const d = await datiAereiCondivisi(opts);
     return new Response(JSON.stringify({ fonte: d.fonte, aggiornato: d.aggiornato, conteggio: d.aerei.length, aerei: d.aerei.slice(0, MAX_AEREI) }), {
       status: 200,
-      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=15", ...intestazioni },
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=" + TTL_AEREI_S, ...intestazioni },
     });
   } catch {
     return new Response(JSON.stringify({ errore: "Dati degli aerei temporaneamente non disponibili", aerei: [] }), {
