@@ -2,6 +2,10 @@ import { SITO, SERVER_INFO, PROTOCOLLI, PROTOCOLLO_DEFAULT } from "./config.mjs"
 import { TOOLS, creaTools, ErroreParametri } from "./tools.mjs";
 import { creaCache, ErroreUpstream } from "./upstream.mjs";
 import { rispostaAerei } from "./aerei.mjs";
+import { rispostaNeve } from "./neve.mjs";
+import { rispostaClima } from "./clima.mjs";
+import { rispostaBus } from "./bus.mjs";
+import { rispostaImpianti } from "./impianti.mjs";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -55,7 +59,13 @@ export function metadati() {
     nome: SERVER_INFO.name, versione: SERVER_INFO.version, protocollo: "MCP Streamable HTTP",
     protocolVersion: PROTOCOLLO_DEFAULT, endpoint: "/mcp", sola_lettura: true,
     tools: TOOLS.map((t) => t.name), mappa: SITO, llms: SITO + "llms.txt", catalogo: SITO + "dati/agenti.json",
-    api: { aerei: "/api/aerei" },
+    api: {
+      aerei: "/api/aerei",
+      neve: "/api/neve",
+      clima: "/api/clima",
+      bus: "/api/bus",
+      impianti: "/api/impianti",
+    },
   };
 }
 
@@ -77,7 +87,7 @@ export function creaServer({ fetchFn = (...a) => fetch(...a), base = SITO, cache
           protocolVersion: PROTOCOLLI.includes(chiesto) ? chiesto : PROTOCOLLO_DEFAULT,
           capabilities: { tools: { listChanged: false } },
           serverInfo: SERVER_INFO,
-          instructions: "Server in sola lettura di Subiaco Isometrica: luoghi, sentieri con metriche DEM, meteo/aria/UV/pollini, bus Cotral live, aerei in volo e biodiversità dei Monti Simbruini. Mappa: " + SITO,
+          instructions: "Server in sola lettura di Subiaco Isometrica: luoghi, sentieri con metriche DEM, meteo/aria/UV/pollini, neve satellitare e impianti di Monte Livata, clima storico ERA5, bus Cotral live, aerei in volo e biodiversità dei Monti Simbruini. Mappa: " + SITO,
         } };
       }
       case "ping": return { jsonrpc: "2.0", id, result: {} };
@@ -98,6 +108,14 @@ export function creaServer({ fetchFn = (...a) => fetch(...a), base = SITO, cache
     }
   }
 
+  async function gestisciGetApi(request, fn) {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response(null, { status: 405, headers: { allow: "GET, HEAD, OPTIONS", ...CORS } });
+    }
+    const r = await fn();
+    return request.method === "HEAD" ? new Response(null, { status: r.status, headers: r.headers }) : r;
+  }
+
   async function instrada(request) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -105,9 +123,20 @@ export function creaServer({ fetchFn = (...a) => fetch(...a), base = SITO, cache
       return json(url.pathname === "/health" ? { stato: "ok", ...metadati() } : metadati());
     }
     if (url.pathname === "/api/aerei" || url.pathname === "/api/aerei/") {
-      if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD, OPTIONS", ...CORS } });
-      const r = await rispostaAerei({ fetchFn, cache }, CORS);
-      return request.method === "HEAD" ? new Response(null, { status: r.status, headers: r.headers }) : r;
+      return gestisciGetApi(request, () => rispostaAerei({ fetchFn, cache }, CORS));
+    }
+    if (url.pathname === "/api/neve" || url.pathname === "/api/neve/") {
+      return gestisciGetApi(request, () => rispostaNeve({ fetchFn, cache }, CORS));
+    }
+    if (url.pathname === "/api/clima" || url.pathname === "/api/clima/") {
+      const zona = url.searchParams.get("zona") || "subiaco";
+      return gestisciGetApi(request, () => rispostaClima(zona, { fetchFn, cache }, CORS));
+    }
+    if (url.pathname === "/api/bus" || url.pathname === "/api/bus/") {
+      return gestisciGetApi(request, () => rispostaBus({ fetchFn, cache, base }, CORS));
+    }
+    if (url.pathname === "/api/impianti" || url.pathname === "/api/impianti/") {
+      return gestisciGetApi(request, () => rispostaImpianti({ fetchFn, cache, base }, CORS));
     }
     if (url.pathname === "/mcp") {
       if (request.method === "GET") return new Response(null, { status: 405, headers: { allow: "POST, OPTIONS", ...CORS } });
@@ -119,24 +148,27 @@ export function creaServer({ fetchFn = (...a) => fetch(...a), base = SITO, cache
       try { corpo = JSON.parse(testo); } catch { return json(errRpc(null, -32700, "JSON non valido"), 400); }
       if (Array.isArray(corpo)) {
         if (!corpo.length) return json(errRpc(null, -32600, "Batch vuoto"), 400);
-        const r = (await Promise.all(corpo.map(gestisci))).filter(Boolean);
-        return r.length ? json(r) : new Response(null, { status: 202, headers: CORS });
+        const ris = (await Promise.all(corpo.map(gestisci))).filter(Boolean);
+        return ris.length ? json(ris) : new Response(null, { status: 202, headers: CORS });
       }
-      const r = await gestisci(corpo);
-      return r ? json(r) : new Response(null, { status: 202, headers: CORS });
+      const ris = await gestisci(corpo);
+      return ris ? json(ris) : new Response(null, { status: 202, headers: CORS });
     }
-    return json({ errore: "Non trovato", ...metadati() }, 404);
+    return json({ errore: "Percorso non trovato", endpoint: "/mcp" }, 404);
   }
 
-  return async function fetchHandler(request) {
-    return conSicurezza(await instrada(request));
-  };
+  return async (request) => conSicurezza(await instrada(request));
 }
 
-let handler;
+const cacheGlobale = creaCache();
+let serverPredefinito = null;
+
 export default {
   async fetch(request, env) {
-    handler ??= creaServer({ base: env?.DATI_BASE || SITO });
-    return handler(request);
+    const base = env?.DATI_BASE || SITO;
+    if (!serverPredefinito || serverPredefinito.base !== base) {
+      serverPredefinito = { base, handler: creaServer({ base, cache: cacheGlobale }) };
+    }
+    return serverPredefinito.handler(request);
   },
 };

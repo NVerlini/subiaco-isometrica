@@ -11,7 +11,7 @@
 ## Server MCP
 - [Endpoint MCP](https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp): server Model Context Protocol in sola lettura (Streamable HTTP, POST JSON-RPC 2.0)
 - [Stato del server](https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/health): metadati e strumenti disponibili
-- Strumenti: cerca_luoghi, dettaglio_luogo, meteo_e_aria, bus_cotral_live, biodiversita_e_area_protetta, aerei_live
+- Strumenti: cerca_luoghi, dettaglio_luogo, meteo_e_aria, bus_cotral_live, biodiversita_e_area_protetta, aerei_live, neve_livata_live, impianti_livata_live, clima_storico
 
 ## Dati aperti
 - [Biodiversità](https://nverlini.github.io/subiaco-isometrica/dati/biodiversita.json): 29 specie curate da iNaturalist

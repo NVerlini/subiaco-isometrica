@@ -13,21 +13,21 @@ Per vederlo online: nel repository, **Settings → Pages → Source: GitHub Acti
 
 Due regioni dipinte, navigabili con zoom e pan:
 - **Subiaco**: il centro storico, la Rocca Abbaziale, il Ponte San Francesco, il fiume Aniene e i monasteri benedettini di Santa Scolastica e del Sacro Speco.
-- **Monte Livata**: le piste di sci alpino di Monna dell'Orso e la pista di sci di fondo di Campo dell'Osso, immerse nella faggeta più estesa d'Europa, con variante **innevata** guidata dalla neve reale (Live / Senza neve / Innevata).
+- **Monte Livata**: le piste di sci alpino di Monna dell'Orso e la pista di sci di fondo di Campo dell'Osso, immerse nella faggeta più estesa d'Europa, con variante **innevata** aggiornata automaticamente da satellite (NASA GIBS VIIRS, riserva NOAA IMS e Open-Meteo).
 
 Funzioni disponibili:
 - **Nitidezza Retina** su schermi HiDPI e mobile.
 - **Natura**: biodiversità verificata dei Monti Simbruini da iNaturalist (foto con licenza libera CC, senza coordinate GPS per le specie) e **Area Protetta 9210\*** (ZPS `IT6050008`, Parco Naturale Regionale dei Monti Simbruini) con i contatti istituzionali.
-- **Dal vivo / Live**: meteo Open-Meteo, qualità dell'aria CAMS, indice UV e pollini europei, stato degli impianti di Monte Livata, bus Cotral, aerei in volo (ADS-B), satelliti e ISS. Bus, aerei e satelliti si possono toccare per centrarli subito sulla mappa.
+- **Dal vivo / Live**: ora locale esatta (`Europe/Rome`), alba e tramonto giornalieri, meteo Open-Meteo, clima storico ERA5 degli ultimi 12 mesi, qualità dell'aria CAMS, indice UV e pollini europei, stato degli impianti di Monte Livata, bus Cotral, aerei in volo (ADS-B), satelliti e ISS. Bus, aerei e satelliti si possono toccare per centrarli subito sulla mappa.
 - **Sentieri e montagna**: per i 36 sentieri mappati (17 a Subiaco e 19 a Monte Livata) profilo altimetrico dal DEM Copernicus, dislivello D+/D−, tempo stimato (regola CAI/DAV) e download **GPX 1.1** anche offline.
 - **La mia posizione**: pulsante GPS che ti mostra sulla mappa.
 - **Interfaccia bilingue IT/EN**.
 - **App installabile e fruibile offline** (PWA, `sw.js`) e dati strutturati **JSON-LD** (`TouristDestination`).
-- Ciclo giorno/notte, luoghi con schede, ricerca, giro a piedi e condivisione della vista.
+- Ciclo giorno/notte 100% automatico su alba e tramonto reali, luoghi con schede, ricerca, giro a piedi e condivisione della vista.
 
 ### Accesso per agenti IA
 - Endpoint statici: [`/llms.txt`](https://nverlini.github.io/subiaco-isometrica/llms.txt), [`/llms-full.txt`](https://nverlini.github.io/subiaco-isometrica/llms-full.txt) e [`/dati/agenti.json`](https://nverlini.github.io/subiaco-isometrica/dati/agenti.json).
-- Server MCP remoto in sola lettura attivo su Cloudflare Workers: [`https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp`](https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp) ([`/health`](https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/health), sorgente in [`mcp-worker/`](mcp-worker/README.md)). Espone 6 tool read-only (luoghi, meteo e aria, bus Cotral live, aerei live, biodiversità e area protetta senza coordinate GPS) e il proxy `/api/aerei` con cache da 15 s.
+- Server MCP remoto in sola lettura attivo su Cloudflare Workers: [`https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp`](https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp) ([`/health`](https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/health), sorgente in [`mcp-worker/`](mcp-worker/README.md)). Espone 9 tool read-only (luoghi, meteo e aria, neve satellitare e impianti di Monte Livata, clima storico ERA5, bus Cotral live, aerei live, biodiversità e area protetta senza coordinate GPS) e i proxy cachati `/api/aerei`, `/api/neve`, `/api/clima`, `/api/bus` e `/api/impianti`.
 
 ## Fonti dati
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) (© contributori OpenStreetMap, ODbL)

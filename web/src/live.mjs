@@ -11,6 +11,7 @@ import {
   degreesLat, degreesLong, radiansToDegrees, degreesToRadians,
 } from "satellite.js";
 
+export const URL_BUS_PROXY = "https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/api/bus";
 export const URL_COTRAL_LIVE = "https://proxy.busone.app/cotral/gtfs-rt/vehicle-positions.json";
 export const URL_ISS_LIVE = "https://api.wheretheiss.at/v1/satellites/25544";
 export const HEADER_BUSONE_BROWSER = {

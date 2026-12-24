@@ -69,25 +69,24 @@ export const TESTI = {
     // Luce, neve, meteo e aria
     meteoCaricamento: "Meteo in caricamento…",
     meteoNonDisponibile: "Meteo non disponibile.",
-    luceAria: "Luce",
-    luceAdesso: "Adesso",
-    luceGiorno: "Giorno",
-    lucePomeriggio: "Pomeriggio",
-    luceNotte: "Notte",
     neveAria: "Neve",
-    neveLive: "Live",
-    neveSenza: "Senza neve",
-    neveInnevata: "Innevata",
-    vistaInnevata: "Vista innevata",
-    vistaSenzaNeve: "Vista senza neve",
     zeroTermico: "Zero termico",
     neveLabel: "neve",
     webcamLive: "Webcam live: ",
     alba: "Alba",
-    tramonto: "tramonto",
+    tramonto: "Tramonto",
     aria: "Aria",
     ariaDettagli: "Dettagli",
     pollini: "Pollini",
+    clima12Mesi: "Clima 12 mesi",
+    climaCarica: "Caricamento clima storico…",
+    climaNonDisp: "Clima storico non disponibile.",
+    climaMese: "Mese",
+    climaMin: "Min",
+    climaMed: "Med",
+    climaMax: "Max",
+    climaPioggia: "Pioggia",
+    climaMedia: "Media",
 
     // Zoom e azioni in basso
     zoomAvvicina: "Avvicina",
@@ -249,25 +248,24 @@ export const TESTI = {
     // Light, snow, weather & air
     meteoCaricamento: "Loading weather…",
     meteoNonDisponibile: "Weather unavailable.",
-    luceAria: "Lighting",
-    luceAdesso: "Now",
-    luceGiorno: "Morning",
-    lucePomeriggio: "Afternoon",
-    luceNotte: "Night",
     neveAria: "Snow",
-    neveLive: "Live",
-    neveSenza: "Snow-free",
-    neveInnevata: "Snowy",
-    vistaInnevata: "Snowy view",
-    vistaSenzaNeve: "Snow-free view",
     zeroTermico: "Freezing level",
     neveLabel: "snow",
     webcamLive: "Live webcams: ",
     alba: "Sunrise",
-    tramonto: "sunset",
+    tramonto: "Sunset",
     aria: "Air",
     ariaDettagli: "Details",
     pollini: "Pollen",
+    clima12Mesi: "12-month climate",
+    climaCarica: "Loading historical climate…",
+    climaNonDisp: "Historical climate unavailable.",
+    climaMese: "Month",
+    climaMin: "Min",
+    climaMed: "Avg",
+    climaMax: "Max",
+    climaPioggia: "Rain",
+    climaMedia: "Avg",
 
     // Zoom & bottom actions
     zoomAvvicina: "Zoom in",
@@ -516,6 +514,8 @@ export function traduciFonte(testoIt, lang = "it") {
 export function traduciNeveSintesi(sintesiIt, lang = "it") {
   if (normalizzaLingua(lang) === "it" || !sintesiIt) return sintesiIt;
   return String(sintesiIt)
+    .replace(/^Innevata/, "Snow cover")
+    .replace(/^Senza neve/, "No snow")
     .replace("Live: nessuna neve", "Live: no snow")
     .replace("Live: neve (satellite)", "Live: snow (satellite)")
     .replace(/^Live: neve /, "Live: snow ");
@@ -557,16 +557,7 @@ export function applicaLinguaDom(lang = "it", doc = typeof document !== "undefin
   setAttr("#categorie", "aria-label", "categorieAria");
   setText("#legenda summary", "legendaSimboli");
 
-  setAttr("#selettore-luce", "aria-label", "luceAria");
-  setText('#selettore-luce [data-luce="adesso"]', "luceAdesso");
-  setText('#selettore-luce [data-luce="giorno"]', "luceGiorno");
-  setText('#selettore-luce [data-luce="pomeriggio"]', "lucePomeriggio");
-  setText('#selettore-luce [data-luce="notte"]', "luceNotte");
 
-  setAttr("#selettore-neve", "aria-label", "neveAria");
-  setText('#selettore-neve [data-stagione="live"]', "neveLive");
-  setText('#selettore-neve [data-stagione="estate"]', "neveSenza");
-  setText('#selettore-neve [data-stagione="inverno"]', "neveInnevata");
 
   setAttr("#zoom-piu", "aria-label", "zoomAvvicina");
   setAttr("#zoom-meno", "aria-label", "zoomAllontana");

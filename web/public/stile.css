@@ -142,8 +142,7 @@ body.luce-notte, body.luce-notte #vista { background: #8d8f9e; }
 
 .pannello[hidden],
 #luoghi[hidden],
-#scheda[hidden],
-#fase[hidden] { display: none; }
+#scheda[hidden] { display: none; }
 
 button { font: inherit; color: inherit; }
 
@@ -229,14 +228,6 @@ button { font: inherit; color: inherit; }
 #meteo .dove { font-weight: 600; }
 #meteo .quanto { color: #4a433b; text-align: right; }
 
-.fase {
-  top: auto;
-  bottom: 44px;
-  left: 12px;
-  margin: 0;
-  padding: 4px 8px;
-  font-size: 11px;
-}
 
 /* Controlli di zoom in basso a destra. */
 #zoom {
@@ -347,7 +338,6 @@ button { font: inherit; color: inherit; }
   body.luoghi-aperti #meteo,
   body:has(#luoghi:not([hidden])) #meteo { display: none; }
   #segnala { right: 58px; }
-  .fase { display: none; }
   #scheda {
     left: 12px;
     right: 12px;
@@ -375,9 +365,6 @@ button { font: inherit; color: inherit; }
 #elenco small { display: block; color: #6a6259; font-size: 11.5px; font-weight: 400; }
 #luoghi { width: min(280px, calc(100vw - 24px)); }
 
-#selettore-luce { top: 72px; right: 12px; display: flex; padding: 3px; gap: 2px; }
-#selettore-luce button { border: 0; border-radius: 7px; background: transparent; font-size: 12px; padding: 4px 7px; cursor: pointer; }
-#selettore-luce button[aria-checked="true"] { background: var(--muschio); color: var(--carta); }
 
 #azioni-basso { position: fixed; z-index: 3; right: 58px; bottom: calc(var(--altezza-crediti, 24px) + 20px); display: flex; gap: 8px; }
 #azioni-basso #segnala { position: static; }
@@ -424,7 +411,6 @@ button { font: inherit; color: inherit; }
   #meteo { top: var(--sotto-testata, 107px) !important; }
   #luoghi { top: var(--sotto-testata, 107px) !important; max-height: calc(100% - var(--sotto-testata, 107px) - 132px); }
   #testata button { padding: 4px 6px; font-size: 12.5px; }
-  #selettore-luce { top: auto; bottom: calc(var(--altezza-crediti, 24px) + 64px); right: auto; left: 12px; }
   #azioni-basso { right: 58px; }
   #scheda, #timbri { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 62%; border-radius: 16px 16px 0 0; z-index: 4; }
 }
@@ -506,26 +492,13 @@ button { font: inherit; color: inherit; }
 }
 #selettore-regione button[aria-selected="true"] { background: #5b4030; color: #faf6ee; }
 
-#selettore-neve {
-  position: fixed; left: 14px; top: 68px; z-index: 12;
-  display: inline-flex; gap: 2px; padding: 3px; width: auto; height: auto;
-}
-#selettore-neve[hidden] { display: none; }
-#selettore-neve button {
-  border: 0; background: transparent; color: #4a3527; font: inherit; font-size: 12px;
-  padding: 4px 9px; border-radius: 7px; cursor: pointer;
-}
-#selettore-neve button[aria-checked="true"] { background: #5b4030; color: #faf6ee; font-weight: 600; }
-
 #stato-neve {
-  position: fixed; left: 14px; top: 108px; z-index: 11;
+  position: fixed; left: 14px; top: 68px; z-index: 11;
   display: inline-block; width: auto; height: auto; max-width: 320px;
   font-size: 11.5px; padding: 4px 10px; margin: 0; color: #4a3527;
 }
 #stato-neve[hidden] { display: none; }
 
-body.regione-livata #selettore-luce { top: auto; right: auto; left: 14px; bottom: calc(var(--altezza-crediti, 36px) + 14px); }
-body.regione-livata #fase { display: none; }
 body.regione-livata #apri-giro,
 body.regione-livata #apri-timbri,
 body.regione-livata #luci-notte { display: none; }
@@ -555,9 +528,7 @@ body.regione-livata #scheda { z-index: 25; }
 .link-webcam { margin: 6px 0 4px; font-size: 12.5px; line-height: 1.5; }
 
 @media (max-width: 720px) {
-  #selettore-neve { left: 10px; top: auto; bottom: calc(var(--altezza-crediti, 36px) + 96px); }
-  #stato-neve { left: 10px; top: auto; bottom: calc(var(--altezza-crediti, 36px) + 132px); }
-  body.regione-livata #selettore-luce { left: 10px; bottom: calc(var(--altezza-crediti, 36px) + 56px); }
+  #stato-neve { left: 10px; top: auto; bottom: calc(var(--altezza-crediti, 36px) + 60px); max-width: calc(100vw - 74px); }
   body.regione-livata #meteo { max-width: calc(100vw - 24px); }
   body.regione-livata #meteo p { display: flex; }
 }
@@ -617,7 +588,6 @@ body.regione-livata #scheda { z-index: 25; }
 @media (min-width: 721px) {
   #meteo { width: min(236px, calc(100vw - 24px)); }
   body.regione-livata #meteo { width: min(290px, calc(100vw - 24px)); }
-  body:not(.regione-livata) #selettore-luce { top: var(--sotto-meteo, 72px); transition: top 0.18s ease; }
   #scheda, #timbri { top: var(--sotto-destra, 120px); max-height: calc(100% - var(--sotto-destra, 120px) - 80px); }
 }
 /* Tablet: la testata resta dentro il viewport, meteo ed elenco scendono sotto di essa. */
@@ -945,7 +915,7 @@ body.regione-livata #scheda { z-index: 25; }
   #testata { margin-top: env(safe-area-inset-top, 0px); margin-left: env(safe-area-inset-left, 0px); }
   #crediti { padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px)); padding-right: calc(8px + env(safe-area-inset-right, 0px)); }
   #zoom { margin-right: env(safe-area-inset-right, 0px); margin-bottom: env(safe-area-inset-bottom, 0px); }
-  #selettore-luce, #selettore-neve, #stato-neve, #meteo { margin-left: env(safe-area-inset-left, 0px); }
+  #stato-neve, #meteo { margin-left: env(safe-area-inset-left, 0px); }
 }
 
 /* --- Pannello «Natura e Area Protetta» --- */
@@ -1404,3 +1374,65 @@ body.regione-livata #scheda { z-index: 25; }
 /* Aerei in volo: sagoma vista dall'alto ruotata lungo la rotta */
 .live-aereo svg { filter: drop-shadow(0 3px 2px rgba(20, 16, 12, 0.28)); }
 .live-aereo:focus-visible { outline: 2px solid #0057a8; outline-offset: 1px; border-radius: 50%; }
+
+
+/* Alba e tramonto del giorno dentro il riquadro meteo. */
+#meteo .riga-sole {
+  display: flex;
+  justify-content: flex-start;
+  gap: 6px;
+  margin-top: 2px;
+  padding-top: 3px;
+  border-top: 1px solid rgba(109, 59, 34, 0.14);
+  font-size: 11.5px;
+  color: #4a433b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#meteo .riga-sole .sep-sole { color: #9a8f82; }
+@media (max-width: 720px) {
+  #meteo p.riga-sole { display: flex; }
+}
+
+/* Ora locale esatta (Europe/Rome) e clima storico ERA5 dentro il riquadro meteo. */
+#meteo .ora-locale {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: #3d352e;
+}
+#meteo .clima-live {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(91, 64, 48, 0.14);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+#meteo .clima-testa {
+  display: flex; align-items: center; gap: 6px;
+  cursor: pointer; list-style: none; border-radius: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+#meteo .clima-testa::-webkit-details-marker { display: none; }
+#meteo .clima-testa::marker { content: ""; }
+#meteo .clima-testa:focus-visible { outline: 2px solid #6d3b22; outline-offset: 2px; }
+#meteo .clima-live[open] .aria-freccia { transform: rotate(-135deg); margin-top: 3px; }
+#meteo .clima-corpo {
+  margin-top: 5px;
+  max-height: 215px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#meteo .clima-riepilogo {
+  font-size: 11px;
+  color: #55483d;
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+#meteo .clima-corpo .tabella-clima {
+  margin: 2px 0 4px;
+  font-size: 11px;
+}
+#meteo .clima-corpo .tabella-clima th,
+#meteo .clima-corpo .tabella-clima td {
+  padding: 2px 4px;
+}

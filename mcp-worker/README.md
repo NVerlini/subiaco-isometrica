@@ -9,11 +9,15 @@ Server **Model Context Protocol** (Streamable HTTP, JSON-RPC 2.0, protocollo `20
 | `POST` | `/mcp` | Endpoint MCP (JSON-RPC 2.0) |
 | `GET` | `/`, `/health` | Metadati del server in JSON |
 | `GET` | `/api/aerei` | Aerei in volo ora entro 35 miglia nautiche da Subiaco e dai Monti Simbruini (ADS-B aperto: adsb.lol, riserva adsb.fi, seconda riserva OpenSky Network), JSON in cache per 15 s |
+| `GET` | `/api/neve` | Copertura nevosa reale su Monte Livata da satellite NASA GIBS VIIRS (NOAA-20/21, ultimi 12 giorni sereni, regola 2 quote su 3; riserva NOAA IMS 1 km e Open-Meteo), JSON in cache per 3 h |
+| `GET` | `/api/clima` | Clima storico ERA5 degli ultimi 12 mesi completi (`?zona=subiaco` o `?zona=monte-livata`), JSON in cache per 24 h |
+| `GET` | `/api/bus` | Bus Cotral live nell'area di Subiaco e Valle dell'Aniene (GTFS-RT via BusOne), JSON in cache per 20 s |
+| `GET` | `/api/impianti` | Stato reale degli impianti di Monte Livata (Skiinfo JSON-LD), JSON in cache per 15 min |
 | `OPTIONS` | qualsiasi | Preflight CORS |
 
 Il server è online su `https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp` (stato: `https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/health`, aerei: `https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/api/aerei`).
 
-## I 6 tool
+## I 9 tool
 
 Tutti hanno `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`.
 
@@ -24,6 +28,9 @@ Tutti hanno `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: tru
 5. **`biodiversita_e_area_protetta`**: specie curate dei Monti Simbruini (filtri `zona` e `gruppo` `flora` | `fauna` | `funghi`) e informazioni su Habitat prioritario UE 9210*, ZPS IT6050008 e contatti istituzionali (Parco Naturale Regionale dei Monti Simbruini, Carabinieri Forestali 1515, Regione Lazio Natura 2000). `sezione`: `specie` | `area-protetta` | `tutto`. **Per tutelare le specie non vengono mai fornite coordinate.**
 
 6. **`aerei_live`**: aerei in volo ora entro 35 miglia nautiche da Subiaco e dai Monti Simbruini (ADS-B aperto), con nominativo, tipo, quota in metri, velocità, rotta e distanza da Subiaco, dal più vicino. Parametro `limite` (predefinito 20, massimo 40).
+7. **`neve_livata_live`**: copertura nevosa satellitare su Monte Livata (Livata, Campo dell'Osso, Monna dell'Orso) da NASA GIBS VIIRS con riserve NOAA IMS e Open-Meteo.
+8. **`impianti_livata_live`**: stato reale (aperto/chiuso), impianti aperti e altezza neve a Monte Livata.
+9. **`clima_storico`**: medie mensili reali degli ultimi 12 mesi completi (temperature e pioggia) da Open-Meteo ERA5 per `subiaco` o `monte-livata`.
 
 Ogni risposta include le intestazioni di sicurezza `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` e `Permissions-Policy: geolocation=(), camera=(), microphone=`. Le richieste POST su `/mcp` oltre 64 KiB ricevono HTTP 413. Se le fonti ADS-B non rispondono, `/api/aerei` restituisce HTTP 502 con un JSON di errore e la lista degli aerei vuota.
 

@@ -104,15 +104,14 @@ test("i gradi salgono con i timbri", () => {
   assert.ok(GRADI.at(-1).da <= LUOGHI.length + NASCOSTI.length);
 });
 
-test("la luce Adesso segue il sole di Subiaco", () => {
+test("la luce automatica segue il sole di Subiaco", () => {
   const mezzogiorno = Date.UTC(2026, 5, 21, 10, 30);
   const mezzanotte = Date.UTC(2026, 5, 21, 22, 0);
   assert.ok(altezzaSole(mezzogiorno, 41.926, 13.095) > 60);
   assert.ok(altezzaSole(mezzanotte, 41.926, 13.095) < -10);
-  assert.equal(luceEffettiva("adesso", mezzogiorno), "giorno");
-  assert.equal(luceEffettiva("adesso", mezzanotte), "notte");
-  assert.equal(luceEffettiva("adesso", Date.UTC(2026, 5, 21, 17, 45)), "pomeriggio");
-  assert.equal(luceEffettiva("notte", mezzogiorno), "notte");
+  assert.equal(luceEffettiva(mezzogiorno), "giorno");
+  assert.equal(luceEffettiva(mezzanotte), "notte");
+  assert.equal(luceEffettiva(Date.UTC(2026, 5, 21, 17, 45)), "pomeriggio");
 });
 
 test("il pinch tiene fermo il punto medio e raddoppia la scala", () => {

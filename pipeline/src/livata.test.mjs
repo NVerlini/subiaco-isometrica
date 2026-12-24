@@ -26,12 +26,52 @@ test("mpp è configurabile per regione: centro-storico resta 0.25 e monte-livata
   assert.equal(regioneVista({ camera: { mpp: 0.5 } }).mpp, 0.5);
 });
 
-test("logica neve live: Open-Meteo snow_depth > 0 attiva innevata, 0 cm attiva senza neve, fallback NASA GIBS", () => {
+test("logica neve automatica: priorità satellite /api/neve (regola 2 su 3), fallback oggi.json e Open-Meteo, niente #selettore-neve", () => {
   const url = urlMeteoLivata(PUNTI_LIVATA);
   assert.match(url, /snow_depth/);
   assert.match(url, /freezing_level_height/);
   assert.match(url, /elevation=1339,1547,1758/);
 
+  // 1) Priorità satellite /api/neve
+  const satNo = statoNeveLive(null, null, {
+    fonte: "NASA GIBS · VIIRS NOAA-20",
+    satellite: "NOAA-20",
+    dataOsservazione: "2026-12-23",
+    innevata: false,
+    quote: [
+      { id: "livata", stato: "senza-neve" },
+      { id: "campo-osso", stato: "senza-neve" },
+      { id: "monna-orso", stato: "neve" },
+    ],
+  });
+  assert.equal(satNo.neve, false);
+  assert.equal(satNo.fonte, "NASA VIIRS");
+  assert.equal(satNo.sintesi, "Senza neve · satellite 23/12 (NASA VIIRS)");
+  assert.equal(stagioneEffettiva(satNo), "estate");
+
+  const satSi = statoNeveLive(null, null, {
+    fonte: "NASA GIBS · VIIRS NOAA-20",
+    satellite: "NOAA-20",
+    dataOsservazione: "2026-12-23",
+    innevata: true,
+    quote: [
+      { id: "livata", stato: "senza-neve" },
+      { id: "campo-osso", stato: "neve" },
+      { id: "monna-orso", stato: "neve" },
+    ],
+  });
+  assert.equal(satSi.neve, true);
+  assert.equal(satSi.sintesi, "Innevata · satellite 23/12 (NASA VIIRS)");
+  assert.equal(stagioneEffettiva(satSi), "inverno");
+
+  // 2) Fallback oggi.json (regola 2 quote su 3)
+  const sFallback1 = statoNeveLive(null, { neve: { data: "2026-12-23", punti: [{ nome: "Livata", stato: "nessuna neve" }, { nome: "Campo dell'Osso", stato: "nessuna neve" }, { nome: "Monna dell'Orso", stato: "neve" }] } });
+  assert.equal(sFallback1.neve, false);
+  const sFallback2 = statoNeveLive(null, { neve: { data: "2026-12-23", punti: [{ nome: "Livata", stato: "nessuna neve" }, { nome: "Campo dell'Osso", stato: "neve" }, { nome: "Monna dell'Orso", stato: "neve" }] } });
+  assert.equal(sFallback2.neve, true);
+  assert.equal(stagioneEffettiva(sFallback2), "inverno");
+
+  // 3) Ultima riserva: Open-Meteo (regola 2 quote su 3)
   const conNeve = leggiMeteoLivata([
     { current: { temperature_2m: 0.5, wind_speed_10m: 8, snow_depth: 0, snowfall: 0, weather_code: 3 }, hourly: { time: ["2026-12-18T12:00"], freezing_level_height: [1400] } },
     { current: { temperature_2m: -1.2, wind_speed_10m: 12, snow_depth: 0.18, snowfall: 0.4, weather_code: 71 }, hourly: { time: ["2026-12-18T12:00"], freezing_level_height: [1400] } },
@@ -41,24 +81,12 @@ test("logica neve live: Open-Meteo snow_depth > 0 attiva innevata, 0 cm attiva s
   assert.equal(sNeve.neve, true);
   assert.equal(sNeve.cmMax, 35);
   assert.equal(sNeve.fonte, "Open-Meteo");
-  assert.equal(stagioneEffettiva("live", sNeve), "inverno");
-  assert.equal(stagioneEffettiva("estate", sNeve), "estate");
+  assert.equal(stagioneEffettiva(sNeve), "inverno");
 
-  const senzaNeve = leggiMeteoLivata([
-    { current: { temperature_2m: 6.3, wind_speed_10m: 11, snow_depth: 0, snowfall: 0, weather_code: 2 } },
-    { current: { temperature_2m: 5.1, wind_speed_10m: 15, snow_depth: 0, snowfall: 0, weather_code: 2 } },
-    { current: { temperature_2m: 3.7, wind_speed_10m: 15, snow_depth: 0, snowfall: 0, weather_code: 2 } },
-  ]);
-  const sNo = statoNeveLive(senzaNeve);
-  assert.equal(sNo.neve, false);
-  assert.equal(sNo.cmMax, 0);
-  assert.equal(stagioneEffettiva("live", sNo), "estate");
-  assert.equal(stagioneEffettiva("inverno", sNo), "inverno");
-
-  const sFallback = statoNeveLive(null, { neve: { punti: [{ nome: "Monna dell'Orso", stato: "neve" }] } });
-  assert.equal(sFallback.neve, true);
-  assert.equal(sFallback.fonte, "NASA GIBS");
-  assert.equal(stagioneEffettiva("live", sFallback), "inverno");
+  // 4) Nessun selettore manuale #selettore-neve in HTML/CSS/JS
+  for (const f of ["web/public/index.html", "web/public/stile.css", "web/src/client.mjs", "web/src/lingua.mjs"]) {
+    assert.doesNotMatch(readFileSync(path.join(ROOT, f), "utf8"), /selettore-neve/, f);
+  }
 });
 
 test("Monte Livata: doppia piramide versionata, info-livata con seggiovia/piste/sentieri/cime, zero esercenti privati e webcam verificate", () => {

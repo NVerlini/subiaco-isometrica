@@ -1,3 +1,4 @@
+import { orariSole, oraRoma } from "./sole.mjs";
 /**
  * Contenuti per il visitatore e logica pura del viewer: luoghi, racconti, giro a piedi,
  * timbri GPS, luce del sole, pinch e limiti della camera. Testi originali.
@@ -249,12 +250,13 @@ export function altezzaSole(ms, lat, lon) {
   return (Math.asin(Math.sin(f) * Math.sin(dec) + Math.cos(f) * Math.cos(dec) * Math.cos(ha)) * 180) / Math.PI;
 }
 
-export const LUCI = ["adesso", "giorno", "pomeriggio", "notte"];
-
-export function luceEffettiva(scelta, ms, lat = 41.92609, lon = 13.09482) {
-  if (scelta && scelta !== "adesso") return scelta;
+/** Luce automatica: notte prima dell'alba e dal tramonto in poi (orari reali del giorno, Europe/Rome), poi pomeriggio con il sole basso. */
+export function luceEffettiva(ms, lat = 41.92609, lon = 13.09482, sole = null) {
+  const orari = sole && sole.alba && sole.tramonto ? sole : orariSole(ms, lat > 41.935 && lon > 13.12 ? "monte-livata" : "subiaco");
+  const ora = oraRoma(ms);
+  if (orari.alba && orari.tramonto && (ora < orari.alba || ora >= orari.tramonto)) return "notte";
   const h = altezzaSole(ms, lat, lon);
-  if (h < -4) return "notte";
+  if (!orari.alba && h < -4) return "notte";
   if (h < 14) return "pomeriggio";
   return "giorno";
 }

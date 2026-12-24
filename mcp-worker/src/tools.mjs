@@ -1,6 +1,10 @@
-import { SITO, ZONE, POLLINI, TTL, URL_COTRAL_LIVE, HEADER_BUSONE } from "./config.mjs";
+import { SITO, ZONE, POLLINI, TTL } from "./config.mjs";
 import { fetchJson, ErroreUpstream } from "./upstream.mjs";
 import { datiAereiCondivisi, ErroreAerei, MAX_AEREI } from "./aerei.mjs";
+import { datiNeveCondivisi, ErroreNeve } from "./neve.mjs";
+import { datiClimaCondivisi, ErroreClima } from "./clima.mjs";
+import { datiBusCondivisi, ErroreBus } from "./bus.mjs";
+import { datiImpiantiCondivisi, ErroreImpianti } from "./impianti.mjs";
 
 export class ErroreParametri extends Error {}
 
@@ -71,6 +75,29 @@ export const TOOLS = [
     } },
     annotations: ANN,
   },
+  {
+    name: "neve_livata_live",
+    title: "Neve satellitare a Monte Livata",
+    description: "Copertura nevosa reale su Monte Livata, Campo dell'Osso e Monna dell'Orso da immagini satellitari NASA GIBS VIIRS (riserva NOAA IMS 1 km e Open-Meteo).",
+    inputSchema: { type: "object", additionalProperties: false, properties: {} },
+    annotations: ANN,
+  },
+  {
+    name: "impianti_livata_live",
+    title: "Impianti di Monte Livata",
+    description: "Stato reale (aperto/chiuso), numero di impianti aperti e altezza neve a Monte Livata dal bollettino neve, con link a livata.it.",
+    inputSchema: { type: "object", additionalProperties: false, properties: {} },
+    annotations: ANN,
+  },
+  {
+    name: "clima_storico",
+    title: "Clima storico ERA5 (12 mesi)",
+    description: "Medie mensili reali di temperature (media, minima, massima) e precipitazioni degli ultimi 12 mesi completi per Subiaco o Monte Livata (Open-Meteo ERA5, CC BY 4.0).",
+    inputSchema: { type: "object", additionalProperties: false, properties: {
+      zona: { type: "string", enum: ["subiaco", "monte-livata"], default: "subiaco" },
+    } },
+    annotations: ANN,
+  },
 ];
 
 function valida(tool, args) {
@@ -92,17 +119,6 @@ function valida(tool, args) {
   return args;
 }
 
-const distanzaKm = (a1, o1, a2, o2) => {
-  const r = Math.PI / 180, dA = (a2 - a1) * r, dO = (o2 - o1) * r;
-  const h = Math.sin(dA / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin(dO / 2) ** 2;
-  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-};
-const azimut = (a1, o1, a2, o2) => {
-  const r = Math.PI / 180, y = Math.sin((o2 - o1) * r) * Math.cos(a2 * r);
-  const x = Math.cos(a1 * r) * Math.sin(a2 * r) - Math.sin(a1 * r) * Math.cos(a2 * r) * Math.cos((o2 - o1) * r);
-  return (Math.atan2(y, x) / r + 360) % 360;
-};
-const CARD = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
 const num = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
 
 /** Rimuove ricorsivamente qualsiasi campo GPS (guardia di conservazione). */
@@ -186,37 +202,16 @@ export function creaTools({ fetchFn = fetch, cache, base = SITO }) {
       };
     },
     async bus_cotral_live({ limite = 20 }) {
-      const [feed, lookup] = await Promise.all([
-        cache.ottieni("bus", TTL.bus, () => fetchJson(fetchFn, URL_COTRAL_LIVE, { headers: HEADER_BUSONE, fonte: "Cotral GTFS-RT (BusOne)" })),
-        statico("dati/cotral-subiaco.json").catch(() => ({})),
-      ]);
-      const linee = lookup?.linee ?? {}, fermate = lookup?.fermate ?? {};
-      const S = ZONE.subiaco, bus = [];
-      for (const e of Array.isArray(feed?.entity) ? feed.entity : []) {
-        const v = e?.vehicle, lat = Number(v?.position?.latitude), lon = Number(v?.position?.longitude);
-        if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-        const routeId = v?.trip?.route_id != null ? String(v.trip.route_id) : "";
-        const linea = routeId ? linee[routeId] ?? null : null;
-        const d = distanzaKm(S.lat, S.lon, lat, lon);
-        if (!(linea ? d <= 85 : d <= 35)) continue;
-        const az = azimut(S.lat, S.lon, lat, lon), ts = Number(v?.timestamp ?? feed?.header?.timestamp ?? 0);
-        const rotta = Number(v?.position?.bearing), vel = Number(v?.position?.speed), stop = v?.stop_id != null ? String(v.stop_id) : "";
-        bus.push({
-          id: String(v?.vehicle?.id ?? e?.id ?? routeId), routeId, codiceLinea: linea?.c ?? "",
-          linea: linea?.n ?? (routeId ? `Linea ${routeId}` : "Corsa Cotral"), lineaSubiaco: Boolean(linea),
-          lat: +lat.toFixed(5), lon: +lon.toFixed(5),
-          direzioneGradi: v?.position?.bearing != null && Number.isFinite(rotta) ? rotta : null,
-          velocitaKmh: Number.isFinite(vel) && vel > 0 ? Math.round(vel) : null,
-          fermata: stop && fermate[stop] ? fermate[stop].n : null,
-          distanzaDaSubiacoKm: +d.toFixed(1), posizioneRispettoSubiaco: CARD[Math.round(az / 45) % 8],
-          timestamp: ts || null, ora: ts ? new Date(ts * 1000).toISOString() : null,
-        });
+      let d;
+      try { d = await datiBusCondivisi({ fetchFn, cache, base }); } catch (e) {
+        if (e instanceof ErroreBus) throw new ErroreUpstream(e.message, "Cotral GTFS-RT");
+        throw e;
       }
-      bus.sort((x, y) => (x.lineaSubiaco !== y.lineaSubiaco ? (x.lineaSubiaco ? -1 : 1) : x.distanzaDaSubiacoKm - y.distanzaDaSubiacoKm));
+      const bus = d.bus.slice(0, limite);
       return {
-        fonte: "Cotral GTFS-RT via BusOne", aggiornato: new Date().toISOString(), totaleFeed: feed?.entity?.length ?? 0,
-        conteggio: bus.length, bus: bus.slice(0, limite),
-        nota: bus.length ? undefined : "Nessun bus Cotral in movimento nell'area in questo momento.",
+        fonte: d.fonte, aggiornato: d.aggiornato, totaleFeed: d.totaleFeed,
+        conteggio: d.bus.length, bus,
+        nota: d.bus.length ? undefined : "Nessun bus Cotral in movimento nell'area in questo momento.",
       };
     },
     async aerei_live({ limite = 20 }) {
@@ -230,6 +225,24 @@ export function creaTools({ fetchFn = fetch, cache, base = SITO }) {
         fonte: d.fonte, aggiornato: d.aggiornato, raggioMigliaNautiche: 35, conteggio: aerei.length, aerei,
         nota: aerei.length ? undefined : "Nessun aereo rilevato nell'area in questo momento.",
       };
+    },
+    async neve_livata_live() {
+      try { return await datiNeveCondivisi({ fetchFn, cache }); } catch (e) {
+        if (e instanceof ErroreNeve) throw new ErroreUpstream(e.message, "Neve satellitare");
+        throw e;
+      }
+    },
+    async impianti_livata_live() {
+      try { return await datiImpiantiCondivisi({ fetchFn, cache, base }); } catch (e) {
+        if (e instanceof ErroreImpianti) throw new ErroreUpstream(e.message, "Impianti Monte Livata");
+        throw e;
+      }
+    },
+    async clima_storico({ zona = "subiaco" }) {
+      try { return await datiClimaCondivisi(zona, { fetchFn, cache }); } catch (e) {
+        if (e instanceof ErroreClima) throw new ErroreUpstream(e.message, "Open-Meteo ERA5");
+        throw e;
+      }
     },
     async biodiversita_e_area_protetta({ sezione = "tutto", zona, gruppo }) {
       const a = await agenti(), out = {};

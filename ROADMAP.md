@@ -90,6 +90,7 @@ Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apr
 - [x] Agenti IA, passo 1: `/llms.txt`, `/llms-full.txt` e `/dati/agenti.json`
 - [x] Agenti IA, passo 2: server MCP remoto in sola lettura in `mcp-worker/` (6 tool read-only, inclusi aerei live) e proxy `/api/aerei` su Cloudflare Workers
 - [x] Deploy del server MCP su Cloudflare Workers (`https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp`) e URL pubblico in `llms.txt`, `llms-full.txt` e `agenti.json`
+- [x] Luce 100% automatica su alba/tramonto reali, ora locale esatta (`Europe/Rome`), neve satellitare automatica su Monte Livata (`/api/neve` NASA VIIRS / NOAA IMS), clima storico ERA5 12 mesi (`/api/clima`) e proxy cachati per bus Cotral (`/api/bus`) e impianti (`/api/impianti`) con 9 tool MCP
 - [ ] Presentazione del progetto a Comune di Subiaco, Pro Loco e Parco dei Monti Simbruini
 
 ## FASE 6 – Estensioni ad altri comuni (dopo Subiaco)
@@ -108,5 +109,5 @@ Esito (22 novembre 2026, dettaglio in `docs/fase4-viewer.md`): `npm run dev` apr
 ## Monte Livata (pubblicata su `main`)
 - Scala dedicata `0,5 m/px` sull'area `[41.936, 13.1435, 41.9545, 13.194]` (41 tile: abitato di Livata, Campo dell'Osso, seggiovia e piste di Monna dell'Orso).
 - Doppia piramide dipinta allineata al pixel (**senza neve** e **innevata**) con cornice a nuvole dedicata (`cornice-livata.webp`) e peso complessivo del sito entro il limite di 50 MB.
-- Viewer multi-regione (**Subiaco** ↔ **Monte Livata**) con selettore neve **Live (default) / Senza neve / Innevata** guidato dai dati reali Open-Meteo alle 3 quote (1.339 m, 1.547 m, 1.758 m) con fallback NASA GIBS.
+- Viewer multi-regione (**Subiaco** ↔ **Monte Livata**) con neve 100% automatica guidata dalle immagini satellitari NASA GIBS VIIRS (regola 2 quote su 3, riserva NOAA IMS 1 km e Open-Meteo) via `/api/neve`.
 - Interattività zoom-gated: seggiovia attiva Monna dell'Orso, 7 piste da discesa + 1 collegamento, 19 sentieri escursionistici, 4 percorsi MTB, 4 cime con quote, servizi pubblici, scheda dedicata per la pista di sci di fondo di Campo dell'Osso e link diretti alle webcam verificate.

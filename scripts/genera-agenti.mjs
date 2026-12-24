@@ -9,7 +9,7 @@ const PUB = path.join(ROOT, "web/public");
 const BASE = "https://nverlini.github.io/subiaco-isometrica/";
 export const MCP_URL = "https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/mcp";
 export const MCP_HEALTH_URL = "https://subiaco-isometrica-mcp.nicolaverlini.workers.dev/health";
-export const MCP_TOOLS = ["cerca_luoghi", "dettaglio_luogo", "meteo_e_aria", "bus_cotral_live", "biodiversita_e_area_protetta", "aerei_live"];
+export const MCP_TOOLS = ["cerca_luoghi", "dettaglio_luogo", "meteo_e_aria", "bus_cotral_live", "biodiversita_e_area_protetta", "aerei_live", "neve_livata_live", "impianti_livata_live", "clima_storico"];
 const leggi = (f) => JSON.parse(readFileSync(path.join(PUB, "dati", f), "utf8"));
 
 // Esclusi: attività commerciali private

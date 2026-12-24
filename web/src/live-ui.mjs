@@ -11,7 +11,7 @@ import { normalizzaLingua, t } from "./lingua.mjs";
 import { quotaDa } from "./contenuti.mjs";
 import { cardinaleLingua } from "./gps.mjs";
 import {
-  URL_COTRAL_LIVE, URL_ISS_LIVE, HEADER_BUSONE_BROWSER, URL_AEREI_LIVE,
+  URL_BUS_PROXY, URL_COTRAL_LIVE, URL_ISS_LIVE, HEADER_BUSONE_BROWSER, URL_AEREI_LIVE,
   LUNGHEZZA_BUS_M, APERTURA_ISS_M, APERTURA_SAT_M,
   osservatorePer, distanzaKm, classificaBusCotral, analizzaIss, preparaSatelliti, calcolaSatelliti,
   calcolaRottaBus, preparaReteStradale, scalaBusZoom, agganciaStrada, calcolaPercorsoStradale,
@@ -184,9 +184,16 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
   async function aggiornaBus() {
     if (!st.attivo || !st.mostraBus) return;
     try {
-      const r = await fetch(URL_COTRAL_LIVE, { headers: HEADER_BUSONE_BROWSER, cache: "no-store" });
-      if (!r.ok) throw new Error(String(r.status));
-      const feed = await r.json();
+      let feed = null;
+      try {
+        const rp = await fetch(URL_BUS_PROXY, { cache: "no-store" });
+        if (rp.ok) feed = await rp.json();
+      } catch { /* riserva diretta */ }
+      if (!feed) {
+        const r = await fetch(URL_COTRAL_LIVE, { headers: HEADER_BUSONE_BROWSER, cache: "no-store" });
+        if (!r.ok) throw new Error(String(r.status));
+        feed = await r.json();
+      }
       const cls = classificaBusCotral(feed, st.lookupCotral, sv.regione);
       const rete = st.reteStradale;
       const oraMs = Date.now();

@@ -31,7 +31,10 @@
         "meteo_e_aria",
         "bus_cotral_live",
         "biodiversita_e_area_protetta",
-        "aerei_live"
+        "aerei_live",
+        "neve_livata_live",
+        "impianti_livata_live",
+        "clima_storico"
       ]
     },
     "mcpPlannedTools": [
@@ -40,7 +43,10 @@
       "meteo_e_aria",
       "bus_cotral_live",
       "biodiversita_e_area_protetta",
-      "aerei_live"
+      "aerei_live",
+      "neve_livata_live",
+      "impianti_livata_live",
+      "clima_storico"
     ]
   },
   "regioni": [
