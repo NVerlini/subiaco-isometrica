@@ -222,10 +222,19 @@ export function etichettaFonte(fonte) {
   return "Schema di demo";
 }
 
+/**
+ * Margine massimo oltre lo zoom nativo (in livelli di zoom).
+ * Oltre lo zoom nativo le tessere vengono solo ingrandite: con il vecchio
+ * maxZoomPixelRatio 2,5 si arrivava a 9,32 e l'immagine sgranava.
+ * +0,2 lascia un piccolo margine mantenendo la vista nitida.
+ */
+export const MARGINE_ZOOM_MASSIMO = 0.2;
+
 export function zoomMassimo(world) {
   const nativo = world?.native_zoom ?? ZOOM_NATIVO;
   const rapporto = world?.maxZoomPixelRatio ?? pipeline.piramide.maxZoomPixelRatio ?? 2.5;
-  return nativo + Math.log2(rapporto);
+  const extra = Math.max(0, Math.log2(rapporto));
+  return nativo + Math.min(extra, MARGINE_ZOOM_MASSIMO);
 }
 
 /**
