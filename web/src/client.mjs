@@ -12,7 +12,7 @@ import {
 } from "./vista.mjs";
 import {
   CATEGORIE, GIRO, LUOGHI, NASCOSTI, esitoTimbro, filtraLuoghi, grado, luceEffettiva,
-  pinch, zoomAdatto, limitaCentro, quotaDa, daAt, svgOggetto, ancoraLuogo, NOTA_FUORI_AREA, NOTA_BORDO, distanzaMetri,
+  creaGestorePuntatori, zoomAdatto, limitaCentro, quotaDa, daAt, svgOggetto, ancoraLuogo, NOTA_FUORI_AREA, NOTA_BORDO, distanzaMetri,
 } from "./contenuti.mjs";
 import { giornoRoma, orariSole, oraEsattaRoma } from "./sole.mjs";
 import { disegnaClimaMeteo } from "./clima.mjs";
@@ -60,9 +60,7 @@ const sv = {
   aperto: null, giro: -1, categoria: null, meteo: null, info: null, oggi: null, caldo: null,
   regione: "subiaco", meteoLivata: null, neveSat: null, neveLive: null, impiantiLive: null, baseRegione: "", aria: null, ariaAperta: false, clima: {}, climaAperto: false, meteoDettagliAperti: false, terremotiRecenti: null, lingua: "it", meteoDati: null,
 };
-const puntatori = new Map();
-const inizi = new Map();
-let gesto = null;
+const gesti = creaGestorePuntatori();
 let controlloLive = { disegna: () => {}, aggiornaRegione: () => {}, aggiornaLingua: () => {}, attivo: () => false, chiudiPannello: () => {} };
 sv.lingua = leggiLinguaIniziale();
 applicaLinguaDom(sv.lingua);
@@ -383,7 +381,7 @@ function voceExtra(e) {
 const SEZIONI = [["natura", "Natura e montagna"], ["sentieri", "Sentieri e cammini"], ["servizi", "Servizi"], ["comune", "Il Comune"]];
 etichetta.addEventListener("click", (ev) => { ev.stopPropagation(); const id = etichetta.dataset.id; nascondiEtichetta(); apriInfo(id); });
 etichetta.addEventListener("pointerdown", (ev) => ev.stopPropagation());
-vista.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && !puntatori.size) nascondiEtichetta(); });
+vista.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && !gesti.attivi()) nascondiEtichetta(); });
 
 /* Luce */
 function applicaLuce() {
@@ -1170,49 +1168,44 @@ async function caricaAria() {
   disegnaAria();
 }
 
-/* Puntatori: un dito sposta, due dita fanno pinch. */
+/* Puntatori: un dito sposta, due dita fanno pinch (resistente a pointercancel/fantasmi su iOS Safari). */
 function suPuntatore(ev) {
+  if (!sv.world) return;
   if (ev.pointerType === "mouse" && ev.button !== 0) return;
-  if (ev.target.closest(".pannello, a, .live-bus, .live-cielo-ogg, .live-aereo, .live-bordo")) return;
+  if (ev.target.closest(".pannello, a, button:not(.pin), .live-bus, .live-cielo-ogg, .live-aereo, .live-bordo")) return;
   const suPin = Boolean(ev.target.closest(".pin"));
   // Sul pin col mouse vale il clic; col tocco il dito conta per il pinch, senza cattura (il tap resta al pin).
   if (suPin && ev.pointerType === "mouse") return;
-  puntatori.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-  inizi.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, suPin, altri: puntatori.size > 1 });
-  if (puntatori.size > 1) for (const v of inizi.values()) v.altri = true;
-  if (!suPin) {
+  gesti.giu({ id: ev.pointerId, x: ev.clientX, y: ev.clientY, tipo: ev.pointerType || "touch", suPin, now: performance.now() });
+  if (!suPin && ev.pointerType === "mouse") {
     try { vista.setPointerCapture(ev.pointerId); } catch { /* puntatore sintetico */ }
   }
-  gesto = null;
 }
 function muovi(ev) {
-  if (!puntatori.has(ev.pointerId)) { if (ev.pointerType === "mouse") passaggio(ev); return; }
-  const i0 = inizi.get(ev.pointerId);
-  if (i0 && Math.hypot(ev.clientX - i0.x, ev.clientY - i0.y) > 6) nascondiEtichetta();
-  const prec = [...puntatori.values()].map((p) => ({ ...p }));
-  puntatori.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-  const ora = [...puntatori.values()];
-  if (ora.length >= 2) {
-    const rect = vista.getBoundingClientRect();
-    const loc = (a) => a.slice(0, 2).map((p) => ({ x: p.x - rect.left, y: p.y - rect.top }));
-    const n = pinch({ zoom: sv.zoom, cx: sv.cx, cy: sv.cy }, loc(prec), loc(ora), vista.clientWidth, vista.clientHeight);
-    sv.zoom = n.zoom; sv.cx = n.cx; sv.cy = n.cy;
-    gesto = "pinch";
-  } else {
-    const p0 = prec[0]; const p1 = ora[0];
-    sv.cx -= (p1.x - p0.x) / scala(); sv.cy -= (p1.y - p0.y) / scala();
-    gesto = gesto ?? "pan";
-  }
+  if (!sv.world) return;
+  const res = gesti.muovi(
+    { id: ev.pointerId, x: ev.clientX, y: ev.clientY, now: performance.now() },
+    { zoom: sv.zoom, cx: sv.cx, cy: sv.cy },
+    {
+      rect: vista.getBoundingClientRect(),
+      w: vista.clientWidth,
+      h: vista.clientHeight,
+      nativo: ZOOM_NATIVO,
+      limiti: { min: zoomMinimo(), max: zoomMassimo(sv.world) },
+    },
+  );
+  if (!res.gestito) { if (ev.pointerType === "mouse") passaggio(ev); return; }
+  if (res.spostatoOltre6) nascondiEtichetta();
+  if (!res.cambiato) return;
+  sv.zoom = res.zoom; sv.cx = res.cx; sv.cy = res.cy;
   limita(); disegna();
 }
 function rilascia(ev) {
-  if (!puntatori.has(ev.pointerId)) return;
-  const i0 = inizi.get(ev.pointerId);
-  inizi.delete(ev.pointerId);
-  if (ev.type === "pointerup" && i0 && !i0.suPin && !i0.altri && gesto === null && Math.hypot(ev.clientX - i0.x, ev.clientY - i0.y) <= 8) toccato(ev);
-  puntatori.delete(ev.pointerId);
+  const res = gesti.su({ id: ev.pointerId, x: ev.clientX, y: ev.clientY, tipoEvento: ev.type, now: performance.now() });
+  if (!res.gestito) return;
+  if (res.tap) toccato(ev);
   try { vista.releasePointerCapture(ev.pointerId); } catch { /* già rilasciato */ }
-  if (!puntatori.size) dopoMossa();
+  if (res.fine) dopoMossa();
 }
 function ruota(ev) {
   ev.preventDefault();
@@ -1393,10 +1386,30 @@ async function attivaGps() {
 }
 statoBtnGps(false);
 vista.addEventListener("pointerdown", suPuntatore);
-vista.addEventListener("pointermove", muovi);
-vista.addEventListener("pointerup", rilascia);
-vista.addEventListener("pointercancel", rilascia);
+window.addEventListener("pointermove", muovi);
+window.addEventListener("pointerup", rilascia);
+window.addEventListener("pointercancel", rilascia);
+vista.addEventListener("lostpointercapture", rilascia);
 vista.addEventListener("wheel", ruota, { passive: false });
+
+// Blocca il pinch-zoom nativo di Safari iOS sulla sola mappa (lascia scorrere i pannelli) e azzera eventuali tocchi fantasma.
+const bloccaGestoNativo = (ev) => { if (!ev.target?.closest?.(".pannello")) ev.preventDefault(); };
+vista.addEventListener("gesturestart", bloccaGestoNativo, { passive: false });
+vista.addEventListener("gesturechange", bloccaGestoNativo, { passive: false });
+vista.addEventListener("gestureend", bloccaGestoNativo, { passive: false });
+vista.addEventListener("touchmove", (ev) => {
+  if (!ev.target?.closest?.(".pannello") && (ev.touches.length >= 2 || gesti.attivi() > 0)) ev.preventDefault();
+}, { passive: false });
+vista.addEventListener("touchstart", (ev) => {
+  if (ev.touches.length === 1) gesti.sincronizzaTocchi(1);
+}, { passive: true });
+const syncFineTocchi = (ev) => {
+  if (ev.touches.length === 0 && gesti.sincronizzaTocchi(0)) dopoMossa();
+};
+window.addEventListener("touchend", syncFineTocchi, { passive: true });
+window.addEventListener("touchcancel", syncFineTocchi, { passive: true });
+window.addEventListener("blur", () => { if (gesti.pulisci()) dopoMossa(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && gesti.pulisci()) dopoMossa(); });
 $("#chiudi").addEventListener("click", () => (sv.giro >= 0 ? fermaGiro() : chiudiScheda()));
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") { chiudiAltriPannelli(); }

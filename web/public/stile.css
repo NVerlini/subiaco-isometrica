@@ -36,7 +36,22 @@ html, body {
   background: #e8e4dc;
   touch-action: none;
   overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
   cursor: grab;
+}
+
+#vista #tessere,
+#vista #tessere img,
+#vista #pin,
+#vista .pin,
+#vista #strato-live {
+  touch-action: none;
+}
+
+.pannello button,
+.pannello a {
+  touch-action: manipulation;
 }
 
 #vista:active { cursor: grabbing; }
