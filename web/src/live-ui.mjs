@@ -8,6 +8,18 @@
 
 import { pixelLuogo, regioneVista } from "./vista.mjs";
 import { normalizzaLingua, t } from "./lingua.mjs";
+
+function nomeBusLingua(nome, lingua) {
+  if (lingua !== "en" || !nome) return nome;
+  if (nome === "Corsa Cotral") return t("liveCorsaCotral", lingua);
+  return String(nome).replace(/^Linea /, t("liveLinea", lingua));
+}
+function visibilitaLingua(v, lingua) {
+  if (lingua !== "en" || !v) return v;
+  if (v === "al sole") return t("liveAlSole", lingua);
+  if (v === "in ombra") return t("liveInOmbra", lingua);
+  return v;
+}
 import { quotaDa } from "./contenuti.mjs";
 import { cardinaleLingua } from "./gps.mjs";
 import {
@@ -391,7 +403,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
             bt.type = "button";
             bt.className = "live-voce" + (b.inMappa ? " in-mappa" : "");
             const nome = document.createElement("strong");
-            nome.textContent = b.nomeLinea;
+            nome.textContent = nomeBusLingua(b.nomeLinea, lingua);
             const meta = document.createElement("span");
             const parti = [];
             if (b.inMappa) parti.push(t("liveBusInMappa", lingua));
@@ -400,7 +412,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
             if (b.ora) parti.push(b.ora);
             meta.textContent = parti.join(" · ");
             bt.append(nome, meta);
-            bt.setAttribute("aria-label", "Bus " + b.nomeLinea + " · " + meta.textContent + " — " + t("liveMostraMappa", lingua));
+            bt.setAttribute("aria-label", "Bus " + nomeBusLingua(b.nomeLinea, lingua) + " · " + meta.textContent + " — " + t("liveMostraMappa", lingua));
             aggiungiMira(bt);
             bt.addEventListener("click", () => focalizza({ tipo: "bus", id: b.id }));
             li.appendChild(bt);
@@ -444,7 +456,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
           const parti = [];
           if (iss.altKm != null) parti.push(t("liveIssQuota", lingua) + " " + Math.round(iss.altKm) + " km");
           if (iss.velKmh != null) parti.push(Math.round(iss.velKmh).toLocaleString(lingua === "en" ? "en-US" : "it-IT") + " km/h");
-          if (iss.visibilita) parti.push(iss.visibilita);
+          if (iss.visibilita) parti.push(visibilitaLingua(iss.visibilita, lingua));
           riga.textContent = parti.join(" · ");
           const dist = document.createElement("p");
           dist.className = "live-sotto";
@@ -635,9 +647,9 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
         if (el.dataset.ang !== angKey || el.dataset.px !== busPxKey) {
           el.dataset.ang = angKey;
           el.dataset.px = busPxKey;
-          el.setAttribute("aria-label", `Bus Cotral ${b.nomeLinea}`);
+          el.setAttribute("aria-label", `Bus Cotral ${nomeBusLingua(b.nomeLinea, lingua)}`);
           el.innerHTML = svgBusIsometrico((angRelDeg * Math.PI) / 180, busPx) + '<span class="live-etichetta-hover"></span>';
-          el.querySelector(".live-etichetta-hover").textContent = b.nomeLinea;
+          el.querySelector(".live-etichetta-hover").textContent = nomeBusLingua(b.nomeLinea, lingua);
         }
         el.classList.toggle("aperto", st.selezionato?.tipo === "bus" && st.selezionato.id === b.id);
         el.classList.toggle("live-evidenza", evidenziato("bus", b.id));
@@ -648,7 +660,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
           if (b.velocitaKmh) parti.push(b.velocitaKmh + " km/h");
           if (b.fermata) parti.push(t("liveVerso", lingua) + b.fermata);
           if (b.ora) parti.push(t("liveAgg", lingua) + b.ora);
-          disegnaScheda(b.nomeLinea, parti.join(" · ") || t("liveInCorsa", lingua), pr.x, pr.y, w);
+          disegnaScheda(nomeBusLingua(b.nomeLinea, lingua), parti.join(" · ") || t("liveInCorsa", lingua), pr.x, pr.y, w);
         }
       }
     }
@@ -790,7 +802,7 @@ export function creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayout
           const parti = [Math.round(o.elevazione) + "° " + cardinaleLingua(o.cardinale, lingua)];
           if (o.altKm != null) parti.push(t("liveQuota", lingua) + Math.round(o.altKm) + " km");
           if (o.velKmh != null) parti.push(Math.round(o.velKmh).toLocaleString("it-IT") + " km/h");
-          if (o.visibilita) parti.push(o.visibilita);
+          if (o.visibilita) parti.push(visibilitaLingua(o.visibilita, lingua));
           disegnaScheda(o.tipo === "iss" ? t("liveIssNome", lingua) : o.nome, parti.join(" · "), pr.x, pr.y, w);
         }
       }

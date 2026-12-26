@@ -1515,3 +1515,60 @@ body.regione-livata #scheda { z-index: 25; }
   #meteo .meteo-testa-livata .meteo-apri-dettagli { padding: 3px 7px; }
   #meteo .badge-compatto { padding: 0 5px; }
 }
+
+
+/* --- Fix Safari iOS, notte più scura, aree di tocco (SI-61) --- */
+/* iOS Safari ingrandisce la pagina quando un campo ha testo sotto i 16 px. */
+input, select, textarea, #luoghi input, #cerca {
+  font-size: 16px;
+}
+
+/* Notte automatica (ora di Roma, alba e tramonto): mappa nettamente più scura del giorno,
+   fondo blu notte e luci calde delle finestre in risalto. */
+body.luce-notte #luce { background: rgba(3, 10, 70, 0.84); mix-blend-mode: normal; }
+body.luce-notte #tessere img { filter: brightness(0.5) saturate(0.32) contrast(1.06); }
+/* L'immagine delle luci è un alone caldo sul centro storico (bagliore VIIRS).
+   Sopra il velo blu resta visibile come luce calda, senza schiarire la mappa quanto il giorno. */
+body.luce-notte #luci-notte { display: block; opacity: 0.48; filter: brightness(1.45) saturate(2.2) sepia(0.25); }
+body.luce-notte #cornice { filter: brightness(0.2) saturate(0.5); outline-color: #070b16; }
+body.luce-notte, body.luce-notte #vista { background: #070b16; }
+
+/* Schede e pannelli ancorati in basso: spazio per la barra gesti e la barra flottante di Safari iOS. */
+@media (max-width: 720px) {
+  #scheda, #timbri {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  #natura {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  #pannello-live .live-corpo {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 720px) {
+    #scheda, #timbri, #natura {
+      padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+      scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+    #pannello-live .live-corpo {
+      padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+}
+
+/* Aree di tocco di almeno 44 px sui controlli principali mobile. */
+@media (max-width: 720px) {
+  #zoom button { width: 44px; height: 44px; }
+  #testata button { min-height: 44px; }
+  #testata .lingua-btn { min-width: 44px; min-height: 44px; }
+  #selettore-regione button { min-height: 44px; }
+  #scheda .chiudi, #timbri .chiudi, #natura .chiudi, #chiudi-live {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #azioni-basso #condividi, #azioni-basso #segnala, #apri-crediti { min-height: 44px; display: inline-flex; align-items: center; }
+  #luoghi input, #cerca { min-height: 44px; }
+}

@@ -226,9 +226,10 @@ export function etichettaFonte(fonte) {
  * Margine massimo oltre lo zoom nativo (in livelli di zoom).
  * Oltre lo zoom nativo le tessere vengono solo ingrandite: con il vecchio
  * maxZoomPixelRatio 2,5 si arrivava a 9,32 e l'immagine sgranava.
- * +0,2 lascia un piccolo margine mantenendo la vista nitida.
+ * Le piramidi di Subiaco e Monte Livata arrivano al livello nativo 8 (tessere 512 px):
+ * lo zoom massimo coincide con lo zoom nativo, senza ingrandire oltre le tessere.
  */
-export const MARGINE_ZOOM_MASSIMO = 0.2;
+export const MARGINE_ZOOM_MASSIMO = 0;
 
 export function zoomMassimo(world) {
   const nativo = world?.native_zoom ?? ZOOM_NATIVO;

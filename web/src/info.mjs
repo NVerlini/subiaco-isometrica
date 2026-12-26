@@ -7,6 +7,7 @@
 import { nelPoligono } from "../../pipeline/src/geo.mjs";
 import { SITO_UFFICIALE_LIVATA, formattaDataIt, formattaOraRoma } from "../../pipeline/src/impianti-livata.mjs";
 import { FONTE_INGV_RECENTI, formattaTerremotoIngv, formattaPrezzoEuro } from "../../pipeline/src/dati-extra.mjs";
+import { traduciDatiScheda } from "./traduzioni-schede.mjs";
 
 /** Distanza (pixel d'arte) di un punto da un segmento. */
 export function distanzaSegmento(p, a, b) {
@@ -69,14 +70,16 @@ function link(testo, url, classe) {
   a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
   return a;
 }
-function fonteRiga(f) {
+function fonteRiga(f, lang = "it") {
   const p = el("p", "fonte-blocco");
-  p.append("Fonte: ", link(f.t, f.u));
+  p.append(lang === "en" ? "Source: " : "Fonte: ", link(f.t, f.u));
   return p;
 }
 
 /** Disegna i blocchi di una scheda nel contenitore. «oggi» è il file dati/oggi.json (può mancare). */
-export function disegnaDati(contenitore, scheda, { terremoti = null, terremotiRecenti = null, oggi = null, meteoLivata = null, neveLive = null, apri = null } = {}) {
+export function disegnaDati(contenitore, scheda, { terremoti = null, terremotiRecenti = null, oggi = null, meteoLivata = null, neveLive = null, apri = null, lang = "it" } = {}) {
+  const en = lang === "en";
+  const L = (it, eng) => (en ? eng : it);
   contenitore.replaceChildren();
   if (!scheda) return;
   if (scheda.foto?.length) {
@@ -91,7 +94,7 @@ export function disegnaDati(contenitore, scheda, { terremoti = null, terremotiRe
     }
     contenitore.append(g);
   }
-  if (scheda.righe?.length) contenitore.append(blocco({ righe: scheda.righe }));
+  if (scheda.righe?.length) contenitore.append(blocco({ righe: scheda.righe }, null, lang));
   for (const b of scheda.blocchi ?? []) {
     let x = b;
     if (b.id === "terremoti") x = terremoti;
@@ -100,13 +103,14 @@ export function disegnaDati(contenitore, scheda, { terremoti = null, terremotiRe
     else if (b.id === "oggi-incendi") x = bloccoIncendi(oggi);
     else if (b.id === "oggi-carburanti") x = bloccoCarburanti(oggi);
     else if (b.id === "oggi-livata") x = bloccoNeve(oggi);
-    else if (b.id === "live-neve") x = bloccoNeveLive(meteoLivata, neveLive, oggi);
+    else if (b.id === "live-neve") x = bloccoNeveLive(meteoLivata, neveLive, oggi, lang);
     else if (b.id === "live-impianti") x = bloccoImpiantiLive(oggi);
-    if (x) contenitore.append(blocco(x, apri));
+    if (x && x !== b) x = traduciDatiScheda(x, lang);
+    if (x) contenitore.append(blocco(x, apri, lang));
   }
   if (scheda.fonti?.length) {
     const p = el("p", "fonti-scheda");
-    p.append("Fonti: ");
+    p.append(L("Fonti: ", "Sources: "));
     scheda.fonti.forEach((f, i) => { if (i) p.append(" · "); p.append(link(f.t, f.u)); });
     contenitore.append(p);
   }
@@ -136,7 +140,8 @@ function bloccoNeve(oggi) {
   };
 }
 
-function blocco(b, apri = null) {
+function blocco(b, apri = null, lang = "it") {
+  const L = (it, eng) => (lang === "en" ? eng : it);
   const sez = el("section", "blocco");
   if (b.titolo) sez.append(el("h3", null, b.titolo));
   if (b.testo) sez.append(el("p", "testo-blocco", b.testo));
@@ -150,19 +155,19 @@ function blocco(b, apri = null) {
     for (const p of b.piste) {
       const li = el("li");
       const barra = el("span", "colore"); barra.style.background = p.colore;
-      barra.setAttribute("role", "img"); barra.setAttribute("aria-label", "colore " + p.difficolta);
+      barra.setAttribute("role", "img"); barra.setAttribute("aria-label", L("colore ", "colour ") + p.difficolta);
       const nome = el("span", "nome-pista", p.n + " · " + p.nome);
-      const dif = el("small", null, p.difficolta + (p.metri ? " · circa " + (p.metri >= 1000 ? (p.metri / 1000).toFixed(1).replace(".", ",") + " km" : p.metri + " m") : ""));
+      const dif = el("small", null, p.difficolta + (p.metri ? L(" · circa ", " · about ") + (p.metri >= 1000 ? (p.metri / 1000).toFixed(1).replace(".", ",") + " km" : p.metri + " m") : ""));
       li.append(barra, nome, dif); ul.append(li);
     }
     sez.append(ul);
-    if (b.piste.some((p) => p.metri)) sez.append(el("p", "testo-blocco", "Le lunghezze delle piste sono indicative."));
+    if (b.piste.some((p) => p.metri)) sez.append(el("p", "testo-blocco", L("Le lunghezze delle piste sono indicative.", "Slope lengths are approximate.")));
   }
   if (b.clima?.length) {
     const tab = el("table", "tabella-clima");
     const thead = el("thead");
     const trh = el("tr");
-    for (const h of ["Mese", "Min", "Max", "Pioggia"]) trh.append(el("th", null, h));
+    for (const h of [L("Mese", "Month"), "Min", "Max", L("Pioggia", "Rain")]) trh.append(el("th", null, h));
     thead.append(trh);
     tab.append(thead);
     const tbody = el("tbody");
@@ -186,7 +191,7 @@ function blocco(b, apri = null) {
       const li = el("li");
       const head = el("div", "carb-testa");
       head.append(el("strong", null, imp.titolo));
-      if (imp.aggiornato) head.append(el("small", null, "agg. " + imp.aggiornato));
+      if (imp.aggiornato) head.append(el("small", null, L("agg. ", "upd. ") + imp.aggiornato));
       li.append(head);
       const list = el("div", "carb-righe");
       for (const riga of imp.righe) list.append(el("div", null, riga));
@@ -204,11 +209,11 @@ function blocco(b, apri = null) {
     const ul = el("ul", "webcam");
     for (const w of b.webcam) {
       const li = el("li");
-      li.append(link(w.nome + " ↗", w.url), el("small", null, "Webcam di " + w.fornitore));
+      li.append(link(w.nome + " ↗", w.url), el("small", null, L("Webcam di ", "Webcam by ") + w.fornitore));
       ul.append(li);
     }
     sez.append(ul);
-    sez.append(el("p", "testo-blocco", "Si aprono sul sito del fornitore."));
+    sez.append(el("p", "testo-blocco", L("Si aprono sul sito del fornitore.", "They open on the provider's website.")));
   }
   if (b.nota) sez.append(el("p", "testo-blocco", b.nota));
   if (b.link) sez.append(link(b.link.t, b.link.u, "apri-esterno"));
@@ -227,19 +232,20 @@ function blocco(b, apri = null) {
     b.link.forEach((lk, i) => { if (i) pLink.append(" · "); pLink.append(link(lk.t, lk.u, "webcam-link")); });
     sez.append(pLink);
   }
-  if (b.fonte) sez.append(fonteRiga(b.fonte));
+  if (b.fonte) sez.append(fonteRiga(b.fonte, lang));
   return sez;
 }
 
-function bloccoNeveLive(meteoLivata, neveLive, oggi) {
+function bloccoNeveLive(meteoLivata, neveLive, oggi, lang = "it") {
+  const L = (it, eng) => (lang === "en" ? eng : it);
   const righe = [];
   if (neveLive?.sintesi) righe.push(["Condizioni", neveLive.sintesi]);
   if (Array.isArray(meteoLivata) && meteoLivata.length) {
     for (const p of meteoLivata) {
       const parti = [];
       if (p.temp != null) parti.push(p.temp.toFixed(1).replace(".", ",") + " °C");
-      if (p.neveCm != null) parti.push("neve " + p.neveCm + " cm");
-      if (p.vento != null) parti.push("vento " + p.vento + " km/h");
+      if (p.neveCm != null) parti.push(L("neve ", "snow ") + p.neveCm + " cm");
+      if (p.vento != null) parti.push(L("vento ", "wind ") + p.vento + " km/h");
       righe.push([p.nome + " (" + p.quota + " m)", parti.join(" · ") || "n/d"]);
     }
     const zt = meteoLivata.find((p) => p.zeroTermico != null)?.zeroTermico;

@@ -620,3 +620,18 @@ test("GET /api/impianti e tool impianti_livata_live: Skiinfo JSON-LD e cache 15 
   const tm = (await call(h, "impianti_livata_live", {})).structuredContent;
   assert.equal(tm.stato, "chiuso");
 });
+
+test("cerca_luoghi e dettaglio_luogo: deep link al singolo luogo (?luogo=)", async () => {
+  const { h } = finto();
+  const r = (await call(h, "cerca_luoghi", { query: "rocca abbaziale", zona: "subiaco" })).structuredContent;
+  const rocca = r.luoghi.find((l) => l.id === "rocca-abbaziale");
+  assert.ok(rocca, "Rocca Abbaziale nei risultati");
+  assert.equal(rocca.deepLink, "https://nverlini.github.io/subiaco-isometrica/?luogo=rocca-abbaziale");
+  const liv = (await call(h, "cerca_luoghi", { zona: "monte-livata", limite: 30 })).structuredContent;
+  assert.ok(liv.luoghi.length > 0);
+  for (const l of liv.luoghi) assert.equal(l.deepLink, "https://nverlini.github.io/subiaco-isometrica/?regione=monte-livata&luogo=" + encodeURIComponent(l.id));
+  const tutti = (await call(h, "cerca_luoghi", { limite: 30 })).structuredContent;
+  for (const l of tutti.luoghi) assert.match(l.deepLink, /[?&]luogo=/);
+  const d = (await call(h, "dettaglio_luogo", { id: "rocca-abbaziale" })).structuredContent;
+  assert.match(d.luogo.deepLink, /\?luogo=rocca-abbaziale$/);
+});

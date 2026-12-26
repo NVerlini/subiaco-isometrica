@@ -136,7 +136,12 @@ export function creaTools({ fetchFn = fetch, cache, base = SITO }) {
   const url = (p) => new URL(p, base).href;
   const statico = (p) => cache.ottieni("s:" + p, TTL.statico, () => fetchJson(fetchFn, url(p), { fonte: "dati/" + p.split("/").pop() }));
   const agenti = () => statico("dati/agenti.json");
-  const luoghiPubblici = async () => (await agenti()).luoghi.filter((l) => !l.privato && !/privat/i.test(l.categoria ?? ""));
+  /** Link diretto alla scheda del singolo luogo: ?luogo=<id> (e ?regione=monte-livata per Monte Livata). */
+  const conDeepLink = (l) => ({
+    ...l,
+    deepLink: base.replace(/\/+$/, "") + "/?" + (l.regione === "monte-livata" ? "regione=monte-livata&" : "") + "luogo=" + encodeURIComponent(l.id),
+  });
+  const luoghiPubblici = async () => (await agenti()).luoghi.filter((l) => !l.privato && !/privat/i.test(l.categoria ?? "")).map(conDeepLink);
 
   const impl = {
     async cerca_luoghi({ query, categoria, zona, limite = 10 }) {

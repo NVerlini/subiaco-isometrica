@@ -29,6 +29,7 @@ import {
   leggiLinguaIniziale, salvaLingua, applicaLinguaDom, t,
   traduciCategoria, traduciSezione, traduciGrado, traduciAriaEtichetta, traduciMeteoTesto, traduciNeveSintesi, traduciFonte,
 } from "./lingua.mjs";
+import { traduciLuogo, traduciDatiScheda, traduciTestoScheda } from "./traduzioni-schede.mjs";
 
 const AVIF_1PX = "data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAFwAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAfbWRhdBIACgc4AAYQENBpMgoYAAAAQAX172To";
 const $ = (s) => document.querySelector(s);
@@ -309,9 +310,10 @@ function disegnaEvidenza() {
 }
 function mostraEtichetta(area, ev, tocco) {
   etichetta.replaceChildren();
-  const nome = document.createElement("strong"); nome.textContent = area.nome;
+  const nome = document.createElement("strong"); nome.textContent = traduciTestoScheda(area.nome, sv.lingua);
   etichetta.append(nome);
-  const dettaglio = [area.sotto ?? (area.categoria !== "Servizi" ? area.categoria : null), tocco ? "tocca per i dettagli" : "clic per i dettagli"].filter(Boolean).join(" · ");
+  const sottoArea = area.sotto ?? (area.categoria !== "Servizi" ? area.categoria : null);
+  const dettaglio = [sottoArea ? (sv.lingua === "en" ? traduciTestoScheda(traduciCategoria(sottoArea, "en"), "en") : sottoArea) : null, tocco ? t("toccaDettagli", sv.lingua) : t("clicDettagli", sv.lingua)].filter(Boolean).join(" · ");
   const piccolo = document.createElement("small"); piccolo.textContent = dettaglio;
   etichetta.append(piccolo);
   etichetta.dataset.id = area.id;
@@ -357,7 +359,7 @@ function apriInfo(id) {
 /** Scheda di una voce dell'elenco (dentro o fuori dall'area dipinta). */
 function apriExtra(e) {
   const senzaNota = e.centro || ["comune", "servizi"].includes(e.sezione) || e.id.startsWith("natura-");
-  const nota = senzaNota ? "" : NOTA_DINTORNI;
+  const nota = senzaNota ? "" : t("notaDintorni", sv.lingua);
   if (e.scheda) {
     const s = sv.info?.schede?.[e.id];
     apriScheda({ id: e.id, nome: e.nome, categoria: e.categoria, sottotitolo: e.sottotitolo ?? "", racconto: e.racconto ?? s?.descrizione ?? "", osm: e.osm ?? s?.osm, senzaTimbro: true, nota });
@@ -369,8 +371,8 @@ function voceExtra(e) {
   const voce = document.createElement("button");
   voce.type = "button"; voce.dataset.id = e.id;
   voce.innerHTML = "<span></span><small></small>";
-  voce.querySelector("span").textContent = e.nome;
-  voce.querySelector("small").textContent = e.sottotitolo ?? "";
+  voce.querySelector("span").textContent = traduciTestoScheda(e.nome, sv.lingua);
+  voce.querySelector("small").textContent = traduciTestoScheda(e.sottotitolo ?? "", sv.lingua);
   voce.addEventListener("click", () => {
     mostraLuoghi(false);
     if (e.centro) { centraSu(e.centro[0], e.centro[1], Math.max(sv.zoom, e.sezione === "sentieri" || e.id === "parco-simbruini" ? 6.6 : 7)); apriInfo(e.id); }
@@ -421,15 +423,15 @@ function disegnaPinTutti() {
     pin.dataset.id = luogo.id;
     pin.innerHTML = '<span class="punto"></span><span class="nome"></span>';
     if (sv.giro >= 0 && tappa >= 0) pin.querySelector(".punto").textContent = String(tappa + 1);
-    pin.querySelector(".nome").textContent = luogo.nome;
+    pin.querySelector(".nome").textContent = traduciTestoScheda(luogo.nome, sv.lingua);
     if (luogo.fuori) {
       pin.classList.add("fuori");
       const freccia = document.createElement("span");
       freccia.className = "freccia"; freccia.textContent = "➜";
       pin.querySelector(".punto").appendChild(freccia);
-      pin.querySelector(".nome").textContent = luogo.nome + " · " + (luogo.fuori.metri >= 1000 ? (luogo.fuori.metri / 1000).toFixed(1).replace(".", ",") + " km" : luogo.fuori.metri + " m");
+      pin.querySelector(".nome").textContent = traduciTestoScheda(luogo.nome, sv.lingua) + " · " + (luogo.fuori.metri >= 1000 ? (luogo.fuori.metri / 1000).toFixed(1).replace(".", ",") + " km" : luogo.fuori.metri + " m");
     }
-    pin.setAttribute("aria-label", luogo.nome);
+    pin.setAttribute("aria-label", traduciTestoScheda(luogo.nome, sv.lingua));
     pin.addEventListener("click", (ev) => { ev.stopPropagation(); apriScheda(luogo); });
     pinStrato.appendChild(pin);
   }
@@ -475,8 +477,8 @@ function preparaElenco() {
       const voce = document.createElement("button");
       voce.type = "button"; voce.dataset.id = h.id;
       voce.innerHTML = "<span></span><small></small>";
-      voce.querySelector("span").textContent = h.nome;
-      voce.querySelector("small").textContent = h.sotto || h.categoria || "";
+      voce.querySelector("span").textContent = traduciTestoScheda(h.nome, sv.lingua);
+      voce.querySelector("small").textContent = traduciTestoScheda(h.sotto || "", sv.lingua) || traduciCategoria(h.categoria || "", sv.lingua);
       voce.addEventListener("click", () => {
         mostraLuoghi(false);
         const pt = h.punto || (h.linea ? h.linea[Math.floor(h.linea.length / 2)] : (h.linee?.[0]?.[0] || [sv.cx, sv.cy]));
@@ -493,8 +495,8 @@ function preparaElenco() {
     const voce = document.createElement("button");
     voce.type = "button"; voce.dataset.id = luogo.id;
     voce.innerHTML = "<span></span><small></small>";
-    voce.querySelector("span").textContent = luogo.nome;
-    voce.querySelector("small").textContent = luogo.sottotitolo;
+    voce.querySelector("span").textContent = traduciTestoScheda(luogo.nome, sv.lingua);
+    voce.querySelector("small").textContent = traduciTestoScheda(luogo.sottotitolo, sv.lingua);
     voce.addEventListener("click", () => {
       mostraLuoghi(false);
       centraSu(luogo.x, luogo.y, Math.max(sv.zoom, 6.5));
@@ -521,7 +523,10 @@ function preparaElenco() {
   if (!lista.length && !extra.length) elencoEl.innerHTML = '<p style="font-size:13px;padding:6px 8px;margin:0">' + t("nessunLuogo", sv.lingua) + '</p>';
 }
 
-function apriScheda(luogo) {
+let schedaCorrente = null;
+function apriScheda(luogoOriginale) {
+  schedaCorrente = luogoOriginale;
+  const luogo = traduciLuogo(luogoOriginale, sv.lingua);
   pannelloTimbri.hidden = true;
   controlloNatura?.chiudi();
   controlloLive.chiudiPannello?.();
@@ -543,7 +548,7 @@ function apriScheda(luogo) {
   }
   tempo.hidden = !(luogo.tempo ?? []).length;
   const nota = scheda.querySelector(".nota-area");
-  const testoNota = luogo.fuori ? (luogo.fuori.metri < 150 ? NOTA_BORDO : NOTA_FUORI_AREA + " Distanza dal bordo dipinto: circa " + luogo.fuori.metri + " m.") : (luogo.nota ?? "");
+  const testoNota = luogo.fuori ? (luogo.fuori.metri < 150 ? t("notaBordo", sv.lingua) : t("notaFuoriArea", sv.lingua) + " " + t("notaDistanzaBordo", sv.lingua) + luogo.fuori.metri + " m.") : (luogo.nota ?? "");
   nota.hidden = !testoNota;
   nota.textContent = testoNota;
   const cur = scheda.querySelector(".curiosita");
@@ -551,7 +556,7 @@ function apriScheda(luogo) {
   cur.textContent = luogo.curiosita ? t("loSapevi", sv.lingua) + luogo.curiosita : "";
   scheda.querySelector(".timbro").hidden = Boolean(luogo.senzaTimbro);
   if (!luogo.senzaTimbro) aggiornaRiquadroTimbro(luogo);
-  disegnaDati(scheda.querySelector(".dati-aperti"), luogo.dati ?? sv.info?.schede?.[luogo.id], { terremoti: sv.info?.terremoti, terremotiRecenti: sv.terremotiRecenti, oggi: sv.impiantiLive ? { ...(sv.oggi ?? {}), impianti: sv.impiantiLive } : sv.oggi, meteoLivata: sv.meteoLivata, neveLive: sv.neveLive, apri: (id) => apriInfo(id) });
+  disegnaDatiScheda(luogoOriginale);
   disegnaProfiloSentiero(luogo.id);
   scheda.scrollTop = 0;
   const fonte = scheda.querySelector(".fonte-scheda a");
@@ -570,6 +575,16 @@ function apriScheda(luogo) {
   }
   for (const pin of pinStrato.querySelectorAll(".pin")) pin.classList.toggle("aperto", pin.dataset.id === luogo.id);
   disegnaEvidenza();
+}
+function disegnaDatiScheda(luogoOriginale) {
+  const lang = sv.lingua;
+  const dati = luogoOriginale.dati ?? sv.info?.schede?.[luogoOriginale.id];
+  const oggi = sv.impiantiLive ? { ...(sv.oggi ?? {}), impianti: sv.impiantiLive } : sv.oggi;
+  disegnaDati(scheda.querySelector(".dati-aperti"), traduciDatiScheda(dati, lang), {
+    terremoti: traduciDatiScheda(sv.info?.terremoti, lang), terremotiRecenti: sv.terremotiRecenti, oggi: traduciDatiScheda(oggi, lang),
+    meteoLivata: sv.meteoLivata, neveLive: lang === "en" && sv.neveLive ? { ...sv.neveLive, sintesi: traduciNeveSintesi(sv.neveLive.sintesi, lang) } : sv.neveLive,
+    apri: (id) => apriInfo(id), lang,
+  });
 }
 /* Sentieri e montagna: statistiche dal DEM, profilo altimetrico SVG e download GPX (offline, nessun file in più). */
 let sentieriDem = null;
@@ -672,8 +687,8 @@ function aggiornaTimbri() {
     const li = document.createElement("li");
     li.className = timbri[l.id] ? "preso" : "";
     li.innerHTML = svgOggetto(l.oggetto, 26) + "<span></span>";
-    li.querySelector("span").textContent = timbri[l.id] ? l.nome : "?";
-    li.title = timbri[l.id] ? l.nome : "Ancora da trovare";
+    li.querySelector("span").textContent = timbri[l.id] ? traduciTestoScheda(l.nome, sv.lingua) : "?";
+    li.title = timbri[l.id] ? l.nome : t("timbroAncoraDaTrovare", sv.lingua);
     coll.appendChild(li);
   }
   const nas = pannelloTimbri.querySelector(".nascosti");
@@ -681,10 +696,10 @@ function aggiornaTimbri() {
   for (const l of NASCOSTI) {
     const li = document.createElement("li");
     li.className = timbri[l.id] ? "preso" : "";
-    li.textContent = timbri[l.id] ? "✓ " + l.nome : "Indizio: " + l.indizio;
+    li.textContent = timbri[l.id] ? "✓ " + traduciTestoScheda(l.nome, sv.lingua) : t("timbroIndizio", sv.lingua) + traduciTestoScheda(l.indizio, sv.lingua);
     if (!timbri[l.id]) {
       const b = document.createElement("button");
-      b.type = "button"; b.textContent = "Timbra qui"; b.style.marginLeft = "auto";
+      b.type = "button"; b.textContent = t("timbraQui", sv.lingua); b.style.marginLeft = "auto";
       b.addEventListener("click", () => { const n = sv.nascosti.find((x) => x.id === l.id); apriScheda({ ...n, racconto: l.indizio, sottotitolo: "Luogo nascosto" }); timbra(n); });
       li.appendChild(b);
     }
@@ -1143,6 +1158,31 @@ if (typeof ResizeObserver === "function") {
 }
 document.fonts?.ready?.then(() => aggiornaLayoutPannelli());
 
+/** Deep link ?luogo=<id>: apre la scheda del luogo (Subiaco o Monte Livata) e centra la mappa. */
+async function apriLuogoDaUrl() {
+  const id = new URLSearchParams(location.search).get("luogo");
+  if (!id || !/^[a-z0-9-]{1,80}$/i.test(id)) return;
+  if (!sv.info) {
+    try { sv.info = await json("dati/" + (sv.regione === "monte-livata" ? "info-livata.json" : "info.json")); } catch { return; }
+  }
+  const l = sv.luoghi.find((x) => x.id === id) ?? sv.nascosti.find((x) => x.id === id);
+  if (l) {
+    if (l.nascosto) return;
+    centraSu(l.x, l.y, Math.max(sv.zoom, 6.5));
+    apriScheda(l);
+    return;
+  }
+  const h = sv.info?.hotspot?.find((x) => x.id === id);
+  if (h) {
+    const pt = h.punto || h.ic || (h.linea ? h.linea[Math.floor(h.linea.length / 2)] : null);
+    if (pt) centraSu(pt[0], pt[1], Math.max(sv.zoom, 6.4));
+    apriInfo(id);
+    return;
+  }
+  const e = sv.info?.extra?.find((x) => x.id === id);
+  if (e) apriExtra(e);
+}
+
 async function caricaTerremotiRecenti() {
   try {
     const risposta = await fetch(urlTerremotiIngv(), { cache: "no-store" });
@@ -1150,7 +1190,7 @@ async function caricaTerremotiRecenti() {
     const lista = leggiTerremotiIngv(await risposta.json());
     sv.terremotiRecenti = lista.length ? lista : null;
     if (sv.aperto && sv.aperto.id === "territorio-rischi") {
-      disegnaDati(scheda.querySelector(".dati-aperti"), sv.aperto.dati ?? sv.info?.schede?.[sv.aperto.id], { terremoti: sv.info?.terremoti, terremotiRecenti: sv.terremotiRecenti, oggi: sv.impiantiLive ? { ...(sv.oggi ?? {}), impianti: sv.impiantiLive } : sv.oggi, meteoLivata: sv.meteoLivata, neveLive: sv.neveLive, apri: (id) => apriInfo(id) });
+      if (schedaCorrente) disegnaDatiScheda(schedaCorrente);
     }
   } catch {
     sv.terremotiRecenti = null;
@@ -1272,7 +1312,7 @@ $("#cambia-lingua")?.addEventListener("click", () => {
   else disegnaMeteoSubiaco();
   controlloNatura?.aggiornaLingua(sv.lingua);
   controlloLive.aggiornaLingua?.(sv.lingua);
-  if (!scheda.hidden && sv.aperto) disegnaProfiloSentiero(sv.aperto);
+  if (!scheda.hidden && schedaCorrente) apriScheda(schedaCorrente);
   aggiornaLayoutPannelli();
 });
 aggiornaBottoneGiro();
@@ -1493,6 +1533,7 @@ try {
   if (new URLSearchParams(location.search).get("regione") === "monte-livata") {
     await cambiaRegione("monte-livata");
   }
+  await apriLuogoDaUrl();
   controlloLive = creaControlloLive({ sv, vista, schermo, centraSu, aggiornaLayoutPannelli, suApertura: () => chiudiAltriPannelli("live") });
   window.vistaStato = sv;
   window.vistaPronta = true;

@@ -219,6 +219,19 @@ export const TESTI = {
     liveAereoSparito: "Questo aereo non è più rilevato nell'area.",
 
     // Crediti
+    toccaDettagli: "tocca per i dettagli",
+    clicDettagli: "clic per i dettagli",
+    timbroIndizio: "Indizio: ",
+    timbraQui: "Timbra qui",
+    timbroAncoraDaTrovare: "Ancora da trovare",
+    notaDintorni: "Questo luogo è fuori dalla mappa dipinta di Subiaco.",
+    notaFuoriArea: "Questo luogo è fuori dalla parte di mappa visibile.",
+    notaBordo: "Il monastero è al bordo della mappa, in parte sotto le nuvole.",
+    notaDistanzaBordo: "Distanza dal bordo dipinto: circa ",
+    liveCorsaCotral: "Corsa Cotral",
+    liveLinea: "Linea ",
+    liveAlSole: "al sole",
+    liveInOmbra: "in ombra",
     creditiBottone: "© OpenStreetMap, Regione Lazio e altri",
   },
   en: {
@@ -399,6 +412,19 @@ export const TESTI = {
     liveAereoSparito: "This aircraft is no longer detected in the area.",
 
     // Credits
+    toccaDettagli: "tap for details",
+    clicDettagli: "click for details",
+    timbroIndizio: "Clue: ",
+    timbraQui: "Stamp here",
+    timbroAncoraDaTrovare: "Still to be found",
+    notaDintorni: "This place is outside the painted map of Subiaco.",
+    notaFuoriArea: "This place is outside the visible part of the map.",
+    notaBordo: "The monastery is at the edge of the map, partly under the clouds.",
+    notaDistanzaBordo: "Distance from the edge of the painted area: about ",
+    liveCorsaCotral: "Cotral service",
+    liveLinea: "Line ",
+    liveAlSole: "in sunlight",
+    liveInOmbra: "in eclipse",
     creditiBottone: "© OpenStreetMap, Regione Lazio & others",
   },
 };
@@ -423,11 +449,30 @@ const CATEGORIE_EN = {
   Rifugi: "Refuges",
   Vette: "Peaks",
   "Punti panoramici": "Viewpoints",
+  "Impianto di risalita": "Ski lift",
+  "Pista da discesa · nera (difficile)": "Downhill slope \u00b7 black (difficult)",
+  "Pista da discesa · rossa (media)": "Downhill slope \u00b7 red (intermediate)",
+  "Pista da discesa · blu (facile)": "Downhill slope \u00b7 blue (easy)",
+  "Collegamento sci": "Ski link",
+  "Sci di fondo": "Cross-country skiing",
+  "Località montana": "Mountain village",
+  "Servizio pubblico": "Public service",
+  "Salute": "Health",
+  "Sorgente": "Spring",
+  "Panorama": "Viewpoint",
+  "Area pubblica": "Public area",
+  "Parcheggio pubblico": "Public car park",
+  "Sentiero escursionistico": "Hiking trail",
+  "Percorso MTB": "MTB route",
+  "Nascosto": "Hidden",
 };
 
 export function traduciCategoria(cat, lang = "it") {
   if (normalizzaLingua(lang) === "it") return cat;
-  return CATEGORIE_EN[cat] ?? cat;
+  if (CATEGORIE_EN[cat]) return CATEGORIE_EN[cat];
+  const cima = /^Cima · (.+)$/.exec(cat ?? "");
+  if (cima) return "Peak · " + cima[1];
+  return cat;
 }
 
 const SEZIONI_EN = {
